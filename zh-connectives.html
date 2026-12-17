@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中文 · 連接詞</title>
+  <style>
+    :root {
+      --ink: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --paper: #ffffff;
+      --bg: #f4f7fb;
+      --easy: #0f766e;
+      --easy-bg: #ecfdf5;
+      --mid: #b45309;
+      --mid-bg: #fffbeb;
+      --hard: #9f1239;
+      --hard-bg: #fff1f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "PingFang HK", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at top, #dbeafe 0%, transparent 50%),
+        var(--bg);
+    }
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 28px 18px 72px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.7rem;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 0.98rem;
+    }
+    .filters {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 8px;
+      padding: 10px 0 12px;
+      background: linear-gradient(180deg, rgba(244,247,251,0.97), rgba(244,247,251,0.92));
+    }
+    .filters button {
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .filters button[aria-pressed="true"] {
+      color: white;
+      border-color: transparent;
+      background: #0f172a;
+    }
+    .filters button[data-level="easy"][aria-pressed="true"] { background: var(--easy); }
+    .filters button[data-level="mid"][aria-pressed="true"] { background: var(--mid); }
+    .filters button[data-level="hard"][aria-pressed="true"] { background: var(--hard); }
+    .count {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    section { margin-top: 8px; }
+    section h2 {
+      margin: 18px 0 10px;
+      font-size: 1.15rem;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-left: 6px solid var(--easy);
+      border-radius: 14px;
+      padding: 14px 16px 12px;
+      margin: 0 0 12px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+    }
+    .card.mid { border-left-color: var(--mid); }
+    .card.hard { border-left-color: var(--hard); }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .pattern {
+      margin: 0;
+      font-size: 1.28rem;
+      letter-spacing: 0.02em;
+    }
+    .tag {
+      flex: none;
+      font-size: 0.78rem;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 3px 9px;
+      background: var(--easy-bg);
+      color: var(--easy);
+    }
+    .card.mid .tag { background: var(--mid-bg); color: var(--mid); }
+    .card.hard .tag { background: var(--hard-bg); color: var(--hard); }
+    .use {
+      margin: 6px 0 8px;
+      color: #334155;
+      line-height: 1.55;
+    }
+    ol {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+    li {
+      margin: 6px 0;
+      line-height: 1.6;
+      font-size: 1.05rem;
+    }
+    mark {
+      background: #fef3c7;
+      color: inherit;
+      font-weight: 800;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+    .speak {
+      margin-top: 8px;
+      border: 0;
+      background: #e2e8f0;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .page-version {
+      position: fixed;
+      right: 10px;
+      bottom: 8px;
+      font-size: 12px;
+      color: #64748b;
+      background: rgba(255,255,255,0.9);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>中文 · 連接詞</h1>
+    <p class="lead">教育局《小學中國語文建議學習重點》（2023）要學生認識連詞，並明白句子前後怎樣銜接。課程指引舉過「因為……所以……」這類關聯詞語，要放在句子裏學，不要只背名稱。下面按常見學習次序分成三檔，每詞兩個日常例子。Karson 先看簡單，Alpha 先看困難，三檔都可以轉。</p>
+    <div class="filters" role="group" aria-label="難度">
+      <button type="button" data-level="all" aria-pressed="false">全部</button>
+      <button type="button" data-level="easy" aria-pressed="false">簡單 · 小一至小二</button>
+      <button type="button" data-level="mid" aria-pressed="false">適中 · 小三至小四</button>
+      <button type="button" data-level="hard" aria-pressed="false">困難 · 小五至小六</button>
+    </div>
+    <p class="count" id="count"></p>
+    <div id="list"></div>
+  </main>
+  <div class="page-version">v1.0</div>
+  <script>
+    const LEVELS = {
+      easy: { title: "簡單 · 小一至小二", cls: "easy" },
+      mid: { title: "適中 · 小三至小四", cls: "mid" },
+      hard: { title: "困難 · 小五至小六", cls: "hard" }
+    };
+
+    const ITEMS = [
+      { level: "easy", pattern: "和", tag: "並列", use: "把兩個人或兩樣東西連在一起。", marks: ["和"], examples: ["我和妹妹一齊做功課。", "桌子上有鉛筆和橡皮。"] },
+      { level: "easy", pattern: "因為……所以……", tag: "因果", use: "先說原因，再說結果。", marks: ["因為", "所以"], examples: ["因為今天下雨，所以體育課改在禮堂上。", "因為我肚餓了，所以吃了一個蘋果。"] },
+      { level: "easy", pattern: "雖然……但是……", tag: "轉折", use: "後面的意思和前面不一樣。", marks: ["雖然", "但是"], examples: ["雖然這道題有點難，但是我願意再試一次。", "雖然外面很熱，但是樹蔭下很涼快。"] },
+      { level: "easy", pattern: "如果……就……", tag: "假設", use: "先假設一件事，再說會怎樣。", marks: ["如果", "就"], examples: ["如果明天放晴，我們就去公園玩耍。", "如果你不舒服，就告訴媽媽。"] },
+      { level: "easy", pattern: "一邊……一邊……", tag: "同時", use: "兩件事同時做。", marks: ["一邊", "一邊"], examples: ["弟弟一邊喝牛奶，一邊看圖畫書。", "我一邊排隊，一邊和同學說話。"] },
+      { level: "easy", pattern: "先……再……", tag: "承接", use: "事情有先後。也可以說「先……然後……」。", marks: ["先", "再"], examples: ["我先洗手，再吃點心。", "弟弟先收拾玩具，再看電視。"] },
+      { level: "easy", pattern: "又……又……", tag: "並列", use: "同時有兩個特點。", marks: ["又", "又"], examples: ["這碗湯又熱又好喝。", "小貓的毛又軟又白。"] },
+      { level: "easy", pattern: "也", tag: "同樣", use: "表示同樣有，或同樣做。", marks: ["也"], examples: ["哥哥喜歡游泳，我也喜歡。", "小息有波子棋，也有繩子可以跳。"] },
+      { level: "easy", pattern: "或者", tag: "選擇", use: "兩個都可以，揀其中一個。", marks: ["或者"], examples: ["你想吃蘋果，或者吃香蕉？", "週末可以去圖書館，或者在家畫畫。"] },
+      { level: "easy", pattern: "但是", tag: "轉折", use: "話鋒一轉，說出不同的情況。", marks: ["但是"], examples: ["我想出去跑，但是正在下雨。", "這本書很厚，但是故事很好看。"] },
+      { level: "easy", pattern: "……了，就……", tag: "承接", use: "一件事完成或發生，接着做下一件。", marks: ["了", "就"], examples: ["鈴聲響了，我們就排好隊。", "做完功課了，我就可以看圖書。"] },
+      { level: "easy", pattern: "還有", tag: "補充", use: "在已經說過的東西之外，再加一項。", marks: ["還有"], examples: ["便當裏有飯和菜，還有一顆蛋。", "我帶了水壺，還有一件外套。"] },
+
+      { level: "mid", pattern: "不但……而且……", tag: "遞進", use: "後面比前面更進一步。", marks: ["不但", "而且"], examples: ["這間圖書館不但安靜，而且書很多。", "他不但準時交功課，而且字寫得很端正。"] },
+      { level: "mid", pattern: "既然……就……", tag: "因果", use: "事情已經是這樣，就應該怎樣做。", marks: ["既然", "就"], examples: ["既然雨停了，我們就到操場走走。", "既然你已經答應幫忙，就要做到啊。"] },
+      { level: "mid", pattern: "即使……也……", tag: "讓步", use: "就算出現前面的情況，結果仍然一樣。", marks: ["即使", "也"], examples: ["即使下雨，我們也要準時上學。", "即使這題很難，我也要自己先想一想。"] },
+      { level: "mid", pattern: "無論……都……", tag: "條件", use: "不管是哪一種情況，結果都一樣。", marks: ["無論", "都"], examples: ["無論晴天還是雨天，他都準時到校。", "無論功課多還是少，都要當天做完。"] },
+      { level: "mid", pattern: "只要……就……", tag: "條件", use: "有了這個條件，就會有這個結果。", marks: ["只要", "就"], examples: ["只要每天讀十分鐘，詞語就會記得更牢。", "只要你舉手，老師就會過來幫忙。"] },
+      { level: "mid", pattern: "只有……才……", tag: "條件", use: "缺少這個條件，結果就不會出現。", marks: ["只有", "才"], examples: ["只有仔細讀題目，才不會看錯。", "只有全班安靜下來，老師才開始說故事。"] },
+      { level: "mid", pattern: "除了……還……", tag: "補充", use: "已經有一樣，另外還有。", marks: ["除了", "還"], examples: ["除了游泳，他還會踩單車。", "除了數學，今天下午還有中文默書。"] },
+      { level: "mid", pattern: "一方面……另一方面……", tag: "並列", use: "同一件事的兩面都說到。", marks: ["一方面", "另一方面"], examples: ["運動一方面可以強身，另一方面可以讓心情變好。", "這本書一方面有圖畫，另一方面有短故事。"] },
+      { level: "mid", pattern: "於是", tag: "承接", use: "因為前面的事，接着就這樣做。", marks: ["於是"], examples: ["天色暗了，於是媽媽開了燈。", "同學找不到筆，於是我借了一支給他。"] },
+      { level: "mid", pattern: "因此", tag: "因果", use: "用前面的原因，帶出結果。", marks: ["因此"], examples: ["他每天複習，因此默書進步了。", "路面很滑，因此我們走得慢一點。"] },
+      { level: "mid", pattern: "不是……而是……", tag: "更正", use: "否定前面，指出真正的情況。", marks: ["不是", "而是"], examples: ["我遲到不是因為貪玩，而是因為巴士誤點。", "這道題不是加法，而是減法。"] },
+      { level: "mid", pattern: "是……還是……", tag: "選擇", use: "問對方揀哪一個。", marks: ["是", "還是"], examples: ["你今天下午是去圖書館，還是留在課室看書？", "這個書包是你的，還是弟弟的？"] },
+      { level: "mid", pattern: "一……就……", tag: "承接", use: "前一件事剛發生，後一件事緊接着來。", marks: ["一", "就"], examples: ["鈴聲一響，同學們就回座位。", "他一回到家，就先喝水。"] },
+
+      { level: "hard", pattern: "儘管……仍然……", tag: "讓步", use: "承認前面的困難，結果還是沒有改變。", marks: ["儘管", "仍然"], examples: ["儘管風很大，我們仍然把班會開完。", "儘管這段路有點遠，他仍然自己走去上學。"] },
+      { level: "hard", pattern: "縱使……也……", tag: "讓步", use: "就算是這樣，也改變不了後面的決定。", marks: ["縱使", "也"], examples: ["縱使對手很強，我們也不輕易放棄。", "縱使時間不多，也要把最重要的部分先做完。"] },
+      { level: "hard", pattern: "倘若……便……", tag: "假設", use: "和「如果……就……」相近，多用在書面語。", marks: ["倘若", "便"], examples: ["倘若明天停課，我們便在家閱讀。", "倘若你先列好大綱，作文便會更有條理。"] },
+      { level: "hard", pattern: "除非……否則……", tag: "條件", use: "除了這個條件，不然就會是另一個結果。", marks: ["除非", "否則"], examples: ["除非你親口告訴我，否則我不會把這件事說出去。", "除非先洗手，否則不能拿點心。"] },
+      { level: "hard", pattern: "寧可……也不……", tag: "選擇", use: "兩邊比較後，情願揀前面，不要後面。", marks: ["寧可", "也不"], examples: ["我寧可慢慢做，也不想交一份錯漏很多的功課。", "他寧可步行，也不想在暴雨中追巴士。"] },
+      { level: "hard", pattern: "與其……不如……", tag: "選擇", use: "覺得前面不好，建議改做後面。", marks: ["與其", "不如"], examples: ["與其在家發呆，不如到樓下走一走。", "與其臨時趕工，不如每天做一點。"] },
+      { level: "hard", pattern: "之所以……是因為……", tag: "因果", use: "先說結果，再說明原因。", marks: ["之所以", "是因為"], examples: ["他之所以進步，是因為每天都複習。", "小息之所以改在課室，是因為操場正在維修。"] },
+      { level: "hard", pattern: "既……又……", tag: "並列", use: "兩樣同時成立，書面語比「又……又……」深一點。", marks: ["既", "又"], examples: ["這份小食既便宜，又好吃。", "她既是圖書館管理員，又是我們的閱讀老師。"] },
+      { level: "hard", pattern: "尚且……何況……", tag: "遞進", use: "前面的人尚且如此，後面的人更不用說。", marks: ["尚且", "何況"], examples: ["老師尚且要查字典，何況是我們呢？", "大人尚且覺得這箱很重，何況是小學生？"] },
+      { level: "hard", pattern: "哪怕……也……", tag: "讓步", use: "就算只是這樣，結果仍然一樣。", marks: ["哪怕", "也"], examples: ["哪怕只剩下一點時間，他也要把功課做完。", "哪怕下雨，我們也照樣做早操。"] },
+      { level: "hard", pattern: "不但……反而……", tag: "轉折", use: "結果和預期相反，而且更進一步。", marks: ["不但", "反而"], examples: ["他不但沒有生氣，反而笑着解釋給我聽。", "這次沒有得獎，他不但不氣餒，反而更用心練習。"] },
+      { level: "hard", pattern: "由於……因此……", tag: "因果", use: "書面語的原因和結果，適合用在作文。", marks: ["由於", "因此"], examples: ["由於塞車，因此我們遲了五分鐘。", "由於他預先準備，因此匯報很順利。"] },
+      { level: "hard", pattern: "可見", tag: "推論", use: "從前面的事實，推出一個看法。寫作用來過渡。", marks: ["可見"], examples: ["連續三天都準時交功課，可見他比以前有恆心。", "全班都安靜地聽完，可見這個故事很吸引人。"] },
+      { level: "hard", pattern: "此外", tag: "補充", use: "一段說完，再加另一點。寫作用來過渡。", marks: ["此外"], examples: ["這次旅行可以看海。此外，我們還會參觀博物館。", "閱讀可以增加詞語。此外，也能讓我們更會表達。"] }
+    ];
+
+    const params = new URLSearchParams(location.search);
+    const who = params.get("who") || "shared";
+    const storeKey = "zh-connectives-level-v1:" + who;
+    const allowed = ["all", "easy", "mid", "hard"];
+    let level = allowed.includes(params.get("level")) ? params.get("level") : "all";
+    try {
+      const saved = localStorage.getItem(storeKey);
+      if (allowed.includes(saved)) level = saved;
+    } catch (e) {}
+
+    const list = document.getElementById("list");
+    const count = document.getElementById("count");
+    const buttons = Array.from(document.querySelectorAll(".filters button"));
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlight(text, marks) {
+      let rest = text;
+      let out = "";
+      marks.forEach(function (mark) {
+        const at = rest.indexOf(mark);
+        if (at < 0) return;
+        out += escapeHtml(rest.slice(0, at)) + "<mark>" + escapeHtml(mark) + "</mark>";
+        rest = rest.slice(at + mark.length);
+      });
+      return out + escapeHtml(rest);
+    }
+
+    function render() {
+      buttons.forEach(function (btn) {
+        btn.setAttribute("aria-pressed", btn.dataset.level === level ? "true" : "false");
+      });
+      const shown = ITEMS.filter(function (item) {
+        return level === "all" || item.level === level;
+      });
+      count.textContent = "而家顯示 " + shown.length + " 個連接詞，每個兩個日常例子。";
+      const order = level === "all" ? ["easy", "mid", "hard"] : [level];
+      list.innerHTML = order.map(function (key) {
+        const group = shown.filter(function (item) { return item.level === key; });
+        if (!group.length) return "";
+        const meta = LEVELS[key];
+        const cards = group.map(function (item, index) {
+          const lines = item.examples.map(function (line) {
+            return "<li>" + highlight(line, item.marks) + "</li>";
+          }).join("");
+          return (
+            '<article class="card ' + meta.cls + '">' +
+              '<div class="head"><h3 class="pattern">' + escapeHtml(item.pattern) + '</h3>' +
+              '<span class="tag">' + escapeHtml(item.tag) + "</span></div>" +
+              '<p class="use">' + escapeHtml(item.use) + "</p>" +
+              "<ol>" + lines + "</ol>" +
+              '<button type="button" class="speak" data-say="' + escapeHtml(item.examples.join(" ")) + '">讀例子</button>' +
+            "</article>"
+          );
+        }).join("");
+        return "<section><h2>" + escapeHtml(meta.title) + " · " + group.length + " 個</h2>" + cards + "</section>";
+      }).join("");
+      list.querySelectorAll(".speak").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (!window.speechSynthesis) return;
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(btn.dataset.say);
+          utter.lang = "zh-HK";
+          utter.rate = 0.9;
+          window.speechSynthesis.speak(utter);
+        });
+      });
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        level = btn.dataset.level;
+        try { localStorage.setItem(storeKey, level); } catch (e) {}
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

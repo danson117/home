@@ -1,4 +1,4 @@
-<!-- Ver.2.8 -->
+<!-- Ver.2.9 -->
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -185,7 +185,7 @@
   <div class="menu-root">
     <button class="menu-toggle" id="menu-toggle" type="button" aria-label="打開選單" aria-controls="menu-panel" aria-expanded="false">☰</button>
     <div class="menu-panel" id="menu-panel" aria-labelledby="menu-title">
-      <p class="menu-title" id="menu-title">KARSON_LEARN · Ver.2.8</p>
+      <p class="menu-title" id="menu-title">KARSON_LEARN · Ver.2.9</p>
       <p class="menu-note">✅ 單一完整檔 · 進度即時儲存 · 更新 HTML 唔會自動清記錄<br>低小詞語已學標記會保留；大更新前請先匯出進度</p>
       <p class="menu-current" id="menu-current">而家：—</p>
       <p class="menu-status" id="menu-status">進度摘要載入中…</p>
@@ -204,6 +204,10 @@
         <button class="menu-item" type="button" data-page="dictate" data-label="讀默">
           <span class="menu-icon">📖</span>
           <span class="menu-text">中文 · 讀默</span>
+        </button>
+        <button class="menu-item" type="button" data-page="zh-connect" data-label="連接詞">
+          <span class="menu-icon">🔗</span>
+          <span class="menu-text">中文 · 連接詞</span>
         </button>
         <button class="menu-item" type="button" data-page="zh-lexlist" data-label="低小詞語">
           <span class="menu-icon">📚</span>
@@ -267,7 +271,7 @@
       <p class="dictate-hint" id="dictate-hint">聽完先寫低。寫好，先去下一句。可以撳課文某一句即刻讀。可以隱藏文字，淨係聽。</p>
     </div>
   </section>
-  <div class="version-badge" id="version-badge">Ver.2.8</div>
+  <div class="version-badge" id="version-badge">Ver.2.9</div>
   <script src="family/hx-shared-sync.js?v=1.8"></script>
   <script>
   const APP_VERSION = "1.8";
@@ -382,7 +386,7 @@
       "t columnCells = document.querySelectorAll(`#view-table .cell[data-col=\"${col}\"]`);\n                let allRevealed = true;\n                columnCells.forEach(cell => { if (!cell.classList.contains('revealed')) allRevealed = false; });\n                columnCells.forEach(cell => {\n                    if (allRevealed) cell.classList.remove('revealed');\n                    else cell.classList.add('revealed');\n                });\n            });\n            gridContainer.appendChild(header);\n        }\n        for (let row = 1; row <= 9; row++) {\n            for (let col = 1; col <= 9; col++) {\n                const cell = document.createElement('div');\n                cell.className = 'cell';\n                cell.setAttribute('data-col', col);\n                const equation = document.createElement('span');\n                equation.className = 'equation';\n                equation.textContent = `${col}x${row}=`;\n                const answer = document.createElement('span');\n                answer.className = 'answer';\n                answer.classList.add(row % 2 !== 0 ? 'answer-red' : 'answer-green');\n                answer.textContent = col * row;\n                cell.appendChild(equation);\n                cell.appendChild(answer);\n                cell.addEventListener('click', () => cell.classList.toggle('revealed'));\n                gridContainer.appendChild(cell);\n            }\n        }\n        const allCells = document.querySelectorAll('#view-table .cell');\n        document.getElementById('btn-show').addEventListener('click', () => allCells.forEach(c => c.classList.add('revealed')));\n        document.getElementById('btn-hide').addEventListener('click', () => allCells.forEach(c => c.classList.remove('revealed')));\n    });\n<\/script>\n</body>\n</html>\n"
     )
   };
-  const META = [{"id": "en-vocab", "label": "英文 · 生字認讀", "short": "英文生字", "icon": "📖"}, {"id": "zh-flash", "label": "中文 · 生字認讀", "short": "中文生字", "icon": "🀄"}, {"id": "dictate", "label": "中文 · 讀默", "short": "讀默", "icon": "📖"}, {"id": "zh-lexlist", "label": "中文 · 低小詞語", "short": "低小詞語", "icon": "📚"}, {"id": "math-table", "label": "數學 · 乘數表", "short": "乘數表", "icon": "✖️"}];
+  const META = [{"id": "en-vocab", "label": "英文 · 生字認讀", "short": "英文生字", "icon": "📖"}, {"id": "zh-flash", "label": "中文 · 生字認讀", "short": "中文生字", "icon": "🀄"}, {"id": "dictate", "label": "中文 · 讀默", "short": "讀默", "icon": "📖"}, {"id": "zh-connect", "label": "中文 · 連接詞", "short": "連接詞", "icon": "🔗"}, {"id": "zh-lexlist", "label": "中文 · 低小詞語", "short": "低小詞語", "icon": "📚"}, {"id": "math-table", "label": "數學 · 乘數表", "short": "乘數表", "icon": "✖️"}];
   const STORAGE_KEY = 'karson-hub-last-page';
   const PROGRESS_KEYS = ["karson-hub-last-page", "zh-lexlist-off-v1", "zh-lexlist-view-v1", "flashcard_profiles", "flashcard_current_profile", "mathMistakes", "en-vocab-last-theme", "paul-party-learned-words-v1", "paul-party-learned-words", "karson-zh-flash-vocab-batch"];
 
@@ -425,7 +429,7 @@
     });
   }
 
-  const EXTERNAL_PAGES = {};
+  const EXTERNAL_PAGES = { "zh-connect": "zh-connectives.html?v=1.0&level=easy&who=karson" };
 
   function karsonBoard3Window() {
     let box = document.getElementById("karson-speak-iframe");

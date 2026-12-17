@@ -10,6 +10,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 **分倉（2026-10-30）：** `danson117/home`＝**家庭 only**（Home、Alpha、Karson、`family/hx-shared-sync.js`、Supabase `kcoszufshvvpxikpzlue`、Life OS 外部連結）。**冇 `HX/` 目錄。** 公司 HAECO HX SSOT＝`danson236051/danson236051.github.io`（Vercel `danson236051githubio`、Supabase `wmswfnrjfkevvhkpbpxd`）。
 
+## 2026-12-17 屋企電腦（Desktop-Yanson）
+
+- Alpha Learn **v5.13**、Karson Learn **v2.9**：中文選單加 **連接詞**，兩邊開同一頁 `zh-connectives.html` **v1.0**。簡單 12 個（小一至小二）、適中 13 個（小三至小四）、困難 14 個（小五至小六），每個兩個日常例子。Alpha 打開先見困難，Karson 打開先見簡單，三檔都可以轉，各自記住。根據教育局《小學中國語文建議學習重點》（2023）的連詞同句子銜接，課程冇逐級詞表，分檔是按常見學習次序。冇抄生詞或課文。Home 整體 **v3.2**。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
+
 ## 2026-11-09 屋企電腦（Desktop-Yanson）
 
 - Alpha Learn **v5.12**、Karson Learn **v2.8**：左邊選單最上面加 **Home**（`index.html`，`target="_top"`）。獨立開頁同嵌喺 Home iframe 都會去頂層家庭 Home，唔開新分頁。Home 側欄冇加多一次 Alpha／Karson。Home 整體 **v3.1**（`data-version` 3.1；cache-bust `Alpha_Learn.html?v=5.12`、`Karson_Learn.html?v=2.8`）。Karson 選單標題同右下角徽章由滯後嘅 2.6 一併對齊到 2.8。冇抄生詞或課文。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。

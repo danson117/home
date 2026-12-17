@@ -1,4 +1,4 @@
-<!-- Ver.5.12 -->
+<!-- Ver.5.13 -->
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -186,7 +186,7 @@
   <div class="menu-root">
     <button class="menu-toggle" id="menu-toggle" type="button" aria-label="打開選單" aria-controls="menu-panel" aria-expanded="false">☰</button>
     <div class="menu-panel" id="menu-panel" aria-labelledby="menu-title">
-      <p class="menu-title" id="menu-title">ALPHA_LEARN · Ver.5.12</p>
+      <p class="menu-title" id="menu-title">ALPHA_LEARN · Ver.5.13</p>
       <p class="menu-note">✅ 單一完整檔 · 進度即時儲存 · 更新 HTML 唔會自動清記錄<br>請固定用同一個檔開啟；大更新前先匯出進度</p>
       <p class="menu-current" id="menu-current">而家：—</p>
       <p class="menu-status" id="menu-status">進度摘要載入中…</p>
@@ -205,6 +205,10 @@
         <button class="menu-item" type="button" data-page="dictate" data-label="讀默">
           <span class="menu-icon">📖</span>
           <span class="menu-text">中文 · 讀默</span>
+        </button>
+        <button class="menu-item" type="button" data-page="zh-connect" data-label="連接詞">
+          <span class="menu-icon">🔗</span>
+          <span class="menu-text">中文 · 連接詞</span>
         </button>
         <button class="menu-item" type="button" data-page="ciyu" data-label="不供詞填充">
           <span class="menu-icon">📗</span>
@@ -290,7 +294,7 @@
       <p class="dictate-hint" id="dictate-hint">聽完先寫低。寫好，先去下一句。可以撳課文某一句即刻讀。可以隱藏文字，淨係聽。</p>
     </div>
   </section>
-    <div class="version-badge" id="version-badge">Ver.5.12</div>
+    <div class="version-badge" id="version-badge">Ver.5.13</div>
   <script src="family/hx-shared-sync.js?v=1.8"></script>
   <script>
   const APP_VERSION = "3.2";
@@ -1797,7 +1801,7 @@
 </html>`,
     "dictate": "top-document"
   };
-  const META = [{"id": "spelling", "label": "英文 · Spelling Assistant", "short": "Spelling", "icon": "🔤"}, {"id": "zh-flash", "label": "中文 · 生字閃卡認讀", "short": "中文閃卡", "icon": "🀄"}, {"id": "dictate", "label": "中文 · 讀默", "short": "讀默", "icon": "📖"}, {"id": "ciyu", "label": "中文 · 不供詞填充（小五）", "short": "不供詞填充", "icon": "📗"}, {"id": "juanduan", "label": "中文 · 句段辨析（小五）", "short": "句段辨析", "icon": "📝"}, {"id": "cuoyao", "label": "中文 · 段落撮要（小五）", "short": "段落撮要", "icon": "✂️"}, {"id": "fendian", "label": "中文 · 分點舉例說明（小五）", "short": "分點說明", "icon": "🧩"}, {"id": "comp-56", "label": "中文 · 小五六作文範例", "short": "五六作文", "icon": "✍️"}, {"id": "comp-4", "label": "中文 · 中作小四", "short": "小四作文", "icon": "📘"}, {"id": "math-four", "label": "數學 · 混合四式測驗", "short": "混合四式", "icon": "🧮"}, {"id": "posture", "label": "健康 · 體態訓練", "short": "體態訓練", "icon": "🧍"}];
+  const META = [{"id": "spelling", "label": "英文 · Spelling Assistant", "short": "Spelling", "icon": "🔤"}, {"id": "zh-flash", "label": "中文 · 生字閃卡認讀", "short": "中文閃卡", "icon": "🀄"}, {"id": "dictate", "label": "中文 · 讀默", "short": "讀默", "icon": "📖"}, {"id": "zh-connect", "label": "中文 · 連接詞", "short": "連接詞", "icon": "🔗"}, {"id": "ciyu", "label": "中文 · 不供詞填充（小五）", "short": "不供詞填充", "icon": "📗"}, {"id": "juanduan", "label": "中文 · 句段辨析（小五）", "short": "句段辨析", "icon": "📝"}, {"id": "cuoyao", "label": "中文 · 段落撮要（小五）", "short": "段落撮要", "icon": "✂️"}, {"id": "fendian", "label": "中文 · 分點舉例說明（小五）", "short": "分點說明", "icon": "🧩"}, {"id": "comp-56", "label": "中文 · 小五六作文範例", "short": "五六作文", "icon": "✍️"}, {"id": "comp-4", "label": "中文 · 中作小四", "short": "小四作文", "icon": "📘"}, {"id": "math-four", "label": "數學 · 混合四式測驗", "short": "混合四式", "icon": "🧮"}, {"id": "posture", "label": "健康 · 體態訓練", "short": "體態訓練", "icon": "🧍"}];
   const STORAGE_KEY = 'alpha-hub-last-page';
   const PROGRESS_KEYS = ["alpha-hub-last-page", "alpha-juanduan-progress-v1", "alpha-cuoyao-progress-v1", "alpha-fendian-progress-v1", "alpha-spelling-progress-v1", "flashcard_profiles", "flashcard_current_profile", "p56_essay_read_count_v1", "p56_essay_user_highlights_v1", "p56_essay_custom_notes_v1", "p56_vocab_removed_v1", "essay-font", "essay-dark", "essay_highlights_v2", "essay_custom_notes_v1", "essay_topic_order_v1", "alphaMathMistakesFourOps", "alpha-zh-flash-vocab-batch"];
 
@@ -1842,7 +1846,7 @@
     });
   }
 
-  const EXTERNAL_PAGES = {};
+  const EXTERNAL_PAGES = { "zh-connect": "zh-connectives.html?v=1.0&level=hard&who=alpha" };
 
   function flushFlashcard(timeoutMs = 1800) {
     if (currentPageId !== 'zh-flash' || !frame.contentWindow) return Promise.resolve(true);

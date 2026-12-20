@@ -12,6 +12,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-20 屋企電腦（Desktop-Yanson）
 
+- Karson 親戚遊戲 **v2.0**：上一版彈層寫咗隱藏，但樣式仍然鋪滿成個畫面，手指撳口訣同挑戰都冇反應。而家隱藏層真正收起。每個親戚有固定卡通樣，關係畫成一排人（例如爸爸 → 弟弟 → 叔叔）。口訣撳開就見圖，唔使等讀聲先有反應。Karson Learn **v3.1**。Home 整體 **v3.4**。只改 Karson。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-20 屋企電腦（Desktop-Yanson）
+
 - Karson Learn **v3.0**：中文選單加 **親戚**。新頁 `karson-kinship.html` **v1.0**，跟小二功課表 22 個稱謂（伯父至表妹；姪兒又寫侄子）。五句口訣、家族卡可聽關係、挑戰（關係揀稱謂／稱謂揀關係）、連一連。錯咗即時講正確關係。今堂四個：嬸嬸、舅舅、姪女、外甥。進度 `karson-kinship-v1` 跟 Karson 雲端。只改 Karson，冇改 Alpha。Home 整體 **v3.3**。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-17 屋企電腦（Desktop-Yanson）

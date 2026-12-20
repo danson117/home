@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>中文 · 親戚</title>
   <style>
+    [hidden] { display: none !important; }
     :root {
       --ink: #3b271c;
       --muted: #7a6456;
-      --bg: #fff4e6;
+      --bg: #fff6ea;
       --card: #fffdf9;
       --line: #efd7bf;
       --dad: #e07a2f;
@@ -22,7 +23,6 @@
       --focus: #b45309;
       --ok: #15803d;
       --bad: #b91c1c;
-      --shadow: 0 8px 20px rgba(90, 48, 16, 0.08);
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; }
@@ -30,138 +30,168 @@
       color: var(--ink);
       font-family: "PingFang HK", "Microsoft JhengHei", "Segoe UI", sans-serif;
       background:
-        radial-gradient(ellipse at top, #ffe0b8 0%, transparent 46%),
-        var(--bg);
-      padding: 12px 14px 64px 62px;
+        radial-gradient(circle at 8% 0, #fff 0 36px, transparent 38px),
+        radial-gradient(circle at 18% 4%, #fff 0 22px, transparent 24px),
+        radial-gradient(circle at 88% 0, #fff 0 42px, transparent 44px),
+        linear-gradient(#c9efff 0, #fff6ea 240px);
+      padding: 12px 14px 72px 62px;
     }
     header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; }
-    h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: 0.02em; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.2rem); }
     .lead { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
     .stars {
       background: #fff;
-      border: 2px solid #f3d19a;
+      border: 3px solid #f3d19a;
       border-radius: 999px;
       padding: 8px 14px;
       font-weight: 900;
       white-space: nowrap;
+      box-shadow: 0 6px 0 #f3d19a;
     }
-    .rules { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; scroll-snap-type: x mandatory; }
-    .rule {
-      flex: 0 0 220px;
-      scroll-snap-align: start;
-      text-align: left;
-      border: 2px solid var(--line);
-      background: var(--card);
-      border-radius: 16px;
-      padding: 12px 12px 10px;
-      box-shadow: var(--shadow);
-      cursor: pointer;
-      font: inherit;
-      color: inherit;
-    }
-    .rule b { display: block; margin-bottom: 4px; }
-    .rule span { display: block; color: var(--muted); line-height: 1.4; font-size: 0.92rem; }
-    .actions, .scope, .row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .actions { margin-top: 12px; }
-    .go, .opt, .pair, .ghost, .person, .mini {
+    .rules, .actions, .scope, .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .rules { margin-top: 12px; }
+    .rule, .go, .opt, .pair, .ghost, .person, .mini {
       font: inherit;
       font-weight: 800;
       color: inherit;
       cursor: pointer;
-      border-radius: 16px;
+      border-radius: 18px;
       touch-action: manipulation;
     }
-    .go {
-      flex: 1 1 180px;
-      min-height: 74px;
-      border: 0;
-      background: #3b271c;
-      color: #fffaf3;
-      font-size: 1.15rem;
-      box-shadow: var(--shadow);
+    .rule {
+      flex: 1 1 210px;
+      text-align: left;
+      border: 3px solid #f3d7b0;
+      background: #fff;
+      padding: 10px;
+      box-shadow: 0 6px 0 #f3d7b0;
     }
-    .go small { display: block; font-weight: 700; opacity: 0.8; font-size: 0.78rem; margin-top: 2px; }
+    .rule:active, .go:active, .opt:active, .person:active, .pair:active { transform: translateY(2px); }
+    .rule b { display: block; font-size: 1.05rem; }
+    .rule span { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.35; margin-top: 2px; }
+    .rule-figs, .stage { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; }
+    .rule-figs { min-height: 78px; margin-bottom: 4px; }
+    .go {
+      flex: 1 1 200px;
+      min-height: 92px;
+      border: 0;
+      color: #fffaf3;
+      font-size: 1.25rem;
+      box-shadow: 0 7px 0 rgba(59, 39, 28, 0.25);
+    }
+    .go small { display: block; font-weight: 700; opacity: 0.9; font-size: 0.8rem; margin-top: 3px; }
+    .go.learn { background: #0f8f86; }
+    .go.quiz { background: #e07a2f; }
+    .go.match { background: #7c3aed; }
+    .actions { margin-top: 12px; }
     .scope { margin-top: 12px; }
     .scope button, .ghost, .mini {
-      border: 2px solid var(--line);
+      border: 3px solid var(--line);
       background: #fff;
-      padding: 8px 12px;
+      padding: 8px 14px;
       border-radius: 999px;
     }
     .scope button[aria-pressed="true"] { background: var(--focus); color: white; border-color: var(--focus); }
     .note { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
     .meter { margin: 8px 0 0; font-weight: 800; }
-    .side { margin-top: 16px; }
-    .side h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .side { margin-top: 18px; }
+    .side h2 { margin: 0 0 4px; font-size: 1.25rem; }
     .side p { margin: 0 0 8px; color: var(--muted); line-height: 1.45; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
     .person {
       text-align: left;
-      border: 2px solid var(--line);
+      border: 3px solid var(--line);
       background: var(--card);
-      padding: 12px;
-      box-shadow: var(--shadow);
-      min-height: 112px;
+      padding: 8px;
+      box-shadow: 0 6px 0 rgba(90, 48, 16, 0.08);
     }
-    .person .face { font-size: 1.6rem; }
-    .person .term { display: block; font-size: 1.35rem; margin-top: 2px; }
-    .person .who { display: block; color: var(--muted); font-size: 0.86rem; font-weight: 700; margin-top: 2px; }
-    .tag { display: inline-block; margin-top: 6px; font-size: 0.75rem; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #fff4d6; color: var(--focus); }
-    .tag.got { background: #dcfce7; color: var(--ok); }
-    .person.dad { background: var(--dad-bg); border-color: #f3c49a; }
-    .person.mum { background: var(--mum-bg); border-color: #f3b4c8; }
-    .person.cousin { background: var(--cousin-bg); border-color: #b7e4df; }
-    .person.next { background: var(--next-bg); border-color: #b7dfbc; }
+    .person .term { display: block; font-size: 1.45rem; margin-top: 2px; }
+    .person .who { display: block; color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .badge { display: inline-block; margin-top: 6px; margin-right: 4px; font-size: 0.75rem; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #fff4d6; color: var(--focus); }
+    .badge.got { background: #dcfce7; color: var(--ok); }
+    .person.dad, .stage.dad { background: var(--dad-bg); border-color: #f3c49a; }
+    .person.mum, .stage.mum { background: var(--mum-bg); border-color: #f3b4c8; }
+    .person.cousin, .stage.cousin { background: var(--cousin-bg); border-color: #b7e4df; }
+    .person.next, .stage.next { background: var(--next-bg); border-color: #b7dfbc; }
+    .stage {
+      border-radius: 16px;
+      padding: 6px;
+      margin: 4px 0;
+    }
+    .actor { width: 78px; text-align: center; flex: 0 0 auto; }
+    .actor.hero { width: 96px; }
+    .actor.me { width: 64px; }
+    .fig svg { width: 72px; height: 90px; display: block; margin: 0 auto; }
+    .actor.hero .fig svg { width: 90px; height: 112px; }
+    .actor.me .fig svg { width: 58px; height: 72px; }
+    .tagname { font-size: 0.82rem; font-weight: 900; line-height: 1.2; }
+    .actor.hero .tagname { color: var(--focus); font-size: 1rem; }
+    .link {
+      flex: 0 0 auto;
+      align-self: center;
+      background: #fff;
+      color: #9a3412;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
     .topbar { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 8px; }
     .prompt {
       background: var(--card);
-      border: 2px solid var(--line);
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: var(--shadow);
-      min-height: 108px;
+      border: 3px solid var(--line);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow: 0 8px 0 rgba(90, 48, 16, 0.06);
     }
     .prompt .kicker { margin: 0; color: var(--muted); font-weight: 800; font-size: 0.85rem; }
-    .prompt h2 { margin: 6px 0 0; font-size: clamp(1.25rem, 3vw, 1.7rem); line-height: 1.35; }
+    .prompt h2 { margin: 6px 0; font-size: clamp(1.2rem, 3vw, 1.6rem); line-height: 1.35; }
     .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .opt {
-      min-height: 76px;
-      border: 2px solid #e7d3bc;
+      min-height: 88px;
+      border: 3px solid #e7d3bc;
       background: #fff;
-      padding: 10px;
-      font-size: 1.2rem;
-      line-height: 1.3;
+      padding: 8px;
+      font-size: 1.15rem;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
     }
+    .opt .fig svg { width: 54px; height: 68px; flex: 0 0 auto; }
     .opt.correct { background: #dcfce7; border-color: var(--ok); }
     .opt.wrong { background: #fee2e2; border-color: var(--bad); }
     .feedback {
       margin-top: 10px;
       background: #fff;
       border-radius: 16px;
-      padding: 12px 14px;
-      border: 2px solid var(--line);
+      padding: 12px;
+      border: 3px solid var(--line);
       line-height: 1.5;
     }
-    .feedback strong { font-size: 1.25rem; }
-    .feedback .hint { color: var(--muted); }
     .board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .col { display: flex; flex-direction: column; gap: 8px; }
     .col h3 { margin: 0; font-size: 0.95rem; color: var(--muted); }
     .pair {
-      min-height: 72px;
+      min-height: 74px;
       text-align: left;
-      border: 2px solid #e7d3bc;
+      border: 3px solid #e7d3bc;
       background: #fff;
-      padding: 10px 12px;
-      line-height: 1.35;
+      padding: 8px;
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
+    .pair .fig svg { width: 48px; height: 60px; }
     .pair.picked { border-color: #3b271c; background: #fff7ea; }
-    .pair.locked { background: #dcfce7; border-color: var(--ok); cursor: default; }
+    .pair.locked { background: #dcfce7; border-color: var(--ok); }
     .pair.bad { border-color: var(--bad); background: #fee2e2; }
     .sheet {
       position: fixed;
       inset: 0;
-      background: rgba(59, 39, 28, 0.35);
+      background: rgba(59, 39, 28, 0.45);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -169,17 +199,29 @@
       padding: 12px;
     }
     .sheet-card {
-      width: min(560px, 100%);
+      width: min(720px, 100%);
+      max-height: min(92vh, 820px);
+      overflow: auto;
       background: #fffdf9;
-      border-radius: 22px;
+      border-radius: 24px;
       padding: 16px;
-      box-shadow: var(--shadow);
+      border: 4px solid #f3d19a;
     }
-    .sheet-card .term { font-size: 2.2rem; font-weight: 900; margin: 0; }
-    .sheet-card .who { font-size: 1.2rem; margin: 4px 0; }
-    .sheet-card .hint { color: var(--muted); line-height: 1.5; }
-    .miss { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
-    .miss b { font-size: 1.15rem; }
+    .sheet-card h2 { margin: 6px 0; font-size: 2rem; }
+    .scene-block { margin-top: 10px; }
+    .scene-block h3 { margin: 0 0 4px; font-size: 1rem; }
+    .miss { background: #fff; border: 3px solid var(--line); border-radius: 14px; padding: 10px; margin-top: 8px; }
+    .spark {
+      position: fixed;
+      top: 18%;
+      z-index: 30;
+      font-size: 28px;
+      pointer-events: none;
+      animation: float 900ms ease-out forwards;
+    }
+    @keyframes float {
+      to { transform: translateY(80px); opacity: 0; }
+    }
     .page-version {
       position: fixed;
       right: 10px;
@@ -195,7 +237,8 @@
       .options, .board { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
-      * { scroll-behavior: auto !important; }
+      .spark { animation: none; }
+      .rule:active, .go:active, .opt:active, .person:active, .pair:active { transform: none; }
     }
   </style>
 </head>
@@ -203,17 +246,16 @@
   <header>
     <div>
       <h1>親戚探險</h1>
-      <p class="lead">玩嘅時候記住：呢個人係我嘅邊個。</p>
+      <p class="lead">睇住幅圖，記住呢個人係我嘅邊個。</p>
     </div>
     <div class="stars" id="stars">⭐ 0</div>
   </header>
-
   <section id="view-home">
     <div class="rules" id="rules"></div>
     <div class="actions">
-      <button class="go" type="button" id="btn-learn">睇家族<small>逐個撳，聽關係</small></button>
-      <button class="go" type="button" id="btn-quiz">開始挑戰<small>睇關係，揀稱謂</small></button>
-      <button class="go" type="button" id="btn-match">連一連<small>一句配一個稱謂</small></button>
+      <button class="go learn" type="button" id="btn-learn">睇家族<small>逐個撳，睇圖聽關係</small></button>
+      <button class="go quiz" type="button" id="btn-quiz">開始挑戰<small>睇圖，揀稱謂</small></button>
+      <button class="go match" type="button" id="btn-match">連一連<small>圖同稱謂配對</small></button>
     </div>
     <div class="scope" role="group" aria-label="練習範圍">
       <button type="button" id="scope-all" aria-pressed="true">全部 22 個</button>
@@ -222,15 +264,12 @@
     <p class="note" id="scope-note"></p>
     <p class="meter" id="meter"></p>
   </section>
-
   <section id="view-learn" hidden>
     <div class="topbar">
       <button class="ghost" type="button" id="learn-back">← 返回</button>
-      <button class="mini" type="button" id="learn-speak-rules">讀口訣</button>
     </div>
     <div id="learn-body"></div>
   </section>
-
   <section id="view-quiz" hidden>
     <div class="topbar">
       <button class="ghost" type="button" id="quiz-back">← 返回</button>
@@ -238,25 +277,24 @@
     </div>
     <div class="prompt">
       <p class="kicker" id="quiz-kicker">邊個係佢</p>
+      <div id="quiz-stage"></div>
       <h2 id="quiz-prompt"></h2>
     </div>
     <div class="options" id="quiz-options"></div>
     <div class="feedback" id="quiz-feedback" hidden></div>
   </section>
-
   <section id="view-match" hidden>
     <div class="topbar">
       <button class="ghost" type="button" id="match-back">← 返回</button>
       <b id="match-left-count">0 / 4</b>
     </div>
-    <p class="note">左邊撳一句，右邊撳稱謂。錯咗會即刻講正確關係。</p>
+    <p class="note">左邊撳幅圖，右邊撳稱謂。錯咗會即刻出示正確嗰幅。</p>
     <div class="board">
-      <div class="col"><h3>關係</h3><div id="match-left"></div></div>
+      <div class="col"><h3>關係圖</h3><div id="match-left"></div></div>
       <div class="col"><h3>稱謂</h3><div id="match-right"></div></div>
     </div>
     <div class="feedback" id="match-feedback" hidden></div>
   </section>
-
   <section id="view-result" hidden>
     <div class="topbar">
       <button class="ghost" type="button" id="result-home">← 返回</button>
@@ -267,26 +305,17 @@
     </div>
     <div id="result-miss"></div>
     <div class="actions">
-      <button class="go" type="button" id="result-again">再玩一次</button>
-      <button class="go" type="button" id="result-missed">再練錯嘅</button>
+      <button class="go quiz" type="button" id="result-again">再玩一次</button>
+      <button class="go learn" type="button" id="result-missed">再練錯嘅</button>
     </div>
   </section>
-
   <div class="sheet" id="sheet" hidden>
-    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-term">
-      <p class="term" id="sheet-term"></p>
-      <p class="who" id="sheet-who"></p>
-      <p id="sheet-say"></p>
-      <p class="hint" id="sheet-hint"></p>
-      <p class="hint" id="sheet-detail"></p>
-      <div class="actions">
-        <button class="go" type="button" id="sheet-speak">讀俾我聽</button>
-        <button class="go" type="button" id="sheet-quiz">考我呢題</button>
-        <button class="ghost" type="button" id="sheet-close">關閉</button>
-      </div>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div id="sheet-body"></div>
+      <div class="actions" id="sheet-actions"></div>
     </div>
   </div>
-  <div class="page-version">v1.0</div>
+  <div class="page-version">v2.0</div>
   <script>
     const STORE = "karson-kinship-v1";
     const PEOPLE = [
@@ -313,12 +342,66 @@
       { id: "biaodi", term: "表弟", emoji: "👦", side: "cousin", who: "表親裡比我小的男生", choice: "表親裡，比我小的男生", story: "姨姨的兒子，比我小，我叫他……", say: "姑姑、舅舅或姨姨的兒子，比我小，叫表弟。", hint: "細過我嘅表親男生叫表弟，大過我叫表哥。", confuse: ["biaoge", "waisheng", "jiujiu"] },
       { id: "biaomei", term: "表妹", emoji: "👧", side: "cousin", who: "表親裡比我小的女生", choice: "表親裡，比我小的女生", story: "姑母的女兒，比我小，我叫她……", say: "姑姑、舅舅或姨姨的女兒，比我小，叫表妹。", hint: "細過我嘅表親女生叫表妹，大過我叫表姐。", confuse: ["biaojie", "waisnv", "yiyi"] }
     ];
+    const CHAIN = {
+      bofu: [{ id: "dad", tag: "爸爸" }, "哥哥", { id: "bofu", tag: "伯父", hero: true }],
+      bomu: [{ id: "bofu", tag: "伯父" }, "妻子", { id: "bomu", tag: "伯母", hero: true }],
+      shushu: [{ id: "dad", tag: "爸爸" }, "弟弟", { id: "shushu", tag: "叔叔", hero: true }],
+      shenshen: [{ id: "dad", tag: "爸爸" }, "弟弟", { id: "shushu", tag: "叔叔" }, "妻子", { id: "shenshen", tag: "嬸嬸", hero: true }],
+      gugu: [{ id: "dad", tag: "爸爸" }, "姊妹", { id: "gugu", tag: "姑姑", hero: true }],
+      gumu: [{ id: "dad", tag: "爸爸" }, "姊妹", { id: "gumu", tag: "姑母", hero: true }],
+      guzhang: [{ id: "gugu", tag: "姑姑" }, "丈夫", { id: "guzhang", tag: "姑丈", hero: true }],
+      jiujiu: [{ id: "mum", tag: "媽媽" }, "兄弟", { id: "jiujiu", tag: "舅舅", hero: true }],
+      jiumu: [{ id: "jiujiu", tag: "舅舅" }, "妻子", { id: "jiumu", tag: "舅母", hero: true }],
+      yiyi: [{ id: "mum", tag: "媽媽" }, "姊妹", { id: "yiyi", tag: "姨姨", hero: true }],
+      yimu: [{ id: "mum", tag: "媽媽" }, "姊妹", { id: "yimu", tag: "姨母", hero: true }],
+      yizhang: [{ id: "yiyi", tag: "姨姨" }, "丈夫", { id: "yizhang", tag: "姨丈", hero: true }],
+      zhier: [{ id: "brother", tag: "兄弟" }, "兒子", { id: "zhier", tag: "姪兒", hero: true }],
+      zhinv: [{ id: "brother", tag: "兄弟" }, "女兒", { id: "zhinv", tag: "姪女", hero: true }],
+      waisheng: [{ id: "sister", tag: "姊妹" }, "兒子", { id: "waisheng", tag: "外甥", hero: true }],
+      waisnv: [{ id: "sister", tag: "姊妹" }, "女兒", { id: "waisnv", tag: "外甥女", hero: true }],
+      suner: [{ id: "child", tag: "子女" }, "兒子", { id: "suner", tag: "孫兒", hero: true }],
+      sunnv: [{ id: "child", tag: "子女" }, "女兒", { id: "sunnv", tag: "孫女", hero: true }],
+      biaoge: [{ id: "gugu", tag: "姑姑" }, "兒子，比我大", { id: "biaoge", tag: "表哥", hero: true }, { id: "me", tag: "我", me: true }],
+      biaojie: [{ id: "jiujiu", tag: "舅舅" }, "女兒，比我大", { id: "biaojie", tag: "表姐", hero: true }, { id: "me", tag: "我", me: true }],
+      biaodi: [{ id: "yiyi", tag: "姨姨" }, "兒子，比我小", { id: "biaodi", tag: "表弟", hero: true }, { id: "me", tag: "我", me: true }],
+      biaomei: [{ id: "gumu", tag: "姑母" }, "女兒，比我小", { id: "biaomei", tag: "表妹", hero: true }, { id: "me", tag: "我", me: true }]
+    };
+    const LOOKS = {
+      me: { shirt: "#3b82f6", hair: "spike", hairColor: "#4a3428", prop: "" },
+      dad: { shirt: "#f59e0b", hair: "short", hairColor: "#3b2a22", prop: "tie" },
+      mum: { shirt: "#fb7185", hair: "long", hairColor: "#3b2a22", prop: "" },
+      brother: { shirt: "#60a5fa", hair: "spike", hairColor: "#3b2a22", prop: "" },
+      sister: { shirt: "#f9a8d4", hair: "pigtail", hairColor: "#3b2a22", prop: "flower" },
+      child: { shirt: "#fcd34d", hair: "spike", hairColor: "#3b2a22", prop: "star" },
+      bofu: { shirt: "#ea580c", hair: "short", hairColor: "#6b7280", prop: "glasses" },
+      bomu: { shirt: "#fdba74", hair: "bun", hairColor: "#44403c", prop: "pearl" },
+      shushu: { shirt: "#22c55e", hair: "short", hairColor: "#3b2a22", prop: "cap" },
+      shenshen: { shirt: "#facc15", hair: "bob", hairColor: "#3b2a22", prop: "bow" },
+      gugu: { shirt: "#a855f7", hair: "long", hairColor: "#3b2a22", prop: "flower" },
+      gumu: { shirt: "#c084fc", hair: "bun", hairColor: "#3b2a22", prop: "book" },
+      guzhang: { shirt: "#7c3aed", hair: "short", hairColor: "#3b2a22", prop: "moustache" },
+      jiujiu: { shirt: "#ec4899", hair: "short", hairColor: "#3b2a22", prop: "ball" },
+      jiumu: { shirt: "#f9a8d4", hair: "long", hairColor: "#3b2a22", prop: "apron" },
+      yiyi: { shirt: "#fb7185", hair: "bob", hairColor: "#3b2a22", prop: "flower2" },
+      yimu: { shirt: "#fda4af", hair: "bun", hairColor: "#3b2a22", prop: "book" },
+      yizhang: { shirt: "#e11d48", hair: "short", hairColor: "#3b2a22", prop: "glasses" },
+      zhier: { shirt: "#38bdf8", hair: "spike", hairColor: "#3b2a22", prop: "" },
+      zhinv: { shirt: "#7dd3fc", hair: "pigtail", hairColor: "#3b2a22", prop: "" },
+      waisheng: { shirt: "#34d399", hair: "spike", hairColor: "#3b2a22", prop: "ball" },
+      waisnv: { shirt: "#6ee7b7", hair: "pigtail", hairColor: "#3b2a22", prop: "flower" },
+      suner: { shirt: "#fbbf24", hair: "spike", hairColor: "#3b2a22", prop: "star" },
+      sunnv: { shirt: "#fde68a", hair: "pigtail", hairColor: "#3b2a22", prop: "star" },
+      biaoge: { shirt: "#14b8a6", hair: "spike", hairColor: "#3b2a22", prop: "" },
+      biaojie: { shirt: "#2dd4bf", hair: "long", hairColor: "#3b2a22", prop: "" },
+      biaodi: { shirt: "#5eead4", hair: "spike", hairColor: "#3b2a22", prop: "" },
+      biaomei: { shirt: "#99f6e4", hair: "pigtail", hairColor: "#3b2a22", prop: "" }
+    };
     const RULES = [
-      { title: "爸爸邊", text: "哥哥是伯，弟弟是叔，姊妹是姑。", speak: "爸爸邊。哥哥是伯，弟弟是叔，姊妹是姑。" },
-      { title: "媽媽邊", text: "兄弟是舅，姊妹是姨。", speak: "媽媽邊。兄弟是舅，姊妹是姨。" },
-      { title: "太太同丈夫", text: "跟住叫伯母、嬸嬸、姑丈、舅母、姨丈。", speak: "伯叔姑舅姨的太太或丈夫，跟住叫。伯母、嬸嬸、姑丈、舅母、姨丈。" },
-      { title: "下一輩", text: "兄弟的子女是姪，姊妹的子女是甥，子女的子女是孫。", speak: "兄弟的子女是姪，姊妹的子女是甥。自己子女的子女是孫。" },
-      { title: "表親", text: "姑、舅、姨的子女。大的叫哥姐，小的叫弟妹。", speak: "姑、舅、姨的子女叫表。比我大叫表哥表姐，比我小叫表弟表妹。" }
+      { id: "dad", title: "爸爸邊", text: "哥哥是伯，弟弟是叔，姊妹是姑。", speak: "爸爸邊。哥哥是伯，弟弟是叔，姊妹是姑。", pics: ["bofu", "shushu", "gugu"] },
+      { id: "mum", title: "媽媽邊", text: "兄弟是舅，姊妹是姨。", speak: "媽媽邊。兄弟是舅，姊妹是姨。", pics: ["jiujiu", "yiyi"] },
+      { id: "spouse", title: "太太同丈夫", text: "跟住叫伯母、嬸嬸、姑丈、舅母、姨丈。", speak: "伯叔姑舅姨的太太或丈夫，跟住叫。伯母、嬸嬸、姑丈、舅母、姨丈。", pics: ["bomu", "shenshen", "guzhang", "jiumu", "yizhang"] },
+      { id: "young", title: "下一輩", text: "兄弟的子女是姪，姊妹的子女是甥，子女的子女是孫。", speak: "兄弟的子女是姪，姊妹的子女是甥。自己子女的子女是孫。", pics: ["zhier", "waisheng", "suner"] },
+      { id: "biao", title: "表親", text: "姑、舅、姨的子女。大的叫哥姐，小的叫弟妹。", speak: "姑、舅、姨的子女叫表。比我大叫表哥表姐，比我小叫表弟表妹。", pics: ["biaoge", "biaojie", "biaodi", "biaomei"] }
     ];
     const SIDES = [
       { id: "dad", title: "爸爸邊", lead: "哥哥→伯，弟弟→叔，姊妹→姑。他們的太太或丈夫跟住叫。" },
@@ -372,15 +455,17 @@
           return;
         }
       } catch (e) {}
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(line);
-      u.lang = "zh-HK";
-      u.rate = 0.9;
-      const voices = window.speechSynthesis.getVoices() || [];
-      const hk = voices.find((v) => /zh-HK|Cantonese|粵/i.test((v.lang || "") + " " + (v.name || "")));
-      if (hk) u.voice = hk;
-      window.speechSynthesis.speak(u);
+      try {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(line);
+        u.lang = "zh-HK";
+        u.rate = 0.9;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const hk = voices.find((v) => /zh-HK|Cantonese|粵/i.test((v.lang || "") + " " + (v.name || "")));
+        if (hk) u.voice = hk;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
     }
 
     function hush() {
@@ -390,6 +475,19 @@
         }
       } catch (e) {}
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    function burst() {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      for (let i = 0; i < 10; i++) {
+        const star = document.createElement("div");
+        star.className = "spark";
+        star.textContent = "★";
+        star.style.left = (15 + Math.random() * 70) + "%";
+        star.style.color = ["#f59e0b", "#ec4899", "#14b8a6", "#3b82f6"][i % 4];
+        document.body.appendChild(star);
+        window.setTimeout(() => star.remove(), 900);
+      }
     }
 
     function shuffle(list) {
@@ -506,6 +604,68 @@
       return node;
     }
 
+    function figSvg(id, mystery) {
+      const L = LOOKS[id] || LOOKS.dad;
+      const skin = mystery ? "#e7e5e4" : "#ffd8be";
+      const shirt = mystery ? "#d6d3d1" : L.shirt;
+      const hair = mystery ? "#a8a29e" : L.hairColor;
+      const style = mystery ? "short" : L.hair;
+      const hairs = {
+        short: '<path d="M28 44 Q43 18 58 44 Q52 30 43 28 Q34 30 28 44" fill="' + hair + '"/>',
+        long: '<path d="M22 48 Q43 16 64 48 L66 86 Q43 78 20 86 Z" fill="' + hair + '"/>',
+        bob: '<path d="M24 46 Q43 18 62 46 L60 70 Q43 64 26 70 Z" fill="' + hair + '"/>',
+        spike: '<path d="M30 40 L36 18 L43 36 L52 16 L60 40 Q43 28 30 40" fill="' + hair + '"/>',
+        bun: '<path d="M28 44 Q43 20 58 44 Q52 30 43 28 Q34 30 28 44" fill="' + hair + '"/>',
+        pigtail: '<path d="M28 44 Q43 20 58 44 Q52 30 43 28 Q34 30 28 44" fill="' + hair + '"/>'
+      };
+      let extra = "";
+      if (!mystery && style === "bun") extra += '<circle cx="43" cy="24" r="7" fill="' + hair + '"/>';
+      if (!mystery && style === "pigtail") extra += '<circle cx="16" cy="64" r="6" fill="' + hair + '"/><circle cx="70" cy="64" r="6" fill="' + hair + '"/>';
+      let prop = "";
+      if (!mystery) {
+        if (L.prop === "glasses") prop = '<circle cx="37" cy="48" r="5.5" fill="none" stroke="#1f2937" stroke-width="2"/><circle cx="51" cy="48" r="5.5" fill="none" stroke="#1f2937" stroke-width="2"/><path d="M42.5 48 H45.5" stroke="#1f2937" stroke-width="2"/>';
+        if (L.prop === "cap") prop = '<path d="M24 40 Q43 20 66 36 L62 42 Q43 30 26 42 Z" fill="#166534"/><rect x="22" y="38" width="30" height="6" rx="2" fill="#15803d"/>';
+        if (L.prop === "bow") prop = '<path d="M28 30 L40 36 L28 42 Z M58 30 L46 36 L58 42 Z" fill="#e11d48"/><circle cx="43" cy="36" r="3" fill="#be123c"/>';
+        if (L.prop === "flower") prop = '<circle cx="60" cy="30" r="6" fill="#f43f5e"/><circle cx="60" cy="30" r="2" fill="#fde68a"/>';
+        if (L.prop === "flower2") prop = '<circle cx="62" cy="32" r="6" fill="#fb7185"/><circle cx="62" cy="32" r="2" fill="#fff"/>';
+        if (L.prop === "book") prop = '<rect x="58" y="70" width="18" height="14" rx="2" fill="#fff" stroke="#7c3aed" stroke-width="2"/>';
+        if (L.prop === "moustache") prop = '<path d="M34 58 Q43 64 52 58" fill="none" stroke="#44403c" stroke-width="2.4" stroke-linecap="round"/>';
+        if (L.prop === "ball") prop = '<circle cx="68" cy="88" r="8" fill="#f97316"/><path d="M62 88 H74 M68 82 V94" stroke="#fff" stroke-width="1.6"/>';
+        if (L.prop === "apron") prop = '<path d="M36 74 H52 V98 H36 Z" fill="#fff" opacity=".88"/>';
+        if (L.prop === "pearl") prop = '<circle cx="43" cy="68" r="3.2" fill="#fff" stroke="#d6d3d1"/>';
+        if (L.prop === "star") prop = '<path d="M66 18 L68 24 L74 24 L69 28 L71 34 L66 30 L61 34 L63 28 L58 24 L64 24 Z" fill="#f59e0b"/>';
+        if (L.prop === "tie") prop = '<path d="M43 66 L48 84 L43 80 L38 84 Z" fill="#1d4ed8"/>';
+      }
+      const face = mystery
+        ? '<text x="43" y="54" text-anchor="middle" font-size="22" font-weight="800" fill="#57534e">?</text>'
+        : '<circle cx="37" cy="48" r="2.1" fill="#3f2a1d"/><circle cx="50" cy="48" r="2.1" fill="#3f2a1d"/><path d="M37 56 Q43 61 50 56" fill="none" stroke="#3f2a1d" stroke-width="2" stroke-linecap="round"/><circle cx="33" cy="54" r="2.5" fill="#fecdd3"/><circle cx="54" cy="54" r="2.5" fill="#fecdd3"/>';
+      return '<svg viewBox="0 0 86 108" aria-hidden="true"><ellipse cx="43" cy="103" rx="22" ry="4" fill="rgba(80,40,10,.15)"/><path d="M31 66 Q43 58 55 66 L59 98 Q43 104 27 98 Z" fill="' + shirt + '"/>' + (hairs[style] || hairs.short) + '<circle cx="43" cy="48" r="16" fill="' + skin + '"/>' + face + extra + prop + "</svg>";
+    }
+
+    function figNode(id, mystery) {
+      const box = document.createElement("div");
+      box.className = "fig";
+      box.innerHTML = figSvg(id, mystery);
+      return box;
+    }
+
+    function stageEl(chain, side, mysteryHero) {
+      const row = document.createElement("div");
+      row.className = "stage" + (side ? " " + side : "");
+      (chain || []).forEach((step) => {
+        if (typeof step === "string") {
+          row.appendChild(el("div", "link", step));
+          return;
+        }
+        const actor = document.createElement("div");
+        actor.className = "actor" + (step.hero ? " hero" : "") + (step.me ? " me" : "");
+        actor.appendChild(figNode(step.id, !!(mysteryHero && step.hero)));
+        actor.appendChild(el("div", "tagname", mysteryHero && step.hero ? "？" : step.tag));
+        row.appendChild(actor);
+      });
+      return row;
+    }
+
     function show(id) {
       ["view-home", "view-learn", "view-quiz", "view-match", "view-result"].forEach((name) => {
         document.getElementById(name).hidden = name !== id;
@@ -524,8 +684,67 @@
       document.getElementById("scope-all").setAttribute("aria-pressed", state.focus ? "false" : "true");
       document.getElementById("scope-focus").setAttribute("aria-pressed", state.focus ? "true" : "false");
       document.getElementById("scope-note").textContent = state.focus
-        ? "今堂只練功課表畫低嘅四個：嬸嬸、舅舅、姪女、外甥。"
-        : "全部跟功課表。今堂畫低咗：嬸嬸、舅舅、姪女、外甥。";
+        ? "今堂只練功課表畫低嘅四個：嬸嬸、舅舅、姪女、外甥。佢哋個樣每次都一樣。"
+        : "同一個人，每次個樣都一樣。今堂畫低咗：嬸嬸、舅舅、姪女、外甥。";
+    }
+
+    function fillSheet(title, nodes, buttons) {
+      const body = document.getElementById("sheet-body");
+      const actions = document.getElementById("sheet-actions");
+      body.innerHTML = "";
+      actions.innerHTML = "";
+      body.appendChild(el("h2", "", title));
+      nodes.forEach((node) => body.appendChild(node));
+      buttons.forEach((btn) => actions.appendChild(btn));
+      document.getElementById("sheet").hidden = false;
+    }
+
+    function closeSheet() {
+      document.getElementById("sheet").hidden = true;
+      sheetId = "";
+      hush();
+    }
+
+    function openRule(rule) {
+      const blocks = rule.pics.map((id) => {
+        const block = document.createElement("div");
+        block.className = "scene-block";
+        const person = byId[id];
+        block.appendChild(el("h3", "", person.term + " · " + person.who));
+        block.appendChild(stageEl(CHAIN[id], person.side, false));
+        return block;
+      });
+      const listen = el("button", "go quiz", "再聽一次");
+      listen.type = "button";
+      listen.addEventListener("click", () => speak(rule.speak));
+      const close = el("button", "ghost", "關閉");
+      close.type = "button";
+      close.addEventListener("click", closeSheet);
+      fillSheet(rule.title, [el("p", "", rule.text)].concat(blocks), [listen, close]);
+      speak(rule.speak);
+    }
+
+    function openPerson(id) {
+      const p = byId[id];
+      if (!p) return;
+      sheetId = id;
+      const bits = [stageEl(CHAIN[id], p.side, false), el("p", "", p.say), el("p", "note", p.hint)];
+      if (p.detail) bits.push(el("p", "note", p.detail));
+      if (p.also) bits.push(el("p", "note", "又寫：" + p.also));
+      const listen = el("button", "go quiz", "讀俾我聽");
+      listen.type = "button";
+      listen.addEventListener("click", () => speak(p.say + p.hint));
+      const quiz = el("button", "go learn", "考我呢題");
+      quiz.type = "button";
+      quiz.addEventListener("click", () => {
+        closeSheet();
+        startQuiz(makeRound(false, [id]));
+      });
+      const close = el("button", "ghost", "關閉");
+      close.type = "button";
+      close.addEventListener("click", closeSheet);
+      fillSheet(p.term, bits, [listen, quiz, close]);
+      speak(p.say + p.hint);
     }
 
     function renderRules() {
@@ -534,9 +753,18 @@
       RULES.forEach((rule) => {
         const btn = el("button", "rule");
         btn.type = "button";
+        const figs = document.createElement("div");
+        figs.className = "rule-figs";
+        rule.pics.slice(0, 3).forEach((id) => {
+          const actor = document.createElement("div");
+          actor.className = "actor";
+          actor.appendChild(figNode(id, false));
+          figs.appendChild(actor);
+        });
+        btn.appendChild(figs);
         btn.appendChild(el("b", "", rule.title));
         btn.appendChild(el("span", "", rule.text));
-        btn.addEventListener("click", () => speak(rule.speak));
+        btn.addEventListener("click", () => openRule(rule));
         box.appendChild(btn);
       });
     }
@@ -552,12 +780,12 @@
         PEOPLE.filter((p) => p.side === side.id).forEach((p) => {
           const btn = el("button", "person " + p.side);
           btn.type = "button";
-          btn.appendChild(el("span", "face", p.emoji));
+          btn.appendChild(stageEl(CHAIN[p.id], p.side, false));
           btn.appendChild(el("span", "term", p.term));
           btn.appendChild(el("span", "who", p.also ? p.who + " · 又寫" + p.also : p.who));
-          if (p.focus) btn.appendChild(el("span", "tag", "今堂"));
-          if (known(p)) btn.appendChild(el("span", "tag got", "已識"));
-          btn.addEventListener("click", () => openSheet(p.id));
+          if (p.focus) btn.appendChild(el("span", "badge", "今堂"));
+          if (known(p)) btn.appendChild(el("span", "badge got", "已識"));
+          btn.addEventListener("click", () => openPerson(p.id));
           grid.appendChild(btn);
         });
         block.appendChild(grid);
@@ -565,30 +793,12 @@
       });
     }
 
-    function openSheet(id) {
-      const p = byId[id];
-      if (!p) return;
-      sheetId = id;
-      document.getElementById("sheet-term").textContent = p.also ? p.term + "（" + p.also + "）" : p.term;
-      document.getElementById("sheet-who").textContent = p.who;
-      document.getElementById("sheet-say").textContent = p.say;
-      document.getElementById("sheet-hint").textContent = p.hint;
-      document.getElementById("sheet-detail").textContent = p.detail || "";
-      document.getElementById("sheet").hidden = false;
-      speak(p.say + p.hint);
-    }
-
-    function closeSheet() {
-      document.getElementById("sheet").hidden = true;
-      sheetId = "";
-      hush();
-    }
-
     function mark(id, ok) {
       if (!state.stats[id]) state.stats[id] = { ok: 0, bad: 0 };
       if (ok) {
         state.stats[id].ok += 1;
         state.stars += 1;
+        burst();
       } else {
         state.stats[id].bad += 1;
       }
@@ -608,9 +818,14 @@
     function renderQuiz() {
       window.clearTimeout(quizTimer);
       const q = quizQueue[quizIndex];
+      const person = byId[q.personId];
       quizLocked = false;
       document.getElementById("quiz-progress").textContent = (quizIndex + 1) + " / " + quizQueue.length;
-      document.getElementById("quiz-kicker").textContent = q.dir === "term" ? "邊個係佢" : "點解咁叫";
+      document.getElementById("quiz-kicker").textContent = q.dir === "term" ? "睇住幅圖，邊個係佢" : "睇住個樣，點解咁叫";
+      const stage = document.getElementById("quiz-stage");
+      stage.innerHTML = "";
+      if (q.dir === "term") stage.appendChild(stageEl(CHAIN[person.id], person.side, true));
+      else stage.appendChild(stageEl([{ id: person.id, tag: person.term, hero: true }], person.side, false));
       document.getElementById("quiz-prompt").textContent = q.prompt;
       const feed = document.getElementById("quiz-feedback");
       feed.hidden = true;
@@ -618,9 +833,11 @@
       const box = document.getElementById("quiz-options");
       box.innerHTML = "";
       q.options.forEach((opt) => {
-        const btn = el("button", "opt", opt.label);
+        const btn = el("button", "opt");
         btn.type = "button";
         btn.dataset.id = opt.id;
+        btn.appendChild(figNode(opt.id, false));
+        btn.appendChild(el("span", "", opt.label));
         btn.addEventListener("click", () => answerQuiz(opt.id, btn));
         box.appendChild(btn);
       });
@@ -645,16 +862,17 @@
       feed.hidden = false;
       feed.innerHTML = "";
       feed.appendChild(el("div", "", ok ? "啱！" : "未中。正確是「" + person.term + "」。"));
+      feed.appendChild(stageEl(CHAIN[person.id], person.side, false));
       feed.appendChild(el("strong", "", person.term + " · " + person.who));
       feed.appendChild(el("p", "", q.why));
-      feed.appendChild(el("p", "hint", q.hint));
+      feed.appendChild(el("p", "note", q.hint));
       const nav = quizNav;
       const next = el("button", "ghost", quizIndex + 1 >= quizQueue.length ? "睇結果" : "下一題");
       next.type = "button";
       next.addEventListener("click", () => advanceQuiz(nav));
       feed.appendChild(next);
       speak((ok ? "啱。" : "未中。") + q.why + q.hint);
-      if (ok) quizTimer = window.setTimeout(() => advanceQuiz(nav), 1400);
+      if (ok) quizTimer = window.setTimeout(() => advanceQuiz(nav), 1600);
     }
 
     function advanceQuiz(nav) {
@@ -680,6 +898,7 @@
       quizMissIds.forEach((id) => {
         const p = byId[id];
         const row = el("div", "miss");
+        row.appendChild(stageEl(CHAIN[id], p.side, false));
         row.appendChild(el("b", "", p.term));
         row.appendChild(el("div", "", p.who));
         row.appendChild(el("div", "", p.say));
@@ -689,7 +908,7 @@
         row.appendChild(again);
         box.appendChild(row);
       });
-      speak(quizCorrect === total ? "全中。好叻。" : "今次 " + quizCorrect + " 題啱。錯嘅再睇一次。");
+      speak(quizCorrect === total ? "全中。好叻。" : "今次 " + quizCorrect + " 題啱。錯嘅再睇一次圖。");
     }
 
     function renderMatch() {
@@ -702,16 +921,29 @@
       left.innerHTML = "";
       right.innerHTML = "";
       matchPeople.forEach((p) => {
-        const btn = el("button", "pair", matchLabel(p));
+        const btn = el("button", "pair");
         btn.type = "button";
         btn.dataset.id = p.id;
+        const mini = document.createElement("div");
+        mini.className = "stage " + p.side;
+        (CHAIN[p.id] || []).forEach((step) => {
+          if (typeof step === "string") return;
+          const actor = document.createElement("div");
+          actor.className = "actor";
+          actor.appendChild(figNode(step.id, false));
+          mini.appendChild(actor);
+        });
+        btn.appendChild(mini);
+        btn.appendChild(el("span", "", matchLabel(p)));
         btn.addEventListener("click", () => pickMatch("left", p.id, btn));
         left.appendChild(btn);
       });
       shuffle(matchPeople).forEach((p) => {
-        const btn = el("button", "pair", p.term);
+        const btn = el("button", "pair");
         btn.type = "button";
         btn.dataset.id = p.id;
+        btn.appendChild(figNode(p.id, false));
+        btn.appendChild(el("span", "", p.term));
         btn.addEventListener("click", () => pickMatch("right", p.id, btn));
         right.appendChild(btn);
       });
@@ -739,6 +971,7 @@
         matchDone += 1;
         mark(person.id, true);
         document.getElementById("match-left-count").textContent = matchDone + " / " + matchPeople.length;
+        feed.appendChild(stageEl(CHAIN[person.id], person.side, false));
         feed.appendChild(el("strong", "", person.term));
         feed.appendChild(el("p", "", person.say));
         speak("啱。" + person.say);
@@ -746,7 +979,7 @@
         if (matchDone >= matchPeople.length) {
           const done = el("button", "ghost", "完成，返回");
           done.type = "button";
-          done.addEventListener("click", () => { renderLearn(); show("view-home"); paintStars(); });
+          done.addEventListener("click", () => show("view-home"));
           feed.appendChild(done);
           speak("四對都連中。");
         }
@@ -755,10 +988,10 @@
       document.querySelectorAll(".pair.picked").forEach((node) => node.classList.add("bad"));
       mark(person.id, false);
       feed.appendChild(el("div", "", "未中。"));
+      feed.appendChild(stageEl(CHAIN[person.id], person.side, false));
       feed.appendChild(el("strong", "", person.term + " · " + person.who));
       feed.appendChild(el("p", "", person.say));
-      feed.appendChild(el("p", "hint", person.hint));
-      speak("未中。" + person.say + person.hint);
+      speak("未中。" + person.say);
       const pickedLeft = matchPick.left;
       window.setTimeout(() => {
         document.querySelectorAll(".pair.bad").forEach((node) => node.classList.remove("bad", "picked"));
@@ -786,23 +1019,10 @@
       });
       startQuiz(shuffle(qs));
     });
-    document.getElementById("learn-speak-rules").addEventListener("click", () => {
-      speak(RULES.map((rule) => rule.speak).join("。"));
-    });
     document.getElementById("scope-all").addEventListener("click", () => { state.focus = false; saveState(); });
     document.getElementById("scope-focus").addEventListener("click", () => { state.focus = true; saveState(); });
-    document.getElementById("sheet-close").addEventListener("click", closeSheet);
     document.getElementById("sheet").addEventListener("click", (event) => {
       if (event.target.id === "sheet") closeSheet();
-    });
-    document.getElementById("sheet-speak").addEventListener("click", () => {
-      const p = byId[sheetId];
-      if (p) speak(p.say + p.hint);
-    });
-    document.getElementById("sheet-quiz").addEventListener("click", () => {
-      const id = sheetId;
-      closeSheet();
-      if (id) startQuiz(makeRound(false, [id]));
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeSheet();

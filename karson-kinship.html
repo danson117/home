@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>中文 · 親戚</title>
+  <style>
+    :root {
+      --ink: #3b271c;
+      --muted: #7a6456;
+      --bg: #fff4e6;
+      --card: #fffdf9;
+      --line: #efd7bf;
+      --dad: #e07a2f;
+      --dad-bg: #fff1e4;
+      --mum: #d4537e;
+      --mum-bg: #ffe8f0;
+      --cousin: #0f8f86;
+      --cousin-bg: #e5f7f5;
+      --next: #3d8b4a;
+      --next-bg: #e8f6ea;
+      --focus: #b45309;
+      --ok: #15803d;
+      --bad: #b91c1c;
+      --shadow: 0 8px 20px rgba(90, 48, 16, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      color: var(--ink);
+      font-family: "PingFang HK", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at top, #ffe0b8 0%, transparent 46%),
+        var(--bg);
+      padding: 12px 14px 64px 62px;
+    }
+    header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; }
+    h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: 0.02em; }
+    .lead { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
+    .stars {
+      background: #fff;
+      border: 2px solid #f3d19a;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .rules { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; scroll-snap-type: x mandatory; }
+    .rule {
+      flex: 0 0 220px;
+      scroll-snap-align: start;
+      text-align: left;
+      border: 2px solid var(--line);
+      background: var(--card);
+      border-radius: 16px;
+      padding: 12px 12px 10px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+    }
+    .rule b { display: block; margin-bottom: 4px; }
+    .rule span { display: block; color: var(--muted); line-height: 1.4; font-size: 0.92rem; }
+    .actions, .scope, .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .actions { margin-top: 12px; }
+    .go, .opt, .pair, .ghost, .person, .mini {
+      font: inherit;
+      font-weight: 800;
+      color: inherit;
+      cursor: pointer;
+      border-radius: 16px;
+      touch-action: manipulation;
+    }
+    .go {
+      flex: 1 1 180px;
+      min-height: 74px;
+      border: 0;
+      background: #3b271c;
+      color: #fffaf3;
+      font-size: 1.15rem;
+      box-shadow: var(--shadow);
+    }
+    .go small { display: block; font-weight: 700; opacity: 0.8; font-size: 0.78rem; margin-top: 2px; }
+    .scope { margin-top: 12px; }
+    .scope button, .ghost, .mini {
+      border: 2px solid var(--line);
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+    .scope button[aria-pressed="true"] { background: var(--focus); color: white; border-color: var(--focus); }
+    .note { color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+    .meter { margin: 8px 0 0; font-weight: 800; }
+    .side { margin-top: 16px; }
+    .side h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .side p { margin: 0 0 8px; color: var(--muted); line-height: 1.45; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+    .person {
+      text-align: left;
+      border: 2px solid var(--line);
+      background: var(--card);
+      padding: 12px;
+      box-shadow: var(--shadow);
+      min-height: 112px;
+    }
+    .person .face { font-size: 1.6rem; }
+    .person .term { display: block; font-size: 1.35rem; margin-top: 2px; }
+    .person .who { display: block; color: var(--muted); font-size: 0.86rem; font-weight: 700; margin-top: 2px; }
+    .tag { display: inline-block; margin-top: 6px; font-size: 0.75rem; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: #fff4d6; color: var(--focus); }
+    .tag.got { background: #dcfce7; color: var(--ok); }
+    .person.dad { background: var(--dad-bg); border-color: #f3c49a; }
+    .person.mum { background: var(--mum-bg); border-color: #f3b4c8; }
+    .person.cousin { background: var(--cousin-bg); border-color: #b7e4df; }
+    .person.next { background: var(--next-bg); border-color: #b7dfbc; }
+    .topbar { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .prompt {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-height: 108px;
+    }
+    .prompt .kicker { margin: 0; color: var(--muted); font-weight: 800; font-size: 0.85rem; }
+    .prompt h2 { margin: 6px 0 0; font-size: clamp(1.25rem, 3vw, 1.7rem); line-height: 1.35; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .opt {
+      min-height: 76px;
+      border: 2px solid #e7d3bc;
+      background: #fff;
+      padding: 10px;
+      font-size: 1.2rem;
+      line-height: 1.3;
+    }
+    .opt.correct { background: #dcfce7; border-color: var(--ok); }
+    .opt.wrong { background: #fee2e2; border-color: var(--bad); }
+    .feedback {
+      margin-top: 10px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      border: 2px solid var(--line);
+      line-height: 1.5;
+    }
+    .feedback strong { font-size: 1.25rem; }
+    .feedback .hint { color: var(--muted); }
+    .board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .col { display: flex; flex-direction: column; gap: 8px; }
+    .col h3 { margin: 0; font-size: 0.95rem; color: var(--muted); }
+    .pair {
+      min-height: 72px;
+      text-align: left;
+      border: 2px solid #e7d3bc;
+      background: #fff;
+      padding: 10px 12px;
+      line-height: 1.35;
+    }
+    .pair.picked { border-color: #3b271c; background: #fff7ea; }
+    .pair.locked { background: #dcfce7; border-color: var(--ok); cursor: default; }
+    .pair.bad { border-color: var(--bad); background: #fee2e2; }
+    .sheet {
+      position: fixed;
+      inset: 0;
+      background: rgba(59, 39, 28, 0.35);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 20;
+      padding: 12px;
+    }
+    .sheet-card {
+      width: min(560px, 100%);
+      background: #fffdf9;
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .sheet-card .term { font-size: 2.2rem; font-weight: 900; margin: 0; }
+    .sheet-card .who { font-size: 1.2rem; margin: 4px 0; }
+    .sheet-card .hint { color: var(--muted); line-height: 1.5; }
+    .miss { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+    .miss b { font-size: 1.15rem; }
+    .page-version {
+      position: fixed;
+      right: 10px;
+      bottom: 8px;
+      font-size: 12px;
+      color: #7a6456;
+      background: rgba(255, 253, 249, 0.92);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+    @media (max-width: 640px) {
+      body { padding: 10px 10px 72px 58px; }
+      .options, .board { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>親戚探險</h1>
+      <p class="lead">玩嘅時候記住：呢個人係我嘅邊個。</p>
+    </div>
+    <div class="stars" id="stars">⭐ 0</div>
+  </header>
+
+  <section id="view-home">
+    <div class="rules" id="rules"></div>
+    <div class="actions">
+      <button class="go" type="button" id="btn-learn">睇家族<small>逐個撳，聽關係</small></button>
+      <button class="go" type="button" id="btn-quiz">開始挑戰<small>睇關係，揀稱謂</small></button>
+      <button class="go" type="button" id="btn-match">連一連<small>一句配一個稱謂</small></button>
+    </div>
+    <div class="scope" role="group" aria-label="練習範圍">
+      <button type="button" id="scope-all" aria-pressed="true">全部 22 個</button>
+      <button type="button" id="scope-focus" aria-pressed="false">今堂 4 個</button>
+    </div>
+    <p class="note" id="scope-note"></p>
+    <p class="meter" id="meter"></p>
+  </section>
+
+  <section id="view-learn" hidden>
+    <div class="topbar">
+      <button class="ghost" type="button" id="learn-back">← 返回</button>
+      <button class="mini" type="button" id="learn-speak-rules">讀口訣</button>
+    </div>
+    <div id="learn-body"></div>
+  </section>
+
+  <section id="view-quiz" hidden>
+    <div class="topbar">
+      <button class="ghost" type="button" id="quiz-back">← 返回</button>
+      <b id="quiz-progress">1 / 8</b>
+    </div>
+    <div class="prompt">
+      <p class="kicker" id="quiz-kicker">邊個係佢</p>
+      <h2 id="quiz-prompt"></h2>
+    </div>
+    <div class="options" id="quiz-options"></div>
+    <div class="feedback" id="quiz-feedback" hidden></div>
+  </section>
+
+  <section id="view-match" hidden>
+    <div class="topbar">
+      <button class="ghost" type="button" id="match-back">← 返回</button>
+      <b id="match-left-count">0 / 4</b>
+    </div>
+    <p class="note">左邊撳一句，右邊撳稱謂。錯咗會即刻講正確關係。</p>
+    <div class="board">
+      <div class="col"><h3>關係</h3><div id="match-left"></div></div>
+      <div class="col"><h3>稱謂</h3><div id="match-right"></div></div>
+    </div>
+    <div class="feedback" id="match-feedback" hidden></div>
+  </section>
+
+  <section id="view-result" hidden>
+    <div class="topbar">
+      <button class="ghost" type="button" id="result-home">← 返回</button>
+    </div>
+    <div class="prompt">
+      <p class="kicker">今次挑戰</p>
+      <h2 id="result-title"></h2>
+    </div>
+    <div id="result-miss"></div>
+    <div class="actions">
+      <button class="go" type="button" id="result-again">再玩一次</button>
+      <button class="go" type="button" id="result-missed">再練錯嘅</button>
+    </div>
+  </section>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-term">
+      <p class="term" id="sheet-term"></p>
+      <p class="who" id="sheet-who"></p>
+      <p id="sheet-say"></p>
+      <p class="hint" id="sheet-hint"></p>
+      <p class="hint" id="sheet-detail"></p>
+      <div class="actions">
+        <button class="go" type="button" id="sheet-speak">讀俾我聽</button>
+        <button class="go" type="button" id="sheet-quiz">考我呢題</button>
+        <button class="ghost" type="button" id="sheet-close">關閉</button>
+      </div>
+    </div>
+  </div>
+  <div class="page-version">v1.0</div>
+  <script>
+    const STORE = "karson-kinship-v1";
+    const PEOPLE = [
+      { id: "bofu", term: "伯父", emoji: "👨", side: "dad", who: "爸爸的哥哥", choice: "爸爸的哥哥", story: "爸爸的哥哥來了，我叫他……", say: "爸爸的哥哥，叫伯父。", hint: "爸爸嘅大佬先叫伯父。細佬先叫叔叔。", confuse: ["shushu", "jiujiu", "guzhang"] },
+      { id: "bomu", term: "伯母", emoji: "👩", side: "dad", who: "伯父的妻子", choice: "伯父的妻子", story: "爸爸的哥哥，他的妻子我叫……", say: "伯父的妻子，叫伯母。", hint: "伯父嘅太太先叫伯母。叔叔嘅太太先叫嬸嬸。", confuse: ["shenshen", "jiumu", "gugu"] },
+      { id: "shushu", term: "叔叔", emoji: "👨", side: "dad", who: "爸爸的弟弟", choice: "爸爸的弟弟", story: "爸爸的弟弟來了，我叫他……", say: "爸爸的弟弟，叫叔叔。", hint: "爸爸嘅細佬先叫叔叔。大佬先叫伯父。媽媽嘅兄弟先叫舅舅。", confuse: ["bofu", "jiujiu", "guzhang"] },
+      { id: "shenshen", term: "嬸嬸", emoji: "👩", side: "dad", focus: true, who: "叔叔的妻子", choice: "叔叔的妻子", story: "爸爸的弟弟，他的妻子我叫……", say: "叔叔的妻子，叫嬸嬸。", hint: "叔叔嘅太太先叫嬸嬸。伯父嘅太太先叫伯母。", confuse: ["bomu", "jiumu", "yimu"] },
+      { id: "gugu", term: "姑姑", emoji: "👩", side: "dad", who: "爸爸的姊妹", choice: "爸爸的姊妹，又叫姑母", story: "爸爸的姊妹來了，口語常叫她……", say: "爸爸的姊妹，叫姑姑，亦叫姑母。", hint: "爸爸嘅姊妹先叫姑姑或者姑母。媽媽嘅姊妹先叫姨姨或者姨母。", alias: "gumu", confuse: ["yiyi", "shenshen", "jiumu"] },
+      { id: "guzhang", term: "姑丈", emoji: "👨", side: "dad", who: "姑姑的丈夫", choice: "姑姑的丈夫", story: "爸爸的姊妹，她的丈夫我叫……", say: "姑姑的丈夫，叫姑丈。姑母的丈夫都叫姑丈。", hint: "姑姑嘅老公先叫姑丈。姨姨嘅老公先叫姨丈。", confuse: ["yizhang", "bofu", "jiujiu"] },
+      { id: "gumu", term: "姑母", emoji: "👩", side: "dad", who: "爸爸的姊妹", choice: "同姑姑一樣，都是爸爸的姊妹", story: "爸爸的姊妹，書面語常寫成……", say: "姑母就係姑姑，都係爸爸的姊妹。", hint: "姑母同姑姑係同一種人，都係爸爸嘅姊妹。", alias: "gugu", detail: "同姑姑一樣，唔係另一種親戚。", confuse: ["yimu", "bomu", "jiumu"] },
+      { id: "jiujiu", term: "舅舅", emoji: "👨", side: "mum", focus: true, who: "媽媽的兄弟", choice: "媽媽的兄弟", story: "媽媽的兄弟來了，我叫他……", say: "媽媽的兄弟，叫舅舅。", hint: "媽媽嘅兄弟先叫舅舅。爸爸嘅細佬先叫叔叔。", detail: "功課表寫舅舅。有人亦叫舅父。", confuse: ["shushu", "bofu", "yizhang"] },
+      { id: "jiumu", term: "舅母", emoji: "👩", side: "mum", who: "舅舅的妻子", choice: "舅舅的妻子", story: "媽媽的兄弟，他的妻子我叫……", say: "舅舅的妻子，叫舅母。", hint: "舅舅嘅太太先叫舅母。叔叔嘅太太先叫嬸嬸。", confuse: ["shenshen", "bomu", "yimu"] },
+      { id: "yiyi", term: "姨姨", emoji: "👩", side: "mum", who: "媽媽的姊妹", choice: "媽媽的姊妹，又叫姨母", story: "媽媽的姊妹來了，口語常叫她……", say: "媽媽的姊妹，叫姨姨，亦叫姨母。", hint: "媽媽嘅姊妹先叫姨姨或者姨母。爸爸嘅姊妹先叫姑姑或者姑母。", alias: "yimu", detail: "口語亦有人叫阿姨。呢張表要記姨姨、姨母。", confuse: ["gugu", "jiumu", "shenshen"] },
+      { id: "yizhang", term: "姨丈", emoji: "👨", side: "mum", who: "姨姨的丈夫", choice: "姨姨的丈夫", story: "媽媽的姊妹，她的丈夫我叫……", say: "姨姨的丈夫，叫姨丈。姨母的丈夫都叫姨丈。", hint: "姨姨嘅老公先叫姨丈。姑姑嘅老公先叫姑丈。", confuse: ["guzhang", "jiujiu", "shushu"] },
+      { id: "yimu", term: "姨母", emoji: "👩", side: "mum", who: "媽媽的姊妹", choice: "同姨姨一樣，都是媽媽的姊妹", story: "媽媽的姊妹，書面語常寫成……", say: "姨母就係姨姨，都係媽媽的姊妹。", hint: "姨母同姨姨係同一種人，都係媽媽嘅姊妹。", alias: "yiyi", detail: "同姨姨一樣，唔係另一種親戚。", confuse: ["gumu", "bomu", "jiumu"] },
+      { id: "zhier", term: "姪兒", emoji: "👦", side: "next", also: "侄子", who: "兄弟的兒子", choice: "兄弟的兒子，又寫侄子", story: "我的兄弟有個兒子，我叫他……", say: "兄弟的兒子，叫姪兒，又寫成侄子。", hint: "兄弟嘅仔先叫姪兒。姊妹嘅仔先叫外甥。", detail: "又寫：侄子。兩個都得。", confuse: ["waisheng", "suner", "biaodi"] },
+      { id: "zhinv", term: "姪女", emoji: "👧", side: "next", focus: true, who: "兄弟的女兒", choice: "兄弟的女兒", story: "我的兄弟有個女兒，我叫她……", say: "兄弟的女兒，叫姪女。", hint: "兄弟嘅女先叫姪女。姊妹嘅女先叫外甥女。", confuse: ["waisnv", "sunnv", "biaomei"] },
+      { id: "waisheng", term: "外甥", emoji: "👦", side: "next", focus: true, who: "姊妹的兒子", choice: "姊妹的兒子", story: "我的姊妹有個兒子，我叫他……", say: "姊妹的兒子，叫外甥。", hint: "姊妹嘅仔先叫外甥。兄弟嘅仔先叫姪兒。", confuse: ["zhier", "suner", "biaodi"] },
+      { id: "waisnv", term: "外甥女", emoji: "👧", side: "next", who: "姊妹的女兒", choice: "姊妹的女兒", story: "我的姊妹有個女兒，我叫她……", say: "姊妹的女兒，叫外甥女。", hint: "姊妹嘅女先叫外甥女。兄弟嘅女先叫姪女。", confuse: ["zhinv", "sunnv", "biaomei"] },
+      { id: "suner", term: "孫兒", emoji: "👦", side: "next", who: "子女的兒子", choice: "子女的兒子", story: "我的子女有個兒子，我叫他……", say: "子女的兒子，叫孫兒。", hint: "自己仔女嘅仔先叫孫兒。兄弟嘅仔先叫姪兒。", confuse: ["zhier", "waisheng", "biaoge"] },
+      { id: "sunnv", term: "孫女", emoji: "👧", side: "next", who: "子女的女兒", choice: "子女的女兒", story: "我的子女有個女兒，我叫她……", say: "子女的女兒，叫孫女。", hint: "自己仔女嘅女先叫孫女。兄弟嘅女先叫姪女。", confuse: ["zhinv", "waisnv", "biaojie"] },
+      { id: "biaoge", term: "表哥", emoji: "👦", side: "cousin", who: "表親裡比我大的男生", choice: "表親裡，比我大的男生", story: "姑姑的兒子，比我大，我叫他……", say: "姑姑、舅舅或姨姨的兒子，比我大，叫表哥。", hint: "表親先係姑、舅、姨嘅仔女。大過我嘅男生叫表哥，細過我叫表弟。", confuse: ["biaodi", "zhier", "shushu"] },
+      { id: "biaojie", term: "表姐", emoji: "👧", side: "cousin", who: "表親裡比我大的女生", choice: "表親裡，比我大的女生", story: "舅舅的女兒，比我大，我叫她……", say: "姑姑、舅舅或姨姨的女兒，比我大，叫表姐。", hint: "大過我嘅表親女生叫表姐，細過我叫表妹。", confuse: ["biaomei", "zhinv", "gugu"] },
+      { id: "biaodi", term: "表弟", emoji: "👦", side: "cousin", who: "表親裡比我小的男生", choice: "表親裡，比我小的男生", story: "姨姨的兒子，比我小，我叫他……", say: "姑姑、舅舅或姨姨的兒子，比我小，叫表弟。", hint: "細過我嘅表親男生叫表弟，大過我叫表哥。", confuse: ["biaoge", "waisheng", "jiujiu"] },
+      { id: "biaomei", term: "表妹", emoji: "👧", side: "cousin", who: "表親裡比我小的女生", choice: "表親裡，比我小的女生", story: "姑母的女兒，比我小，我叫她……", say: "姑姑、舅舅或姨姨的女兒，比我小，叫表妹。", hint: "細過我嘅表親女生叫表妹，大過我叫表姐。", confuse: ["biaojie", "waisnv", "yiyi"] }
+    ];
+    const RULES = [
+      { title: "爸爸邊", text: "哥哥是伯，弟弟是叔，姊妹是姑。", speak: "爸爸邊。哥哥是伯，弟弟是叔，姊妹是姑。" },
+      { title: "媽媽邊", text: "兄弟是舅，姊妹是姨。", speak: "媽媽邊。兄弟是舅，姊妹是姨。" },
+      { title: "太太同丈夫", text: "跟住叫伯母、嬸嬸、姑丈、舅母、姨丈。", speak: "伯叔姑舅姨的太太或丈夫，跟住叫。伯母、嬸嬸、姑丈、舅母、姨丈。" },
+      { title: "下一輩", text: "兄弟的子女是姪，姊妹的子女是甥，子女的子女是孫。", speak: "兄弟的子女是姪，姊妹的子女是甥。自己子女的子女是孫。" },
+      { title: "表親", text: "姑、舅、姨的子女。大的叫哥姐，小的叫弟妹。", speak: "姑、舅、姨的子女叫表。比我大叫表哥表姐，比我小叫表弟表妹。" }
+    ];
+    const SIDES = [
+      { id: "dad", title: "爸爸邊", lead: "哥哥→伯，弟弟→叔，姊妹→姑。他們的太太或丈夫跟住叫。" },
+      { id: "mum", title: "媽媽邊", lead: "兄弟→舅，姊妹→姨。他們的太太或丈夫跟住叫。" },
+      { id: "cousin", title: "表兄弟姊妹", lead: "姑姑、姑母、舅舅、姨姨、姨母的子女。比我大叫哥或姐，比我小叫弟或妹。伯父、叔叔的子女不在這張表。" },
+      { id: "next", title: "下一輩", lead: "兄弟的子女→姪。姊妹的子女→甥。自己子女的子女→孫。" }
+    ];
+    const byId = Object.fromEntries(PEOPLE.map((p) => [p.id, p]));
+    let state = loadState();
+    let quizQueue = [];
+    let quizIndex = 0;
+    let quizLocked = false;
+    let quizCorrect = 0;
+    let quizMissIds = [];
+    let quizTimer = 0;
+    let quizNav = 0;
+    let matchPeople = [];
+    let matchPick = { left: "", right: "" };
+    let matchDone = 0;
+    let sheetId = "";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE);
+        const data = raw ? JSON.parse(raw) : null;
+        if (data && data.v === 1 && data.stats && typeof data.stats === "object") {
+          data.stars = Number(data.stars) || 0;
+          data.focus = !!data.focus;
+          return data;
+        }
+      } catch (e) {}
+      return { v: 1, stars: 0, focus: false, stats: {} };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "learn-data-changed", key: STORE }, "*");
+        }
+      } catch (e) {}
+      paintStars();
+    }
+
+    function speak(text) {
+      const line = String(text || "").trim();
+      if (!line) return;
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.__karsonBoard3Speak === "function") {
+          window.parent.__karsonBoard3Speak(line, "zh-HK");
+          return;
+        }
+      } catch (e) {}
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = "zh-HK";
+      u.rate = 0.9;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const hk = voices.find((v) => /zh-HK|Cantonese|粵/i.test((v.lang || "") + " " + (v.name || "")));
+      if (hk) u.voice = hk;
+      window.speechSynthesis.speak(u);
+    }
+
+    function hush() {
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.__karsonBoard3Cancel === "function") {
+          window.parent.__karsonBoard3Cancel();
+        }
+      } catch (e) {}
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    function shuffle(list) {
+      const a = list.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+      }
+      return a;
+    }
+
+    function known(p) {
+      const s = state.stats[p.id] || { ok: 0, bad: 0 };
+      return s.ok >= 2 && s.ok > s.bad;
+    }
+
+    function weight(p) {
+      const s = state.stats[p.id] || { ok: 0, bad: 0 };
+      let w = 1 + s.bad * 2;
+      if (!s.ok) w += 2;
+      if (p.focus && s.ok < 2) w += 2;
+      if (known(p)) w = 0.35;
+      return w;
+    }
+
+    function weightedSample(pool, n) {
+      const bag = pool.slice();
+      const out = [];
+      while (out.length < n && bag.length) {
+        const weights = bag.map(weight);
+        let total = 0;
+        weights.forEach((w) => { total += w; });
+        let r = Math.random() * total;
+        let i = 0;
+        for (; i < bag.length; i++) {
+          r -= weights[i];
+          if (r <= 0) break;
+        }
+        if (i >= bag.length) i = bag.length - 1;
+        out.push(bag.splice(i, 1)[0]);
+      }
+      return out;
+    }
+
+    function distractors(person) {
+      const ban = new Set([person.id]);
+      if (person.alias) ban.add(person.alias);
+      const out = [];
+      const push = (p) => {
+        if (!p || ban.has(p.id) || out.some((x) => x.id === p.id)) return;
+        out.push(p);
+      };
+      person.confuse.forEach((id) => push(byId[id]));
+      shuffle(PEOPLE.filter((p) => p.side === person.side)).forEach(push);
+      shuffle(PEOPLE).forEach(push);
+      return out.slice(0, 3);
+    }
+
+    function buildQuestion(person, dir) {
+      const people = shuffle([person].concat(distractors(person)));
+      if (dir === "term") {
+        return {
+          personId: person.id,
+          dir: "term",
+          prompt: person.story,
+          options: people.map((p) => ({ id: p.id, label: p.term })),
+          answer: person.id,
+          why: person.say,
+          hint: person.hint
+        };
+      }
+      return {
+        personId: person.id,
+        dir: "mean",
+        prompt: "「" + person.term + "」是誰？",
+        options: people.map((p) => ({ id: p.id, label: p.choice })),
+        answer: person.id,
+        why: person.say,
+        hint: person.hint
+      };
+    }
+
+    function makeRound(onlyFocus, onlyIds) {
+      if (onlyIds && onlyIds.length) {
+        return onlyIds.map((id) => buildQuestion(byId[id], Math.random() < 0.5 ? "term" : "mean"));
+      }
+      if (onlyFocus) {
+        const qs = [];
+        PEOPLE.filter((p) => p.focus).forEach((p) => {
+          qs.push(buildQuestion(p, "term"));
+          qs.push(buildQuestion(p, "mean"));
+        });
+        return shuffle(qs);
+      }
+      return shuffle(weightedSample(PEOPLE, 8).map((p) => buildQuestion(p, Math.random() < 0.65 ? "term" : "mean")));
+    }
+
+    function matchLabel(p) {
+      const dup = PEOPLE.some((x) => x.id !== p.id && x.who === p.who);
+      return dup ? p.choice : p.who;
+    }
+
+    function makeMatch(onlyFocus) {
+      const pool = onlyFocus ? PEOPLE.filter((p) => p.focus) : PEOPLE;
+      return weightedSample(pool, Math.min(4, pool.length));
+    }
+
+    function el(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+
+    function show(id) {
+      ["view-home", "view-learn", "view-quiz", "view-match", "view-result"].forEach((name) => {
+        document.getElementById(name).hidden = name !== id;
+      });
+      document.getElementById("sheet").hidden = true;
+      sheetId = "";
+      hush();
+      window.clearTimeout(quizTimer);
+    }
+
+    function paintStars() {
+      const got = PEOPLE.filter(known).length;
+      document.getElementById("stars").textContent = "⭐ " + state.stars;
+      const focusGot = PEOPLE.filter((p) => p.focus && known(p)).length;
+      document.getElementById("meter").textContent = "已經識 " + got + " / 22　今堂 " + focusGot + " / 4";
+      document.getElementById("scope-all").setAttribute("aria-pressed", state.focus ? "false" : "true");
+      document.getElementById("scope-focus").setAttribute("aria-pressed", state.focus ? "true" : "false");
+      document.getElementById("scope-note").textContent = state.focus
+        ? "今堂只練功課表畫低嘅四個：嬸嬸、舅舅、姪女、外甥。"
+        : "全部跟功課表。今堂畫低咗：嬸嬸、舅舅、姪女、外甥。";
+    }
+
+    function renderRules() {
+      const box = document.getElementById("rules");
+      box.innerHTML = "";
+      RULES.forEach((rule) => {
+        const btn = el("button", "rule");
+        btn.type = "button";
+        btn.appendChild(el("b", "", rule.title));
+        btn.appendChild(el("span", "", rule.text));
+        btn.addEventListener("click", () => speak(rule.speak));
+        box.appendChild(btn);
+      });
+    }
+
+    function renderLearn() {
+      const body = document.getElementById("learn-body");
+      body.innerHTML = "";
+      SIDES.forEach((side) => {
+        const block = el("section", "side");
+        block.appendChild(el("h2", "", side.title));
+        block.appendChild(el("p", "", side.lead));
+        const grid = el("div", "grid");
+        PEOPLE.filter((p) => p.side === side.id).forEach((p) => {
+          const btn = el("button", "person " + p.side);
+          btn.type = "button";
+          btn.appendChild(el("span", "face", p.emoji));
+          btn.appendChild(el("span", "term", p.term));
+          btn.appendChild(el("span", "who", p.also ? p.who + " · 又寫" + p.also : p.who));
+          if (p.focus) btn.appendChild(el("span", "tag", "今堂"));
+          if (known(p)) btn.appendChild(el("span", "tag got", "已識"));
+          btn.addEventListener("click", () => openSheet(p.id));
+          grid.appendChild(btn);
+        });
+        block.appendChild(grid);
+        body.appendChild(block);
+      });
+    }
+
+    function openSheet(id) {
+      const p = byId[id];
+      if (!p) return;
+      sheetId = id;
+      document.getElementById("sheet-term").textContent = p.also ? p.term + "（" + p.also + "）" : p.term;
+      document.getElementById("sheet-who").textContent = p.who;
+      document.getElementById("sheet-say").textContent = p.say;
+      document.getElementById("sheet-hint").textContent = p.hint;
+      document.getElementById("sheet-detail").textContent = p.detail || "";
+      document.getElementById("sheet").hidden = false;
+      speak(p.say + p.hint);
+    }
+
+    function closeSheet() {
+      document.getElementById("sheet").hidden = true;
+      sheetId = "";
+      hush();
+    }
+
+    function mark(id, ok) {
+      if (!state.stats[id]) state.stats[id] = { ok: 0, bad: 0 };
+      if (ok) {
+        state.stats[id].ok += 1;
+        state.stars += 1;
+      } else {
+        state.stats[id].bad += 1;
+      }
+      saveState();
+    }
+
+    function startQuiz(queue) {
+      quizQueue = queue;
+      quizIndex = 0;
+      quizCorrect = 0;
+      quizMissIds = [];
+      quizLocked = false;
+      show("view-quiz");
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      window.clearTimeout(quizTimer);
+      const q = quizQueue[quizIndex];
+      quizLocked = false;
+      document.getElementById("quiz-progress").textContent = (quizIndex + 1) + " / " + quizQueue.length;
+      document.getElementById("quiz-kicker").textContent = q.dir === "term" ? "邊個係佢" : "點解咁叫";
+      document.getElementById("quiz-prompt").textContent = q.prompt;
+      const feed = document.getElementById("quiz-feedback");
+      feed.hidden = true;
+      feed.innerHTML = "";
+      const box = document.getElementById("quiz-options");
+      box.innerHTML = "";
+      q.options.forEach((opt) => {
+        const btn = el("button", "opt", opt.label);
+        btn.type = "button";
+        btn.dataset.id = opt.id;
+        btn.addEventListener("click", () => answerQuiz(opt.id, btn));
+        box.appendChild(btn);
+      });
+      speak(q.prompt);
+    }
+
+    function answerQuiz(id, btn) {
+      if (quizLocked) return;
+      quizLocked = true;
+      const q = quizQueue[quizIndex];
+      const ok = id === q.answer;
+      const person = byId[q.answer];
+      document.querySelectorAll("#quiz-options .opt").forEach((node) => {
+        node.disabled = true;
+        if (node.dataset.id === q.answer) node.classList.add("correct");
+      });
+      if (!ok) btn.classList.add("wrong");
+      mark(q.personId, ok);
+      if (!ok && quizMissIds.indexOf(q.personId) < 0) quizMissIds.push(q.personId);
+      if (ok) quizCorrect += 1;
+      const feed = document.getElementById("quiz-feedback");
+      feed.hidden = false;
+      feed.innerHTML = "";
+      feed.appendChild(el("div", "", ok ? "啱！" : "未中。正確是「" + person.term + "」。"));
+      feed.appendChild(el("strong", "", person.term + " · " + person.who));
+      feed.appendChild(el("p", "", q.why));
+      feed.appendChild(el("p", "hint", q.hint));
+      const nav = quizNav;
+      const next = el("button", "ghost", quizIndex + 1 >= quizQueue.length ? "睇結果" : "下一題");
+      next.type = "button";
+      next.addEventListener("click", () => advanceQuiz(nav));
+      feed.appendChild(next);
+      speak((ok ? "啱。" : "未中。") + q.why + q.hint);
+      if (ok) quizTimer = window.setTimeout(() => advanceQuiz(nav), 1400);
+    }
+
+    function advanceQuiz(nav) {
+      const stamp = nav == null ? quizNav : nav;
+      if (stamp !== quizNav) return;
+      quizNav += 1;
+      window.clearTimeout(quizTimer);
+      if (quizIndex + 1 >= quizQueue.length) {
+        showResult();
+        return;
+      }
+      quizIndex += 1;
+      renderQuiz();
+    }
+
+    function showResult() {
+      show("view-result");
+      const total = quizQueue.length;
+      document.getElementById("result-title").textContent = quizCorrect + " / " + total + (quizCorrect === total ? "　全中" : "");
+      const box = document.getElementById("result-miss");
+      box.innerHTML = "";
+      document.getElementById("result-missed").hidden = quizMissIds.length === 0;
+      quizMissIds.forEach((id) => {
+        const p = byId[id];
+        const row = el("div", "miss");
+        row.appendChild(el("b", "", p.term));
+        row.appendChild(el("div", "", p.who));
+        row.appendChild(el("div", "", p.say));
+        const again = el("button", "mini", "再聽");
+        again.type = "button";
+        again.addEventListener("click", () => speak(p.say + p.hint));
+        row.appendChild(again);
+        box.appendChild(row);
+      });
+      speak(quizCorrect === total ? "全中。好叻。" : "今次 " + quizCorrect + " 題啱。錯嘅再睇一次。");
+    }
+
+    function renderMatch() {
+      matchPick = { left: "", right: "" };
+      matchDone = 0;
+      document.getElementById("match-left-count").textContent = "0 / " + matchPeople.length;
+      document.getElementById("match-feedback").hidden = true;
+      const left = document.getElementById("match-left");
+      const right = document.getElementById("match-right");
+      left.innerHTML = "";
+      right.innerHTML = "";
+      matchPeople.forEach((p) => {
+        const btn = el("button", "pair", matchLabel(p));
+        btn.type = "button";
+        btn.dataset.id = p.id;
+        btn.addEventListener("click", () => pickMatch("left", p.id, btn));
+        left.appendChild(btn);
+      });
+      shuffle(matchPeople).forEach((p) => {
+        const btn = el("button", "pair", p.term);
+        btn.type = "button";
+        btn.dataset.id = p.id;
+        btn.addEventListener("click", () => pickMatch("right", p.id, btn));
+        right.appendChild(btn);
+      });
+    }
+
+    function pickMatch(side, id, btn) {
+      if (btn.classList.contains("locked")) return;
+      document.querySelectorAll("#match-" + side + " .pair").forEach((node) => {
+        if (!node.classList.contains("locked")) node.classList.remove("picked", "bad");
+      });
+      btn.classList.add("picked");
+      matchPick[side] = id;
+      if (!matchPick.left || !matchPick.right) return;
+      const ok = matchPick.left === matchPick.right;
+      const person = byId[matchPick.left];
+      const feed = document.getElementById("match-feedback");
+      feed.hidden = false;
+      feed.innerHTML = "";
+      if (ok) {
+        document.querySelectorAll(".pair.picked").forEach((node) => {
+          node.classList.remove("picked", "bad");
+          node.classList.add("locked");
+          node.disabled = true;
+        });
+        matchDone += 1;
+        mark(person.id, true);
+        document.getElementById("match-left-count").textContent = matchDone + " / " + matchPeople.length;
+        feed.appendChild(el("strong", "", person.term));
+        feed.appendChild(el("p", "", person.say));
+        speak("啱。" + person.say);
+        matchPick = { left: "", right: "" };
+        if (matchDone >= matchPeople.length) {
+          const done = el("button", "ghost", "完成，返回");
+          done.type = "button";
+          done.addEventListener("click", () => { renderLearn(); show("view-home"); paintStars(); });
+          feed.appendChild(done);
+          speak("四對都連中。");
+        }
+        return;
+      }
+      document.querySelectorAll(".pair.picked").forEach((node) => node.classList.add("bad"));
+      mark(person.id, false);
+      feed.appendChild(el("div", "", "未中。"));
+      feed.appendChild(el("strong", "", person.term + " · " + person.who));
+      feed.appendChild(el("p", "", person.say));
+      feed.appendChild(el("p", "hint", person.hint));
+      speak("未中。" + person.say + person.hint);
+      const pickedLeft = matchPick.left;
+      window.setTimeout(() => {
+        document.querySelectorAll(".pair.bad").forEach((node) => node.classList.remove("bad", "picked"));
+        if (matchPick.left === pickedLeft) matchPick = { left: "", right: "" };
+      }, 700);
+    }
+
+    document.getElementById("btn-learn").addEventListener("click", () => { renderLearn(); show("view-learn"); });
+    document.getElementById("btn-quiz").addEventListener("click", () => startQuiz(makeRound(state.focus)));
+    document.getElementById("btn-match").addEventListener("click", () => {
+      matchPeople = makeMatch(state.focus);
+      show("view-match");
+      renderMatch();
+    });
+    document.getElementById("learn-back").addEventListener("click", () => show("view-home"));
+    document.getElementById("quiz-back").addEventListener("click", () => show("view-home"));
+    document.getElementById("match-back").addEventListener("click", () => show("view-home"));
+    document.getElementById("result-home").addEventListener("click", () => show("view-home"));
+    document.getElementById("result-again").addEventListener("click", () => startQuiz(makeRound(state.focus)));
+    document.getElementById("result-missed").addEventListener("click", () => {
+      const qs = [];
+      quizMissIds.forEach((id) => {
+        qs.push(buildQuestion(byId[id], "term"));
+        qs.push(buildQuestion(byId[id], "mean"));
+      });
+      startQuiz(shuffle(qs));
+    });
+    document.getElementById("learn-speak-rules").addEventListener("click", () => {
+      speak(RULES.map((rule) => rule.speak).join("。"));
+    });
+    document.getElementById("scope-all").addEventListener("click", () => { state.focus = false; saveState(); });
+    document.getElementById("scope-focus").addEventListener("click", () => { state.focus = true; saveState(); });
+    document.getElementById("sheet-close").addEventListener("click", closeSheet);
+    document.getElementById("sheet").addEventListener("click", (event) => {
+      if (event.target.id === "sheet") closeSheet();
+    });
+    document.getElementById("sheet-speak").addEventListener("click", () => {
+      const p = byId[sheetId];
+      if (p) speak(p.say + p.hint);
+    });
+    document.getElementById("sheet-quiz").addEventListener("click", () => {
+      const id = sheetId;
+      closeSheet();
+      if (id) startQuiz(makeRound(false, [id]));
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSheet();
+    });
+
+    renderRules();
+    paintStars();
+  </script>
+</body>
+</html>

@@ -10,6 +10,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 **分倉（2026-10-30）：** `danson117/home`＝**家庭 only**（Home、Alpha、Karson、`family/hx-shared-sync.js`、Supabase `kcoszufshvvpxikpzlue`、Life OS 外部連結）。**冇 `HX/` 目錄。** 公司 HAECO HX SSOT＝`danson236051/danson236051.github.io`（Vercel `danson236051githubio`、Supabase `wmswfnrjfkevvhkpbpxd`）。
 
+## 2026-12-20 屋企電腦（Desktop-Yanson）
+
+- Karson Learn **v3.0**：中文選單加 **親戚**。新頁 `karson-kinship.html` **v1.0**，跟小二功課表 22 個稱謂（伯父至表妹；姪兒又寫侄子）。五句口訣、家族卡可聽關係、挑戰（關係揀稱謂／稱謂揀關係）、連一連。錯咗即時講正確關係。今堂四個：嬸嬸、舅舅、姪女、外甥。進度 `karson-kinship-v1` 跟 Karson 雲端。只改 Karson，冇改 Alpha。Home 整體 **v3.3**。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
+
 ## 2026-12-17 屋企電腦（Desktop-Yanson）
 
 - Alpha Learn **v5.13**、Karson Learn **v2.9**：中文選單加 **連接詞**，兩邊開同一頁 `zh-connectives.html` **v1.0**。簡單 12 個（小一至小二）、適中 13 個（小三至小四）、困難 14 個（小五至小六），每個兩個日常例子。Alpha 打開先見困難，Karson 打開先見簡單，三檔都可以轉，各自記住。根據教育局《小學中國語文建議學習重點》（2023）的連詞同句子銜接，課程冇逐級詞表，分檔是按常見學習次序。冇抄生詞或課文。Home 整體 **v3.2**。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。

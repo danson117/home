@@ -10,6 +10,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 **分倉（2026-10-30）：** `danson117/home`＝**家庭 only**（Home、Alpha、Karson、`family/hx-shared-sync.js`、Supabase `kcoszufshvvpxikpzlue`、Life OS 外部連結）。**冇 `HX/` 目錄。** 公司 HAECO HX SSOT＝`danson236051/danson236051.github.io`（Vercel `danson236051githubio`、Supabase `wmswfnrjfkevvhkpbpxd`）。
 
+## 2026-12-25 屋企電腦（Desktop-Yanson）
+
+- Karson Learn **v3.2**：中文選單加嵌入 **中文 · 小龍探險隊**。小二第 7 頁性格詞 38 個，廣東話玩法。Home 整體 **v3.5**（`data-version` 3.5；cache-bust `Karson_Learn.html?v=3.2`）。刷新選單同已開分頁。GitHub `danson117/home` → Vercel。未核實 live 前唔當已出街。冇改 Supabase。唔開 Chrome。
+
 ## 2026-12-20 屋企電腦（Desktop-Yanson）
 
 - Karson 親戚遊戲 **v2.0**：上一版彈層寫咗隱藏，但樣式仍然鋪滿成個畫面，手指撳口訣同挑戰都冇反應。而家隱藏層真正收起。每個親戚有固定卡通樣，關係畫成一排人（例如爸爸 → 弟弟 → 叔叔）。口訣撳開就見圖，唔使等讀聲先有反應。Karson Learn **v3.1**。Home 整體 **v3.4**。只改 Karson。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。

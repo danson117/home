@@ -12,7 +12,11 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-26 屋企電腦
 
-- 語音偏好見 `VOICE_POLICY.md`：普通新繁體中文預設 JMTL Qwen3-TTS 1.7B `hk_voice_343`；要更高質／正式錄音用返曉曼 `zh-HK-HiuMaanNeural`。桌面 1.7B 只下載、未合成。GitHub `danson117/home`。冇改 Supabase。
+- 語音文件對齊已核實結果：只改 `VOICE_POLICY.md` 同呢頁開頭語音條。普通新繁體中文仍預設 JMTL Qwen3-TTS 1.7B `hk_voice_343`；桌面已用本機 `hk_tts.py` 合成 28.48 秒、實際 1x。iPad 本機 Qwen 未做、未核實。現有讀音保留曉曼 397 段 MP3 同 2 段 WAV。英文 Heart 已喺 Alpha Learn **5.14**、Karson Learn **3.7** 出街；公開網站檔已核對。隔離 Edge 離線新句、兩邊介面播放同標點開關已過，唔係真 iPad。GitHub `danson117/home`。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-26 屋企電腦
+
+- 語音偏好見 `VOICE_POLICY.md`：普通新繁體中文預設 JMTL Qwen3-TTS 1.7B `hk_voice_343`；要更高質／正式錄音用返曉曼 `zh-HK-HiuMaanNeural`。桌面 1.7B 已本機合成。GitHub `danson117/home`。冇改 Supabase。
 
 ## 2026-12-26 屋企電腦
 

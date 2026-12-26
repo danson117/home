@@ -12,6 +12,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-26 屋企電腦
 
+- Karson Learn **3.5**：詞語伙伴大冒險維持唯一入口 `./word-adventure/index.html?from=karson`。地圖怪獸答對或答錯都只試一次；答錯鎖灰色石像，答對金色並打剔；錯題唔即時換下一批；之後再試 N+2。地圖讀字題有 7 秒圓形倒數，時間到當未識讀。右下角版本 3.5。保留儲蓄進度。HTML `data-karson-release` 同 `karson-release.json` 同步 3.5。本機 lock QA、badge QA、timer QA 對遊戲 SHA `ac4aaf0bdb43cf92` 全部 PASS。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。未核實 live 前唔當已出街。
+
+## 2026-12-26 屋企電腦
+
 - 常設規矩：更新 Karson 學習遊戲時，每個遊戲只留一個穩定入口同 URL；就地更新現有遊戲；唔開編號續集，亦唔並行留舊版；保留用戶進度；出街前先核對現有卡片。Karson Learn **3.4**：退役舊 **小龍探險隊**，只留 **詞語伙伴大冒險** `./word-adventure/index.html?from=karson`，返回 `../Karson_Learn.html`。自動檢查 `karson-refresh.js` 前台安全點。HTML `data-karson-release` 同 `karson-release.json` 保持同步。GitHub `danson117/home` → Vercel。冇改 Supabase。未核實測試或部署前唔當已成功。
 
 ## 2026-12-25 屋企電腦（Desktop-Yanson）

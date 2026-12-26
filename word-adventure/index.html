@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.4"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.5"></script>
   <style>
     :root {
       --sap: #071428;
@@ -380,6 +380,13 @@
     <div class="sheet">
       <div class="head">
         <h2 id="askTitle">請讀出嚟</h2>
+        <div id="askClock" class="ask-clock" hidden role="timer" aria-live="off" aria-atomic="true" aria-label="仲有 7 秒">
+          <svg viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+            <circle class="ask-clock-track" cx="18" cy="18" r="15.5"></circle>
+            <circle class="ask-clock-ring" id="askClockRing" cx="18" cy="18" r="15.5"></circle>
+          </svg>
+          <span id="askClockNum">7</span>
+        </div>
         <button type="button" class="x" id="askClose" aria-label="關閉">關閉</button>
       </div>
       <div id="askWord">字</div>
@@ -394,6 +401,69 @@
     </div>
   </div>
 
+<style id="askClockCss">
+#askMask .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+#askMask #askTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#askClock.ask-clock {
+  position: relative;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  margin: 0 2px;
+  pointer-events: none;
+}
+#askClock.ask-clock[hidden] { display: none !important; }
+#askClock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+#askClock .ask-clock-track,
+#askClock .ask-clock-ring {
+  fill: none;
+  stroke-width: 3.4;
+}
+#askClock .ask-clock-track { stroke: #d7c7a4; }
+#askClock .ask-clock-ring {
+  stroke: #1f8f78;
+  stroke-linecap: round;
+  stroke-dasharray: 97.39;
+  stroke-dashoffset: 0;
+}
+#askClock.hot .ask-clock-ring { stroke: #e07a2f; }
+#askClockNum {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 18px/1 "Microsoft JhengHei", "PingFang HK", "Noto Sans TC", sans-serif;
+  color: #163056;
+}
+#askClock.hot #askClockNum { color: #b45309; }
+@media (orientation: portrait) {
+  #askClock.ask-clock { width: 40px; height: 40px; }
+  #askClockNum { font-size: 17px; }
+}
+@media (max-width: 380px), (max-height: 520px) {
+  #askClock.ask-clock { width: 36px; height: 36px; }
+  #askClockNum { font-size: 16px; }
+  #askMask .head { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #askClock .ask-clock-ring { transition: none; }
+}
+</style>
   <div class="mask" id="missMask" role="dialog" aria-modal="true" aria-labelledby="missTitle">
     <div class="sheet">
       <div class="head">
@@ -427,7 +497,7 @@
   <div class="mask" id="mapMask" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
     <div class="sheet">
       <div class="head">
-        <h2 id="mapTitle">揀地區<span class="mapVer" aria-hidden="true">v3.4</span></h2>
+        <h2 id="mapTitle">揀地區</h2>
         <a id="karsonBack" class="karsonBack" href="../Karson_Learn.html" hidden>回學習首頁</a>
         <button type="button" class="x" id="mapClose" aria-label="關閉">關閉</button>
       </div>
@@ -3375,6 +3445,8 @@
       missSlot: -1,
       missIds: [],
       missSkip: {},
+      outcomes: {},
+      freshMiss: [],
       gap: false,
       gapSeen: [],
       hardSeed: { 1: 0, 2: 0 },
@@ -3408,6 +3480,25 @@
       if (id >= 0) src = [id];
     }
     return uniqInts(src, 0, n - 1);
+  }
+
+  function readOutcomes(raw, batch, n) {
+    var out = {};
+    var src = raw && raw.outcomes && typeof raw.outcomes === "object" ? raw.outcomes : null;
+    var i, id, v;
+    if (!src) return out;
+    for (i = 0; i < batch.length; i++) {
+      id = batch[i] | 0;
+      if (id < 0 || id >= n) continue;
+      v = src[id] != null ? src[id] : src[String(id)];
+      if (v === "win" || v === "miss") out[id] = v;
+    }
+    return out;
+  }
+
+  function readFreshMiss(raw, n) {
+    if (!raw || !Array.isArray(raw.freshMiss)) return [];
+    return uniqInts(raw.freshMiss, 0, n - 1);
   }
 
   function readMissSkip(raw, missIds, n) {
@@ -3460,6 +3551,8 @@
     st.missId = st.missIds.length ? st.missIds[0] : -1;
     st.missSlot = raw.missSlot == null ? -1 : raw.missSlot | 0;
     st.missSkip = readMissSkip(raw, st.missIds, n);
+    st.outcomes = readOutcomes(raw, st.batch, n);
+    st.freshMiss = readFreshMiss(raw, n);
     st.gap = !!raw.gap;
     st.gapSeen = uniqInts(raw.gapSeen, 0, n - 1);
     if (raw.hardSeed && typeof raw.hardSeed === "object") {
@@ -3494,6 +3587,8 @@
       missSlot: state.missSlot,
       missIds: state.missIds,
       missSkip: state.missSkip,
+      outcomes: state.outcomes || {},
+      freshMiss: state.freshMiss || [],
       gap: !!state.gap,
       gapSeen: state.gapSeen || [],
       hardSeed: state.hardSeed,
@@ -3649,6 +3744,130 @@
     return skipOf(id) > 0;
   }
 
+  function outcomeMap() {
+    if (!state.outcomes || typeof state.outcomes !== "object") state.outcomes = {};
+    return state.outcomes;
+  }
+
+  function rawOutcome(id) {
+    var o = outcomeMap();
+    var v = o[id];
+    if (v == null) v = o[String(id)];
+    return v === "win" || v === "miss" ? v : "";
+  }
+
+  function setOutcome(id, v) {
+    outcomeMap();
+    if (v === "win" || v === "miss") state.outcomes[id] = v;
+    else {
+      delete state.outcomes[id];
+      delete state.outcomes[String(id)];
+    }
+  }
+
+  function clearOutcomes() {
+    state.outcomes = {};
+  }
+
+  function noteFreshMiss(id) {
+    var i;
+    id = id | 0;
+    if (!state.freshMiss) state.freshMiss = [];
+    for (i = 0; i < state.freshMiss.length; i++) {
+      if (state.freshMiss[i] === id) return;
+    }
+    state.freshMiss.push(id);
+  }
+
+  function dropFreshMiss(id) {
+    var next = [];
+    var i;
+    id = id | 0;
+    if (!state.freshMiss) {
+      state.freshMiss = [];
+      return;
+    }
+    for (i = 0; i < state.freshMiss.length; i++) {
+      if (state.freshMiss[i] !== id) next.push(state.freshMiss[i]);
+    }
+    state.freshMiss = next;
+  }
+
+  function inferOutcomes() {
+    var i, id, miss;
+    outcomeMap();
+    if (!state.freshMiss) state.freshMiss = [];
+    miss = {};
+    for (i = 0; i < (state.missIds || []).length; i++) miss[state.missIds[i]] = 1;
+    for (i = 0; i < state.batch.length; i++) {
+      id = state.batch[i] | 0;
+      if (rawOutcome(id)) continue;
+      if (state.gap) {
+        if (miss[id] && skipOf(id) > 0) setOutcome(id, "miss");
+        else if ((state.gapSeen || []).indexOf(id) >= 0) setOutcome(id, "win");
+        continue;
+      }
+      if (isDoneRound(id)) setOutcome(id, "win");
+      else if (miss[id] && skipOf(id) > 0) setOutcome(id, "miss");
+    }
+    if (!state.freshMiss.length) {
+      for (i = 0; i < state.batch.length; i++) {
+        id = state.batch[i] | 0;
+        if (rawOutcome(id) === "miss") noteFreshMiss(id);
+      }
+    }
+  }
+
+  function spotOutcome(id) {
+    var v;
+    id = id | 0;
+    if (state.batch.indexOf(id) < 0) return "";
+    v = rawOutcome(id);
+    if (v) return v;
+    if (state.gap) {
+      if (state.missIds && state.missIds.indexOf(id) >= 0 && skipOf(id) > 0) return "miss";
+      if ((state.gapSeen || []).indexOf(id) >= 0) return "win";
+      return "";
+    }
+    if (isDoneRound(id)) return "win";
+    return "";
+  }
+
+  function spotResolved(id) {
+    var v = spotOutcome(id);
+    return v === "win" || v === "miss";
+  }
+
+  function batchAnswered() {
+    var i;
+    if (!state.batch.length) return true;
+    for (i = 0; i < state.batch.length; i++) {
+      if (!spotResolved(state.batch[i])) return false;
+    }
+    return true;
+  }
+
+  function ageWaveMisses() {
+    /* Age misses that were already waiting before this wave.
+       Misses judged in the wave just finished stay skip=1 for N+1.
+       Load/restore must not call this. */
+    var keep = {};
+    var fresh = state.freshMiss || [];
+    var i, id, v;
+    for (i = 0; i < fresh.length; i++) keep[fresh[i] | 0] = 1;
+    pruneMisses();
+    for (i = 0; i < state.missIds.length; i++) {
+      id = state.missIds[i];
+      if (keep[id]) {
+        setSkip(id, 1);
+        continue;
+      }
+      v = skipOf(id);
+      if (v > 0) setSkip(id, v - 1);
+    }
+    state.freshMiss = [];
+  }
+
   function pruneMisses() {
     var n = state.marks.length;
     var src = state.missIds && state.missIds.length ? state.missIds : (state.missId >= 0 ? [state.missId] : []);
@@ -3681,6 +3900,7 @@
     state.missId = id;
     state.missSlot = slot;
     setSkip(id, 1);
+    noteFreshMiss(id);
   }
 
   function clearMiss(id) {
@@ -3692,6 +3912,7 @@
     }
     state.missIds = next;
     if (state.missSkip) delete state.missSkip[id];
+    dropFreshMiss(id);
     syncMissScalar();
   }
 
@@ -3702,6 +3923,7 @@
     state.missSlot = -1;
     state.gap = false;
     state.gapSeen = [];
+    state.freshMiss = [];
   }
 
   function pendingInPool(level) {
@@ -3745,23 +3967,51 @@
     var i, id, n;
     for (i = 0; i < pool.length; i++) {
       id = pool[i];
+      if (isWaitingMiss(id)) continue;
       if (isDoneRound(id) || (state.marks[id] | 0) >= 1) out.push(id);
     }
     if (out.length) return out;
     n = state.marks.length;
     for (i = 0; i < n; i++) {
+      if (isWaitingMiss(i)) continue;
       if (isDoneRound(i) || (state.marks[i] | 0) >= 1) out.push(i);
     }
     return out;
   }
 
+  function gapFill(level) {
+    var known = knownPractice(level);
+    var take = [];
+    var seen = {};
+    var pool = poolOf(level);
+    var n = state.marks.length;
+    var i, id;
+    if (known.length) return known.slice(0, Math.min(4, known.length));
+    for (i = 0; i < n && take.length < 4; i++) {
+      id = i;
+      if (seen[id] || isWaitingMiss(id)) continue;
+      if (pool.indexOf(id) >= 0) continue;
+      take.push(id);
+      seen[id] = 1;
+    }
+    if (take.length < 3) {
+      for (i = 0; i < n && take.length < 4; i++) {
+        if (seen[i] || isWaitingMiss(i)) continue;
+        take.push(i);
+        seen[i] = 1;
+      }
+    }
+    return take;
+  }
+
   function buildBatch(level, rotate) {
     var rem = remaining(level);
     var open = openRemaining(level);
-    var pending, ordered, take, rest, i, id, seen, known;
+    var pending, ordered, take, rest, i, id, seen;
     state.hold = false;
     state.gap = false;
     state.gapSeen = [];
+    clearOutcomes();
     if (!rem.length || state.round >= 3) {
       state.batch = [];
       pruneMisses();
@@ -3781,30 +4031,18 @@
     take = ordered.slice(0, Math.min(CAP, ordered.length));
     if (rotate) bumpCursor(level, take.length);
     if (!take.length && waitingMisses().length) {
-      known = knownPractice(level);
-      take = known.slice(0, Math.min(CAP, known.length, 4));
-      if (!take.length && known.length) take = known.slice(0, 1);
-      state.gap = take.length > 0;
-      state.gapSeen = [];
+      /* Never reoffer waiting misses in N+1, even if the pool is exhausted. */
+      take = gapFill(level);
+      if (take.length) {
+        state.gap = true;
+        state.gapSeen = [];
+      }
     }
     state.batch = take;
   }
 
   function batchCleared() {
-    var i, id, seen;
-    if (!state.batch.length) return true;
-    if (state.gap) {
-      seen = {};
-      for (i = 0; i < (state.gapSeen || []).length; i++) seen[state.gapSeen[i]] = 1;
-      for (i = 0; i < state.batch.length; i++) {
-        if (!seen[state.batch[i]]) return false;
-      }
-      return true;
-    }
-    for (i = 0; i < state.batch.length; i++) {
-      if (!isDoneRound(state.batch[i])) return false;
-    }
-    return true;
+    return batchAnswered();
   }
 
   function batchValid() {
@@ -3822,18 +4060,17 @@
       if (openRemaining(state.level).length) return false;
       for (i = 0; i < state.batch.length; i++) {
         id = state.batch[i];
-        if (!isDoneRound(id) && (state.marks[id] | 0) < 1) return false;
-        if (isWaitingMiss(id)) return false;
+        if (id < 0 || id >= state.marks.length) return false;
+        if (isWaitingMiss(id) && !spotResolved(id)) return false;
       }
       if (state.hold && !batchCleared()) return false;
       return true;
     }
     for (i = 0; i < state.batch.length; i++) {
       id = state.batch[i];
-      if (pool.indexOf(id) < 0) return false;
-      if (isWaitingMiss(id)) return false;
+      if (pool.indexOf(id) < 0 && !(isWaitingMiss(id) && spotResolved(id))) return false;
       if (state.hold) {
-        if (!isDoneRound(id)) return false;
+        if (!spotResolved(id)) return false;
       }
     }
     if (state.hold && !batchCleared()) return false;
@@ -3901,6 +4138,7 @@
       else if (!allReached(1) && state.round > 1) state.round = 1;
     }
     pruneMisses();
+    inferOutcomes();
     if (state.mode === "hard" && state.round < 3) ensureHard(state.round);
     /* Load/restore rebuilds the current wave. It does not advance wave or miss age. */
     if (!batchValid()) {
@@ -3918,9 +4156,10 @@
   }
 
   function newWave(rotate, tick) {
-    /* Wave advance: miss rebuild, cleared-batch continue, level move, mode change. */
-    if (tick) tickSkip();
+    /* Wave advance: completed practice, cleared-batch continue. Travel/mode do not tick. */
+    if (tick) ageWaveMisses();
     state.wave = (state.wave | 0) + 1;
+    state.freshMiss = [];
     buildBatch(state.level, rotate);
   }
 
@@ -3933,11 +4172,16 @@
     get team() { return state.team; },
     get batch() { return state.batch; },
     get gap() { return !!state.gap; },
+    get hold() { return !!state.hold; },
     get missSkip() { return state.missSkip; },
 
     done: function (id) {
       id = id | 0;
       return isDoneRound(id);
+    },
+
+    outcome: function (id) {
+      return spotOutcome(id);
     },
 
     progress: function (level) {
@@ -3970,8 +4214,13 @@
 
     move: function (level) {
       level = clampLv(level);
+      if (state.level === level) {
+        persist();
+        return;
+      }
       state.level = level;
-      newWave(true, true);
+      state.freshMiss = [];
+      newWave(true, false);
       persist();
     },
 
@@ -3980,7 +4229,8 @@
       if (state.mode !== mode) {
         state.mode = mode;
         if (mode === "hard" && state.round < 3) ensureHard(state.round);
-        newWave(false, true);
+        state.freshMiss = [];
+        newWave(false, false);
       }
       persist();
     },
@@ -4016,13 +4266,16 @@
       persist();
     },
 
-    see: function (id) {
+    see: function (id, ok) {
       var i;
       id = id | 0;
       if (!state.gap) return false;
       if (state.batch.indexOf(id) < 0) return false;
+      if (spotResolved(id)) return batchCleared();
       if (!state.gapSeen) state.gapSeen = [];
       if (state.gapSeen.indexOf(id) < 0) state.gapSeen.push(id);
+      setOutcome(id, ok === false ? "miss" : "win");
+      if (ok === false && !isDoneRound(id)) addMiss(id, state.batch.indexOf(id));
       if (batchCleared()) state.hold = true;
       persist();
       return batchCleared();
@@ -4035,14 +4288,15 @@
       if (!state.batch.length) return null;
       idx = state.batch.indexOf(id);
       if (idx < 0) return null;
-      if (isDoneRound(id)) return null;
+      if (spotResolved(id) || isDoneRound(id)) return null;
       if (state.hold) return null;
       if (state.gap) return null;
 
       if (!ok) {
-        tickSkip();
         addMiss(id, idx);
-        newWave(true, false);
+        setOutcome(id, "miss");
+        cleared = batchCleared();
+        if (cleared) state.hold = true;
         persist();
         return {
           id: id,
@@ -4050,7 +4304,7 @@
           rank: state.marks[id] | 0,
           roundUp: false,
           finished: false,
-          cleared: false,
+          cleared: cleared,
           newPet: false
         };
       }
@@ -4062,6 +4316,7 @@
       newPet = old < 1 && !wasOwned;
       rank = state.marks[id];
       clearMiss(id);
+      setOutcome(id, "win");
       cleared = batchCleared();
       roundUp = false;
       finished = false;
@@ -4289,6 +4544,32 @@
       try { return !!T.done(id); } catch (e) {}
     }
     return false;
+  }
+  function spotOutcome(id) {
+    var T = trip(), v = "";
+    id = id | 0;
+    if (!T || typeof T.outcome !== "function") return "";
+    try { v = T.outcome(id); } catch (e) { return ""; }
+    if (v === "win" || v === "miss") return v;
+    return "";
+  }
+  function isLockedSpotId(id) {
+    var o = spotOutcome(id);
+    return o === "win" || o === "miss";
+  }
+  function lockedSpotNode(nodeId) {
+    var g = S.g, i;
+    if (!g || nodeId == null || nodeId < 0) return false;
+    for (i = 0; i < g.spots.length; i++) {
+      if ((g.spots[i] | 0) === (nodeId | 0)) return isLockedSpotId(g.batch[i]);
+    }
+    return false;
+  }
+  function lockedSpotAtXY(x, y) {
+    var si;
+    si = hitSpot(x, y);
+    if (si < 0 || !S.g) return false;
+    return isLockedSpotId(S.g.batch[si]);
   }
   function liveTeam() {
     var T = trip(), team = [], i, p, seen = {}, hid = selectedHero();
@@ -5247,8 +5528,185 @@
     fillEll(ctx, x, y, size * 0.32, size * 0.32, id === -1 ? "#F2A07A" : "#4EC9BE", "#163832", 2);
     ctx.restore();
   }
+  var statueImgs = {};
+  var statueBake = {};
+  function statueTime(pet) {
+    return -(((pet | 0) / 2.2));
+  }
+  function makeOffscreen(w, h) {
+    var c;
+    w = Math.max(1, w | 0); h = Math.max(1, h | 0);
+    if (typeof document !== "undefined" && document.createElement) {
+      c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      return c;
+    }
+    return null;
+  }
+  function statueImg(pet) {
+    var rec, uri, Img, img;
+    pet = petSprite(pet);
+    rec = statueImgs[pet];
+    if (rec) return rec;
+    rec = { img: null, ok: false };
+    statueImgs[pet] = rec;
+    uri = "";
+    if (root.Atlas && typeof root.Atlas.icon === "function") {
+      try { uri = root.Atlas.icon(pet) || ""; } catch (e) { uri = ""; }
+    }
+    Img = root.Image || (typeof Image !== "undefined" ? Image : null);
+    if (!uri || typeof Img !== "function") return rec;
+    img = new Img();
+    rec.img = img;
+    img.onload = function () { rec.ok = true; statueBake = {}; };
+    img.src = uri;
+    if (img.complete && img.naturalWidth) rec.ok = true;
+    return rec;
+  }
+  function tintStatuePixels(ctx, w, h, kind) {
+    var img, d, i, r, g, b, a, lum, nr, ng, nb;
+    if (!ctx || typeof ctx.getImageData !== "function") return false;
+    try { img = ctx.getImageData(0, 0, w, h); } catch (e) { return false; }
+    if (!img || !img.data) return false;
+    d = img.data;
+    for (i = 0; i < d.length; i += 4) {
+      a = d[i + 3];
+      if (!a) continue;
+      r = d[i]; g = d[i + 1]; b = d[i + 2];
+      lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (kind === "miss") {
+        nr = lum * 0.70 + 42;
+        ng = lum * 0.73 + 46;
+        nb = lum * 0.82 + 58;
+      } else {
+        nr = lum * 0.32 + 172;
+        ng = lum * 0.26 + 122;
+        nb = lum * 0.10 + 34;
+      }
+      d[i] = nr < 0 ? 0 : (nr > 255 ? 255 : nr + 0.5) | 0;
+      d[i + 1] = ng < 0 ? 0 : (ng > 255 ? 255 : ng + 0.5) | 0;
+      d[i + 2] = nb < 0 ? 0 : (nb > 255 ? 255 : nb + 0.5) | 0;
+    }
+    try { ctx.putImageData(img, 0, 0); } catch (e2) { return false; }
+    return true;
+  }
+  function filterStatueFallback(ctx, w, h, kind) {
+    var prev;
+    if (!ctx) return false;
+    prev = ctx.filter;
+    try {
+      if (kind === "miss") ctx.filter = "grayscale(1) brightness(0.92) saturate(0.35)";
+      else ctx.filter = "sepia(0.72) saturate(1.15) brightness(1.05)";
+      if (ctx.filter && ctx.filter !== "none") return true;
+    } catch (e) {}
+    try { ctx.filter = prev; } catch (e2) {}
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = kind === "miss" ? "rgba(118,126,148,0.52)" : "rgba(214,164,52,0.40)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+    return true;
+  }
+  function bakeStatue(pet, kind, size) {
+    var key, rec, img, c, ctx, sc, dw, dh, pad, w, h, okTint, freeze;
+    pet = petSprite(pet);
+    size = Math.max(8, Math.round(size));
+    key = pet + "|" + kind + "|" + size;
+    if (statueBake[key]) return statueBake[key];
+    rec = statueImg(pet);
+    img = rec && rec.img;
+    pad = Math.ceil(size * 0.58);
+    w = Math.ceil(size + pad * 2);
+    h = Math.ceil(size + pad * 2);
+    c = makeOffscreen(w, h);
+    if (!c || !c.getContext) return null;
+    ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.save();
+    if (img && (rec.ok || img.complete) && img.naturalWidth) {
+      sc = size / Math.max(img.naturalWidth, img.naturalHeight);
+      dw = img.naturalWidth * sc;
+      dh = img.naturalHeight * sc;
+      ctx.drawImage(img, pad + (size - dw) * 0.5, pad + (size - dh) * 0.5, dw, dh);
+    } else if (typeof root.paintPal === "function") {
+      freeze = statueTime(pet);
+      root.paintPal(ctx, pet, pad + size * 0.5, pad + size * 0.5, size, freeze, "down", false);
+    } else {
+      ctx.restore();
+      return null;
+    }
+    ctx.restore();
+    okTint = tintStatuePixels(ctx, w, h, kind);
+    if (!okTint) filterStatueFallback(ctx, w, h, kind);
+    statueBake[key] = { canvas: c, ox: pad + size * 0.5, oy: pad + size * 0.5 };
+    return statueBake[key];
+  }
+  function drawLockSeal(ctx, x, y, size) {
+    var mx = x + size * 0.30, my = y + size * 0.28, r = Math.max(9, size * 0.18);
+    ctx.save();
+    circ(ctx, mx, my, r);
+    paint(ctx, "#2A2460", "#14122E", 1.7);
+    ctx.fillStyle = "rgba(255,255,255,0.24)";
+    ctx.beginPath();
+    ctx.ellipse(mx - r * 0.28, my - r * 0.32, r * 0.38, r * 0.20, -0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#F6E7C1";
+    ctx.fillStyle = "#F6E7C1";
+    ctx.lineWidth = Math.max(1.6, r * 0.16);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(mx, my - r * 0.10, r * 0.28, Math.PI, 0, false);
+    ctx.stroke();
+    ctx.fillRect(mx - r * 0.32, my - r * 0.04, r * 0.64, r * 0.46);
+    ctx.fillStyle = "#2A2460";
+    circ(ctx, mx, my + r * 0.14, Math.max(1.4, r * 0.08));
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawWinSeal(ctx, x, y, size) {
+    var mx = x + size * 0.30, my = y + size * 0.28, r = Math.max(9, size * 0.18);
+    ctx.save();
+    circ(ctx, mx, my, r);
+    paint(ctx, "#E8B83A", "#8A6410", 1.7);
+    ctx.fillStyle = "rgba(255,248,210,0.34)";
+    ctx.beginPath();
+    ctx.ellipse(mx - r * 0.26, my - r * 0.30, r * 0.36, r * 0.18, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1C8A3C";
+    ctx.lineWidth = Math.max(2.2, r * 0.22);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(mx - r * 0.38, my + r * 0.02);
+    ctx.lineTo(mx - r * 0.08, my + r * 0.32);
+    ctx.lineTo(mx + r * 0.42, my - r * 0.28);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawStatue(ctx, pet, x, y, size, kind) {
+    var baked, shadowW, shadowH;
+    ctx.save();
+    try {
+      shadowW = size * 0.34;
+      shadowH = size * 0.10;
+      ctx.fillStyle = kind === "miss" ? "rgba(36,42,58,0.22)" : "rgba(72,48,12,0.20)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + size * 0.42, shadowW, shadowH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      baked = bakeStatue(pet, kind, size);
+      if (baked && baked.canvas && ctx.drawImage) {
+        ctx.drawImage(baked.canvas, x - baked.ox, y - baked.oy);
+      } else {
+        paintActor(ctx, pet, x, y, size, statueTime(pet), "down", false);
+      }
+      if (kind === "miss") drawLockSeal(ctx, x, y, size);
+      else drawWinSeal(ctx, x, y, size);
+    } finally {
+      ctx.restore();
+    }
+  }
   function drawSpots(ctx, t) {
-    var g = S.g, i, nodeId, n, id, size, pet, bounce = 0, fx = S.fx;
+    var g = S.g, i, nodeId, n, id, size, pet, bounce = 0, fx = S.fx, outcome, drawSize;
     if (!g) return;
     size = iconSize();
     for (i = 0; i < g.spots.length; i++) {
@@ -5256,12 +5714,17 @@
       n = nodeOf(g, nodeId);
       if (!n) continue;
       id = g.batch[i];
-      if (wonThisWave(id)) continue;
       pet = wordPet(id);
+      drawSize = pet === 33 ? size * 1.26 : size;
+      outcome = spotOutcome(id);
+      if (outcome === "win" || outcome === "miss") {
+        drawStatue(ctx, petSprite(pet), n.x, n.y, drawSize, outcome);
+        continue;
+      }
       bounce = 0;
       if (fx && fx.id === id && !fx.ok) bounce = Math.sin(fx.u * 18) * 8 * (1 - fx.u);
       if(pet===33){ctx.save();ctx.shadowColor='#fff1a4';ctx.shadowBlur=8;}
-      paintActor(ctx, petSprite(pet), n.x, n.y + bounce, pet===33?size*1.26:size, t + i * 0.17, "down", false);
+      paintActor(ctx, petSprite(pet), n.x, n.y + bounce, drawSize, t + i * 0.17, "down", false);
       if(pet===33)ctx.restore();
       if (isDone(id)) drawGoldTick(ctx, n.x, n.y, size);
       if (fx && fx.id === id && !fx.ok) {
@@ -5599,6 +6062,7 @@
       S.hero.x = loc.x; S.hero.y = loc.y;
     }
     S.cache.key = "";
+    statueBake = {};
   }
 
   function spawnHero() {
@@ -5641,6 +6105,7 @@
     if (!g || nodeId == null || nodeId < 0) return;
     for (i = 0; i < g.spots.length; i++) {
       if (g.spots[i] === nodeId) {
+        if (isLockedSpotId(g.batch[i])) return;
         if (typeof S.onWord === "function") S.onWord(g.batch[i] | 0);
         return;
       }
@@ -5667,6 +6132,7 @@
   function goNode(id) {
     var g = S.g, from, to;
     if (!g || id < 0 || id >= g.nodes.length) return;
+    if (lockedSpotNode(id)) return;
     from = locateXY(g, S.hero.x, S.hero.y);
     to = { kind: "node", id: id, x: g.nodes[id].x, y: g.nodes[id].y };
     if (from.kind === "node" && from.id === id) {
@@ -5679,6 +6145,7 @@
   function goPoint(px, py) {
     var g = S.g, hit, from, to;
     if (!g) return;
+    if (lockedSpotAtXY(px, py)) return;
     hit = nearestOnNetwork(g, px, py);
     from = locateXY(g, S.hero.x, S.hero.y);
     if (hit.node >= 0) to = { kind: "node", id: hit.node, x: g.nodes[hit.node].x, y: g.nodes[hit.node].y };
@@ -5765,7 +6232,11 @@
     p = eventXY(ev);
     if (!p) return;
     si = hitSpot(p.x, p.y);
-    if (si >= 0) { goNode(S.g.spots[si]); return; }
+    if (si >= 0) {
+      if (isLockedSpotId(S.g.batch[si])) return;
+      goNode(S.g.spots[si]);
+      return;
+    }
     gate = hitGate(p.x, p.y);
     if (gate === -1) { goNode(S.g.prev); return; }
     if (gate === 1) { goNode(S.g.next); return; }
@@ -5871,7 +6342,7 @@
       for (i = 0; i < g.spots.length; i++) {
         n = nodeOf(g, g.spots[i]);
         id = g.batch[i];
-        if (n) spots.push({ id: id | 0, x: n.x, y: n.y });
+        if (n) spots.push({ id: id | 0, x: n.x, y: n.y, outcome: spotOutcome(id) });
       }
       n = nodeOf(g, g.prev);
       var prev = n ? { x: n.x, y: n.y } : { x: 0, y: 0 };
@@ -8503,20 +8974,162 @@
       $("rareBtn").textContent = "閃卡 " + (ri.count | 0);
       $("rareBtn").setAttribute("aria-label", "閃卡 " + (ri.count | 0) + (ri.total ? " / " + (ri.total | 0) : ""));
     }
+    /* askClock35 begin */
+    var ASK_CLOCK_MS = 7000;
+    var ASK_CLOCK_CIRC = 97.39;
+    var askClock = { on: false, paused: false, deadline: 0, remain: 0, raf: 0, tid: 0, token: 0, shown: 0 };
+    function askClockNow() {
+      return (window.performance && typeof performance.now === "function") ? performance.now() : Date.now();
+    }
+    function askClockReduce() {
+      try {
+        return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      } catch (e) { return false; }
+    }
+    function askClockLeft() {
+      if (!askClock.on) return 0;
+      if (askClock.paused) return Math.max(0, askClock.remain);
+      return Math.max(0, askClock.deadline - askClockNow());
+    }
+    function askClockDue() {
+      return !!(askClock.on && !askClock.paused && askClockLeft() <= 0);
+    }
+    function askClockChoicesShown() {
+      var mask = $("askMask");
+      var row = $("judgeRow");
+      if (!mask || !mask.classList || !mask.classList.contains("show")) return false;
+      if (!row) return false;
+      if (row.style && row.style.display === "none") return false;
+      return true;
+    }
+    function askClockStopLoop() {
+      if (askClock.raf) {
+        if (window.cancelAnimationFrame) cancelAnimationFrame(askClock.raf);
+        askClock.raf = 0;
+      }
+      if (askClock.tid) {
+        clearTimeout(askClock.tid);
+        askClock.tid = 0;
+      }
+    }
+    function paintAskClock() {
+      var box = $("askClock");
+      var num = $("askClockNum");
+      var ring = $("askClockRing");
+      var left = askClockLeft();
+      var sec = left > 0 ? Math.max(1, Math.ceil(left / 1000)) : 0;
+      var frac = ASK_CLOCK_MS > 0 ? (left / ASK_CLOCK_MS) : 0;
+      var hot = left > 0 && left <= 2000;
+      if (!box) return;
+      if (!askClock.on) {
+        box.hidden = true;
+        box.classList.remove("hot");
+        return;
+      }
+      box.hidden = false;
+      if (hot) box.classList.add("hot");
+      else box.classList.remove("hot");
+      if (num && sec !== askClock.shown) {
+        num.textContent = String(sec || 1);
+        askClock.shown = sec;
+      }
+      box.setAttribute("aria-label", "仲有 " + (sec || 1) + " 秒");
+      if (ring) {
+        if (askClockReduce()) {
+          ring.style.strokeDashoffset = String(ASK_CLOCK_CIRC * (1 - ((sec || 0) / 7)));
+        } else {
+          ring.style.strokeDashoffset = String(ASK_CLOCK_CIRC * (1 - frac));
+        }
+      }
+    }
+    function cancelAskClock() {
+      askClock.token += 1;
+      askClock.on = false;
+      askClock.paused = false;
+      askClock.deadline = 0;
+      askClock.remain = 0;
+      askClock.shown = 0;
+      askClockStopLoop();
+      paintAskClock();
+    }
+    function expireAskClock(tok) {
+      if (tok != null && tok !== askClock.token) return;
+      if (!askClock.on) return;
+      if (askClock.paused) return;
+      if (askClockLeft() > 0) return;
+      if (judged) {
+        cancelAskClock();
+        return;
+      }
+      cancelAskClock();
+      onJudge(false);
+    }
+    function askClockArm(tok) {
+      var left;
+      askClockStopLoop();
+      if (!askClock.on || askClock.paused || tok !== askClock.token) return;
+      left = askClockLeft();
+      paintAskClock();
+      if (left <= 0) {
+        expireAskClock(tok);
+        return;
+      }
+      askClock.tid = setTimeout(function () { expireAskClock(tok); }, left);
+      if (window.requestAnimationFrame) {
+        askClock.raf = requestAnimationFrame(function tick() {
+          askClock.raf = 0;
+          if (!askClock.on || askClock.paused || tok !== askClock.token) return;
+          paintAskClock();
+          if (askClockLeft() <= 0) {
+            expireAskClock(tok);
+            return;
+          }
+          askClock.raf = requestAnimationFrame(tick);
+        });
+      }
+    }
+    function startAskClock() {
+      cancelAskClock();
+      if (!askClockChoicesShown()) return;
+      askClock.on = true;
+      askClock.paused = !!document.hidden;
+      askClock.remain = ASK_CLOCK_MS;
+      askClock.deadline = askClockNow() + ASK_CLOCK_MS;
+      askClock.shown = 0;
+      paintAskClock();
+      if (!askClock.paused) askClockArm(askClock.token);
+    }
+    function pauseAskClock() {
+      if (!askClock.on || askClock.paused) return;
+      askClock.remain = askClockLeft();
+      askClock.paused = true;
+      askClock.deadline = 0;
+      askClockStopLoop();
+      paintAskClock();
+    }
+    function resumeAskClock() {
+      if (!askClock.on || !askClock.paused) return;
+      askClock.paused = false;
+      askClock.deadline = askClockNow() + Math.max(0, askClock.remain);
+      askClockArm(askClock.token);
+    }
+    function onAskClockVisibility() {
+      if (!askClock.on) return;
+      if (document.hidden) pauseAskClock();
+      else resumeAskClock();
+    }
+    /* askClock35 end */
+
     function closeAsk() {
       var T = window.Trip;
       var id = encId;
+      cancelAskClock();
       hide("askMask"); if(window.Encounter)window.Encounter.hide();
       pauseOff();
       busy = false;
       judged = false;
       encId = -1;
-      if (T && T.gap && id >= 0 && typeof T.see === "function") {
-        if (T.see(id)) {
-          T.advance();
-        }
-        refreshIfChanged();
-      }
+      refreshIfChanged();
     }
     function openAsk(id, isPractice) {
       if (busy) return;
@@ -8531,26 +9144,37 @@
       $("askHint").textContent = "試吓自己讀，再聽讀音對一對。";
       $("judgeRow").style.display = "flex";
       show("askMask"); if(window.Encounter)window.Encounter.show(encId);
+      startAskClock();
     }
     function onWord(id) {
       var T = window.Trip;
       id = id | 0;
       if (busy || !T) return;
+      if (typeof T.outcome === "function") {
+        var locked = T.outcome(id);
+        if (locked === "win" || locked === "miss") return;
+      }
       if (T.round >= 3) {
         openAsk(id, true);
         return;
       }
       if (T.gap && (T.batch || []).indexOf(id) >= 0) {
+        var knownGap = true;
+        var gi, gid;
         openAsk(id, true);
-        $("askHint").textContent = "隔一關再試之前，先練習已識嘅字。";
+        for (gi = 0; gi < T.batch.length; gi++) {
+          gid = T.batch[gi];
+          if ((T.marks[gid] | 0) < 1 && !T.done(gid)) {
+            knownGap = false;
+            break;
+          }
+        }
+        $("askHint").textContent = knownGap
+          ? "隔一關再試之前，先練習已識嘅字。"
+          : "隔一關再試之前，先讀幾個其他字。";
         return;
       }
-      if (T.done(id)) {
-        openAsk(id, true);
-        $("judgeRow").style.display = "none";
-        $("askHint").textContent = "已經讀過，可以再聽";
-        return;
-      }
+      if (T.done(id)) return;
       if ((T.batch || []).indexOf(id) < 0) return;
       openAsk(id, false);
     }
@@ -8566,11 +9190,17 @@
       refreshIfChanged();
     }
     function afterMiss() {
+      var T = window.Trip;
+      if (missTimer) {
+        clearTimeout(missTimer);
+        missTimer = 0;
+      }
       hide("missMask");
       pauseOff();
       busy = false;
       judged = false;
       encId = -1;
+      if (T && T.round < 3 && T.hold && typeof T.advance === "function") T.advance();
       refreshIfChanged();
     }
     function openRare(n) {
@@ -8646,14 +9276,43 @@
       var T = window.Trip;
       var id = encId;
       var res, care, pet, rareN, cardHtml;
+      var gapNow = !!(T && T.gap);
+      if (askClockDue()) ok = false;
+      cancelAskClock();
       if (judged || id < 0 || !T) return;
       judged = true;
-      if (practice || T.round >= 3 || T.done(id) || T.gap) {
+      if (practice || T.round >= 3 || T.done(id) || gapNow) {
         hide("askMask"); if(window.Encounter)window.Encounter.hide();
-        if (T.gap && typeof T.see === "function") {
-          if (T.see(id)) T.advance();
+        if (gapNow && typeof T.see === "function") {
+          if (T.see(id, !!ok)) {
+            if (!ok) {
+              if (window.World && window.World.result) window.World.result(id, false);
+              $("missWord").textContent = wordOf(id);
+              say(id);
+              show("missMask");
+              if (missTimer) clearTimeout(missTimer);
+              missTimer = setTimeout(afterMiss, 3000);
+              return;
+            }
+            T.advance();
+          } else if (!ok) {
+            if (window.World && window.World.result) window.World.result(id, false);
+            $("missWord").textContent = wordOf(id);
+            say(id);
+            show("missMask");
+            if (missTimer) clearTimeout(missTimer);
+            missTimer = setTimeout(afterMiss, 3000);
+            return;
+          }
+          pauseOff();
+          busy = false;
+          judged = false;
+          encId = -1;
+          paintHud();
+          refreshIfChanged();
+          return;
         }
-        if (ok && window.Care && typeof window.Care.train === "function" && !T.gap) {
+        if (ok && window.Care && typeof window.Care.train === "function" && !gapNow) {
           try { care = window.Care.train(id); } catch (e) { care = null; }
           if (window.World && window.World.result) window.World.result(id, true);
           lastPet = petOf(id, care);
@@ -8829,6 +9488,7 @@
         toast("撳地圖上嘅字嚟練習");
       };
       document.addEventListener("visibilitychange", function () {
+        onAskClockVisibility();
         if (!document.hidden) tickCare();
       });
     }
@@ -8836,8 +9496,16 @@
       var canvas = $("map");
       var fs = $("fsBtn");
       var el = document.documentElement;
+      var T = window.Trip;
       if (el.requestFullscreen || el.webkitRequestFullscreen) fs.hidden = false;
+      if (missTimer) {
+        clearTimeout(missTimer);
+        missTimer = 0;
+      }
+      hide("missMask");
+      cancelAskClock();
       bind();
+      if (T && T.hold && T.round < 3 && typeof T.advance === "function") T.advance();
       paintHud();
       if (window.World && typeof window.World.mount === "function") {
         window.World.mount(canvas, onWord, onGate);
@@ -13136,19 +13804,6 @@ button,
 <style id="audio41Css">
 #mapMask .head { gap: 8px; flex-wrap: nowrap; }
 #mapMask .head h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
-#mapMask .head h2 .mapVer {
-  display: inline;
-  margin-left: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .02em;
-  color: #5d7380;
-  opacity: .7;
-  pointer-events: none;
-  user-select: none;
-  white-space: nowrap;
-  vertical-align: middle;
-}
 #karsonBack.karsonBack {
   flex: 0 0 auto;
   display: inline-flex;
@@ -13231,5 +13886,45 @@ button,
   }
 }
 </style>
+<span id="relBadge" aria-hidden="true">3.5</span>
+<style id="relBadgeCss">
+#relBadge {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  z-index: 70000;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font: 800 12px/1 "Microsoft JhengHei", "PingFang HK", "Noto Sans TC", sans-serif;
+  letter-spacing: .04em;
+  color: #fff6e4;
+  background: rgba(7, 20, 40, 0.62);
+  border: 1px solid rgba(255, 213, 106, 0.55);
+  border-radius: 999px;
+  padding: 3px 7px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+</style>
+<script>
+(function () {
+  var src = document.querySelector("script[data-karson-release]");
+  var badge = document.getElementById("relBadge");
+  function paint() {
+    var ver = src ? String(src.getAttribute("data-karson-release") || "").trim() : "";
+    if (badge && ver) badge.textContent = ver;
+  }
+  paint();
+  window.addEventListener("resize", paint);
+  window.addEventListener("orientationchange", paint);
+  document.addEventListener("fullscreenchange", paint);
+  document.addEventListener("webkitfullscreenchange", paint);
+  if (window.visualViewport && window.visualViewport.addEventListener) {
+    window.visualViewport.addEventListener("resize", paint);
+  }
+})();
+</script>
 </body>
 </html>

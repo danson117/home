@@ -24,6 +24,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-27 屋企電腦
 
+- 兩個大冒險：挑戰怪圓環（未答虛線白、答對綠、答錯紅）加 `scatterSpots` 自然散開（近主角、中央、角落；同一關同一批回訪位置不變）。圓環唔俾主角／路牌遮住。鎖、儲存、Karson 7 秒同 Alpha 填充不變。Karson Learn **4.0**，Alpha Learn **5.17**。穩定入口仍係 `./word-adventure/index.html?from=karson` 同 `./alpha-humanities/index.html`。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。本機 `node tests/spot-distribution.cjs`、`node tests/spot-rings.cjs`、ring QA、`node tests/word-adventure-return.cjs`、`node tests/adventure-shared.cjs --out TEMP\adv39\scatter-final` 通過。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
 - 兩個大冒險松樹：`drawPineProc` 左右樹冠補齊（`full-fir-canopy`）。版本維持 Karson **3.9**、Alpha **5.16**。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。本機 `node tests/word-adventure-return.cjs` 同 `node tests/adventure-shared.cjs --out TEMP\adv39\fir-final` 通過。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-27 屋企電腦

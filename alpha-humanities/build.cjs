@@ -8,7 +8,7 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.16";
+const VERSION = "5.17";
 const TITLE = "小五人文科大冒險";
 
 function fail(msg) {
@@ -59,13 +59,13 @@ function replaceHugeLine(html, prefix, replacement, label) {
 }
 
 function replaceKarsonRefresh(html) {
-  const re = /  <script defer src="\.\.\/karson-refresh\.js" data-karson-page="game" data-karson-release="3\.[89]"><\/script>\n/;
+  const re = /  <script defer src="\.\.\/karson-refresh\.js" data-karson-page="game" data-karson-release="4\.0"><\/script>\n/;
   if (!re.test(html)) fail("missing karson-refresh");
   return html.replace(re, "");
 }
 
 function replaceRelBadge(html) {
-  const re = /<span id="relBadge" aria-hidden="true">3\.[89]<\/span>/;
+  const re = /<span id="relBadge" aria-hidden="true">4\.0<\/span>/;
   if (!re.test(html)) fail("missing relBadge");
   return html.replace(re, "<span id=\"relBadge\" aria-hidden=\"true\">" + VERSION + "</span>");
 }

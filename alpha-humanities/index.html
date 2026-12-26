@@ -5557,10 +5557,256 @@
   function toPx(nx, ny, box) {
     return { x: box.x0 + nx * (box.x1 - box.x0), y: box.y0 + ny * (box.y1 - box.y0) };
   }
+  function scatterSpots(nodes, spots, batch, level, W, H, spawnIdx, box, edges) {
+    /* scatter39: seeded organic spots; stable for same level+batch; no storage */
+    var nShow = spots.length, i, j, placed = [], order = [], rng, seed, icon, heroD, heroR;
+    var spawn = nodes[spawnIdx] || nodes[0], scale, nearLo, nearHi, minPad, pathNeed;
+    var tries, p, role, centralNeed, cornerNeed, nearNeed, got, fallback, relax, centralCap, centralGot;
+    if (!nodes || !spots || nShow < 1 || !box) return;
+    icon = Math.max(58, Math.min(92, Math.min(W, H) * 0.101));
+    heroD = Math.max(62, Math.min(96, Math.min(W, H) * 0.109)) * 1.06 * 1.5;
+    heroR = heroD * 0.5;
+    scale = Math.min(W, H) / 704;
+    nearLo = 125 * scale;
+    nearHi = 210 * scale;
+    minPad = Math.max(10, 8 * scale);
+    pathNeed = Math.max(28, Math.min(W, H) * 0.048) * 0.52;
+    seed = ((level | 0) + 1) * 10007 + 9041;
+    for (i = 0; i < batch.length; i++) seed = (Math.imul(seed, 1664525) + ((batch[i] | 0) + 17) * 1013904223) | 0;
+    rng = { s: seed | 0 };
+    function rnd() {
+      rng.s = (Math.imul(rng.s, 1664525) + 1013904223) | 0;
+      return ((rng.s >>> 0) / 4294967296);
+    }
+    function petDiam(idx) {
+      var pet = (batch[idx] | 0), d = icon + 6;
+      if (pet < 0) pet = 0;
+      if (pet === 33) d *= 1.26;
+      return d;
+    }
+    function distSeg(px, py, ax, ay, bx, by) {
+      var vx = bx - ax, vy = by - ay, len2 = vx * vx + vy * vy, t, qx, qy;
+      if (len2 < 1e-6) return Math.sqrt((px - ax) * (px - ax) + (py - ay) * (py - ay));
+      t = ((px - ax) * vx + (py - ay) * vy) / len2;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      qx = ax + vx * t; qy = ay + vy * t;
+      return Math.sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy));
+    }
+    function signBoxHit(x, y, r, gate, dirUp) {
+      var bx, by, left, right, top, bot, cx, cy;
+      if (!gate) return false;
+      bx = gate.x + (dirUp ? 62 : -62);
+      by = gate.y + (dirUp ? 22 : -8);
+      if (bx < 58) bx = 58;
+      if (bx > W - 58) bx = W - 58;
+      if (by < 30) by = 30;
+      if (by > H - 38) by = H - 38;
+      left = bx - 50; right = bx + 50; top = by - 32; bot = by + 30;
+      cx = x < left ? left : (x > right ? right : x);
+      cy = y < top ? top : (y > bot ? bot : y);
+      return ((x - cx) * (x - cx) + (y - cy) * (y - cy)) < (r + 4) * (r + 4);
+    }
+    function offroadOk(x, y, r) {
+      var e, a, b, need = pathNeed + r * 0.42;
+      if (!edges) return true;
+      for (e = 0; e < edges.length; e++) {
+        a = nodes[edges[e][0]]; b = nodes[edges[e][1]];
+        if (!a || !b) continue;
+        if (distSeg(x, y, a.x, a.y, b.x, b.y) < need) return false;
+      }
+      return true;
+    }
+    function fits(x, y, r, skipMin) {
+      var k, q, rr, need, dx, dy, m = r + 8;
+      if (x < m || y < m || x > W - m || y > H - m) return false;
+      if (spawn) {
+        dx = x - spawn.x; dy = y - spawn.y;
+        if (dx * dx + dy * dy < (heroR + r + 12) * (heroR + r + 12)) return false;
+      }
+      if (nodes[0]) {
+        dx = x - nodes[0].x; dy = y - nodes[0].y;
+        if (dx * dx + dy * dy < (28 + r + 6) * (28 + r + 6)) return false;
+        if (level > 0 && signBoxHit(x, y, r, nodes[0], true)) return false;
+      }
+      if (nodes[1]) {
+        dx = x - nodes[1].x; dy = y - nodes[1].y;
+        if (dx * dx + dy * dy < (28 + r + 6) * (28 + r + 6)) return false;
+        if (level < 10 && signBoxHit(x, y, r, nodes[1], false)) return false;
+      }
+      if (!offroadOk(x, y, r)) return false;
+      if (skipMin) return true;
+      for (k = 0; k < placed.length; k++) {
+        q = placed[k];
+        rr = q.r;
+        need = (r + rr) * relax + minPad;
+        dx = x - q.x; dy = y - q.y;
+        if (dx * dx + dy * dy < need * need) return false;
+      }
+      return true;
+    }
+    function inCentral(x) { return x >= W / 3 && x <= (W * 2) / 3; }
+    function inCorner(x, y, c) {
+      var cw = W * 0.24, ch = H * 0.24;
+      if (c === 0) return x <= cw && y <= ch;
+      if (c === 1) return x >= W - cw && y <= ch;
+      if (c === 2) return x <= cw && y >= H - ch;
+      return x >= W - cw && y >= H - ch;
+    }
+    function nearHeroBand(x, y) {
+      var d;
+      if (!spawn) return false;
+      d = Math.sqrt((x - spawn.x) * (x - spawn.x) + (y - spawn.y) * (y - spawn.y));
+      return d >= nearLo && d <= nearHi;
+    }
+    function sampleRole(roleName, r, capCentral) {
+      var t, x, y, ang, rad, c, m = r + 10, side;
+      for (t = 0; t < 90; t++) {
+        if (roleName === "near") {
+          ang = rnd() * Math.PI * 2;
+          rad = nearLo + rnd() * Math.max(8, nearHi - nearLo);
+          x = spawn.x + Math.cos(ang) * rad;
+          y = spawn.y + Math.sin(ang) * rad;
+        } else if (roleName === "central") {
+          x = W / 3 + rnd() * (W / 3);
+          y = m + rnd() * (H - 2 * m);
+        } else if (roleName === "corner") {
+          c = cornerNeed.pick;
+          x = (c === 0 || c === 2) ? (m + rnd() * (W * 0.22)) : (W - m - rnd() * (W * 0.22));
+          y = (c === 0 || c === 1) ? (m + rnd() * (H * 0.22)) : (H - m - rnd() * (H * 0.22));
+        } else if (roleName === "side") {
+          side = rnd() < 0.5 ? 0 : 1;
+          x = side ? (W * 0.68 + rnd() * (W * 0.28 - m)) : (m + rnd() * (W * 0.28));
+          y = m + rnd() * (H - 2 * m);
+        } else {
+          x = m + rnd() * (W - 2 * m);
+          y = m + rnd() * (H - 2 * m);
+        }
+        if (capCentral && inCentral(x)) continue;
+        if (fits(x, y, r, false)) return { x: x, y: y };
+      }
+      return null;
+    }
+    function fallbackSpot(r) {
+      var gx, gy, x, y, best = null, bestScore = -1e18, score, k, q, d, m = r + 10;
+      var cols = 9, rows = 8, jx, jy;
+      for (relax = 1; relax >= 0.72; relax -= 0.07) {
+        best = null; bestScore = -1e18;
+        for (gy = 0; gy < rows; gy++) {
+          for (gx = 0; gx < cols; gx++) {
+            jx = (rnd() - 0.5) * (W / cols) * 0.55;
+            jy = (rnd() - 0.5) * (H / rows) * 0.55;
+            x = m + (gx + 0.5) * ((W - 2 * m) / cols) + jx;
+            y = m + (gy + 0.5) * ((H - 2 * m) / rows) + jy;
+            if (nShow >= 12 && centralGot >= centralCap && inCentral(x)) continue;
+            if (!fits(x, y, r, false)) continue;
+            score = 1e9;
+            if (spawn) {
+              d = Math.sqrt((x - spawn.x) * (x - spawn.x) + (y - spawn.y) * (y - spawn.y));
+              if (d < score) score = d;
+            }
+            for (k = 0; k < placed.length; k++) {
+              q = placed[k];
+              d = Math.sqrt((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y));
+              if (d < score) score = d;
+            }
+            score += rnd() * 6;
+            if (score > bestScore) { bestScore = score; best = { x: x, y: y }; }
+          }
+        }
+        if (best) return best;
+      }
+      relax = 0.62;
+      for (tries = 0; tries < 80; tries++) {
+        x = m + rnd() * (W - 2 * m);
+        y = m + rnd() * (H - 2 * m);
+        if (fits(x, y, r, true) && fits(x, y, r, false)) return { x: x, y: y };
+      }
+      for (tries = 0; tries < 80; tries++) {
+        x = m + rnd() * (W - 2 * m);
+        y = m + rnd() * (H - 2 * m);
+        if (fits(x, y, r, true)) return { x: x, y: y };
+      }
+      return { x: Math.max(m, Math.min(W - m, spawn ? spawn.x + nearHi : W * 0.5)), y: Math.max(m, Math.min(H - m, spawn ? spawn.y + nearLo : H * 0.5)) };
+    }
+    relax = 1;
+    for (i = 0; i < nShow; i++) order.push(i);
+    for (i = nShow - 1; i > 0; i--) {
+      j = Math.floor(rnd() * (i + 1));
+      role = order[i]; order[i] = order[j]; order[j] = role;
+    }
+    nearNeed = nShow >= 2 ? 1 : 0;
+    centralCap = nShow >= 12 ? (2 + Math.floor(rnd() * 3)) : 12;
+    centralNeed = nShow >= 12 ? Math.max(2, centralCap - 1) : (nShow >= 5 ? 1 : 0);
+    centralGot = 0;
+    cornerNeed = { left: nShow >= 4 ? (1 + Math.floor(rnd() * 2)) : (nShow >= 2 ? 1 : 0), pick: 0, used: {} };
+    for (j = 0; j < order.length; j++) {
+      i = order[j];
+      role = "free";
+      if (nearNeed > 0) role = "near";
+      else if (centralNeed > 0 && centralGot < centralCap) role = "central";
+      else if (cornerNeed.left > 0) {
+        role = "corner";
+        cornerNeed.pick = Math.floor(rnd() * 4);
+        if (cornerNeed.used[cornerNeed.pick] && rnd() < 0.7) cornerNeed.pick = (cornerNeed.pick + 1 + Math.floor(rnd() * 3)) % 4;
+      } else if (nShow >= 12) role = "side";
+      p = sampleRole(role, petDiam(i) * 0.5, nShow >= 12 && centralGot >= centralCap);
+      if (!p && role !== "free") p = sampleRole(nShow >= 12 ? "side" : "free", petDiam(i) * 0.5, nShow >= 12 && centralGot >= centralCap);
+      if (!p) p = fallbackSpot(petDiam(i) * 0.5);
+      relax = 1;
+      placed.push({ x: p.x, y: p.y, r: petDiam(i) * 0.5, i: i });
+      nodes[2 + i].x = p.x;
+      nodes[2 + i].y = p.y;
+      nodes[2 + i].nx = (box.x1 === box.x0) ? 0.5 : (p.x - box.x0) / (box.x1 - box.x0);
+      nodes[2 + i].ny = (box.y1 === box.y0) ? 0.5 : (p.y - box.y0) / (box.y1 - box.y0);
+      if (role === "near") nearNeed -= 1;
+      if (inCentral(p.x)) {
+        centralGot += 1;
+        if (centralNeed > 0) centralNeed -= 1;
+      }
+      if (role === "corner") {
+        cornerNeed.left -= 1;
+        cornerNeed.used[cornerNeed.pick] = 1;
+      }
+    }
+    if (nShow >= 12) {
+      got = 0;
+      for (i = 0; i < nShow; i++) if (inCentral(nodes[2 + i].x)) got += 1;
+      fallback = 0;
+      while ((got < 2 || got > 4) && fallback < 16) {
+        fallback += 1;
+        if (got < 2) {
+          i = Math.floor(rnd() * nShow);
+          if (inCentral(nodes[2 + i].x)) continue;
+          placed = placed.filter(function (q) { return q.i !== i; });
+          p = sampleRole("central", petDiam(i) * 0.5, false);
+          if (!p) {
+            placed.push({ x: nodes[2 + i].x, y: nodes[2 + i].y, r: petDiam(i) * 0.5, i: i });
+            continue;
+          }
+        } else {
+          i = -1;
+          for (j = 0; j < nShow; j++) if (inCentral(nodes[2 + j].x) && !nearHeroBand(nodes[2 + j].x, nodes[2 + j].y)) { i = j; break; }
+          if (i < 0) break;
+          placed = placed.filter(function (q) { return q.i !== i; });
+          p = sampleRole("side", petDiam(i) * 0.5, true);
+          if (!p) {
+            placed.push({ x: nodes[2 + i].x, y: nodes[2 + i].y, r: petDiam(i) * 0.5, i: i });
+            continue;
+          }
+        }
+        nodes[2 + i].x = p.x; nodes[2 + i].y = p.y;
+        nodes[2 + i].nx = (p.x - box.x0) / (box.x1 - box.x0);
+        nodes[2 + i].ny = (p.y - box.y0) / (box.y1 - box.y0);
+        placed.push({ x: p.x, y: p.y, r: petDiam(i) * 0.5, i: i });
+        got = 0;
+        for (j = 0; j < nShow; j++) if (inCentral(nodes[2 + j].x)) got += 1;
+      }
+    }
+  }
   function buildGraph(level, W, H, batch) {
     var net = NETS[Math.floor(clamp(level, 0, 10, 0))];
     var box = padBox(W, H);
-    var nodes = [], spots = [], i, p, nShow, used = {};
+    var nodes = [], spots = [], i, p, nShow, used = {}, spawn;
     p = toPx(net.p[0], net.p[1], box); nodes.push({ x: p.x, y: p.y, nx: net.p[0], ny: net.p[1] });
     p = toPx(net.n[0], net.n[1], box); nodes.push({ x: p.x, y: p.y, nx: net.n[0], ny: net.n[1] });
     nShow = Math.min(12, batch.length);
@@ -5582,9 +5828,11 @@
       used[a] = 1; used[b] = 1;
     }
     fitHeroGates(nodes, W, H);
+    spawn = pickScenicSpawn(nodes, [], W, H, level);
+    scatterSpots(nodes, spots, batch, level, W, H, spawn, box, edges);
     return {
       nodes: nodes, edges: edges, spots: spots, prev: 0, next: 1,
-      spawn: pickScenicSpawn(nodes, spots, W, H, level), batch: batch.slice(), nShow: nShow
+      spawn: spawn, batch: batch.slice(), nShow: nShow
     };
   }
   function spawnOverlapsSign(hero, gate, dirUp, W, H) {
@@ -6737,14 +6985,50 @@
       } else {
         paintActor(ctx, pet, x, y, size, statueTime(pet), "down", false);
       }
-      if (kind === "miss") drawLockSeal(ctx, x, y, size);
-      else drawWinSeal(ctx, x, y, size);
+      /* rings39: status seals replaced by drawSpotRing in drawSpots */
     } finally {
       ctx.restore();
     }
   }
+  function drawSpotRing(ctx, x, y, size, kind) {
+    var r, dashed;
+    if (!ctx || typeof ctx.save !== "function") return;
+    size = Number(size);
+    if (!(size > 0)) return;
+    x = Number(x) || 0;
+    y = Number(y) || 0;
+    /* paintPal centers the sprite on (x,y); feet sit near y+size*0.42. Ring uses body. */
+    r = size * 0.5 + 3;
+    dashed = kind !== "win" && kind !== "miss";
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(16,28,40,0.62)";
+    ctx.lineWidth = 3.4;
+    if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (kind === "win") {
+      ctx.strokeStyle = "#22E85A";
+      ctx.lineWidth = 2.5;
+      if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
+    } else if (kind === "miss") {
+      ctx.strokeStyle = "#F02828";
+      ctx.lineWidth = 2.5;
+      if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.3;
+      if (typeof ctx.setLineDash === "function") ctx.setLineDash([6.2, 4.4]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
   function drawSpots(ctx, t) {
-    var g = S.g, i, nodeId, n, id, size, pet, bounce = 0, fx = S.fx, outcome, drawSize;
+    var g = S.g, i, nodeId, n, id, size, pet, bounce = 0, fx = S.fx, outcome, drawSize, ringKind, ringY;
     if (!g) return;
     size = iconSize();
     for (i = 0; i < g.spots.length; i++) {
@@ -6755,16 +7039,20 @@
       pet = wordPet(id);
       drawSize = pet === 33 ? size * 1.26 : size;
       outcome = spotOutcome(id);
+      ringKind = outcome;
+      if (ringKind !== "win" && ringKind !== "miss") ringKind = isDone(id) ? "win" : "";
+      bounce = 0;
       if (outcome === "win" || outcome === "miss") {
         drawStatue(ctx, petSprite(pet), n.x, n.y, drawSize, outcome);
+        drawSpotRing(ctx, n.x, n.y, drawSize, outcome);
         continue;
       }
-      bounce = 0;
       if (fx && fx.id === id && !fx.ok) bounce = Math.sin(fx.u * 18) * 8 * (1 - fx.u);
+      ringY = n.y + bounce;
       if(pet===33){ctx.save();ctx.shadowColor='#fff1a4';ctx.shadowBlur=8;}
-      paintActor(ctx, petSprite(pet), n.x, n.y + bounce, drawSize, t + i * 0.17, "down", false);
+      paintActor(ctx, petSprite(pet), n.x, ringY, drawSize, t + i * 0.17, "down", false);
       if(pet===33)ctx.restore();
-      if (isDone(id)) drawGoldTick(ctx, n.x, n.y, size);
+      drawSpotRing(ctx, n.x, ringY, drawSize, ringKind);
       if (fx && fx.id === id && !fx.ok) {
         ctx.save();
         ctx.globalAlpha = 0.85;
@@ -15244,7 +15532,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">5.16</span>
+<span id="relBadge" aria-hidden="true">5.17</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;
@@ -15270,7 +15558,7 @@ button,
 (function () {
   var badge = document.getElementById("relBadge");
   function paint() {
-    if (badge) badge.textContent = "5.16";
+    if (badge) badge.textContent = "5.17";
   }
   paint();
   window.addEventListener("resize", paint);

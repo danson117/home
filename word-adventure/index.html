@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.5"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.6"></script>
   <style>
     :root {
       --sap: #071428;
@@ -387,7 +387,6 @@
           </svg>
           <span id="askClockNum">7</span>
         </div>
-        <button type="button" class="x" id="askClose" aria-label="關閉">關閉</button>
       </div>
       <div id="askWord">字</div>
       <p class="hint" id="askHint">試吓自己讀，再聽讀音對一對。</p>
@@ -6378,7 +6377,8 @@
   var AUTO_ADOPT = 3;
   var ENERGY_H = 39;
   var HP_H = 26;
-  var FEED_N = 50;
+  var FEED_ENERGY = 5;
+  var FEED_HP = 50;
   var DROP_EASY = 0.2;
   var DROP_HARD = 0.35;
   var SWAP_BASE = 20;
@@ -6952,8 +6952,8 @@
     if (state.food < 1) return false;
     if (rec.energy >= 100 && rec.hp >= 100) return false;
     state.food -= 1;
-    rec.energy = clampStat(rec.energy + FEED_N);
-    rec.hp = clampStat(rec.hp + FEED_N);
+    rec.energy = clampStat(rec.energy + FEED_ENERGY);
+    rec.hp = clampStat(rec.hp + FEED_HP);
     save();
     return true;
   }
@@ -7294,7 +7294,7 @@
     night = isNight(nowMs());
     if (night) body.appendChild(el("div", "careNight", "而家係夜晚休息時間，寵物瞓覺，能量同心心都唔會減少。"));
     rules = el("div", "careRules");
-    rules.textContent = "歡迎嚟寵物屋！圖鑑收藏唔會肚餓。只有真正收養、住喺寵物屋嘅夥伴先會用能量，留喺屋企都一樣要餵。日間（朝早 9 點到夜晚 10 點）會慢慢用能量；能量用完先會扣心心。夜晚唔使擔心。餵一次加 50 能量同 50 心心。最多 3 隻一齊出遊。頭 3 隻新朋友會自動加入；之後可以自己揀收養、換隊、留屋企或者暫時唔收養。心心用完會暫時離開，再讀啱同一種就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。";
+    rules.textContent = "歡迎嚟寵物屋！圖鑑收藏唔會肚餓。只有真正收養、住喺寵物屋嘅夥伴先會用能量，留喺屋企都一樣要餵。日間（朝早 9 點到夜晚 10 點）會慢慢用能量；能量用完先會扣心心。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。最多 3 隻一齊出遊。頭 3 隻新朋友會自動加入；之後可以自己揀收養、換隊、留屋企或者暫時唔收養。心心用完會暫時離開，再讀啱同一種就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。";
     body.appendChild(rules);
 
     renderAdoptBox(body, team);
@@ -8974,12 +8974,14 @@
       $("rareBtn").textContent = "閃卡 " + (ri.count | 0);
       $("rareBtn").setAttribute("aria-label", "閃卡 " + (ri.count | 0) + (ri.total ? " / " + (ri.total | 0) : ""));
     }
-    /* askClock35 begin */
+    /* askClock36 begin */
     var ASK_CLOCK_MS = 7000;
     var ASK_CLOCK_CIRC = 97.39;
+    var ASK_PEND_KEY = "xiaolong-ask36";
     var askClock = { on: false, paused: false, deadline: 0, remain: 0, raf: 0, tid: 0, token: 0, shown: 0 };
+    var askPendBooted = false;
     function askClockNow() {
-      return (window.performance && typeof performance.now === "function") ? performance.now() : Date.now();
+      return Date.now();
     }
     function askClockReduce() {
       try {
@@ -8988,11 +8990,10 @@
     }
     function askClockLeft() {
       if (!askClock.on) return 0;
-      if (askClock.paused) return Math.max(0, askClock.remain);
       return Math.max(0, askClock.deadline - askClockNow());
     }
     function askClockDue() {
-      return !!(askClock.on && !askClock.paused && askClockLeft() <= 0);
+      return !!(askClock.on && askClockLeft() <= 0);
     }
     function askClockChoicesShown() {
       var mask = $("askMask");
@@ -9055,7 +9056,6 @@
     function expireAskClock(tok) {
       if (tok != null && tok !== askClock.token) return;
       if (!askClock.on) return;
-      if (askClock.paused) return;
       if (askClockLeft() > 0) return;
       if (judged) {
         cancelAskClock();
@@ -9067,7 +9067,7 @@
     function askClockArm(tok) {
       var left;
       askClockStopLoop();
-      if (!askClock.on || askClock.paused || tok !== askClock.token) return;
+      if (!askClock.on || tok !== askClock.token) return;
       left = askClockLeft();
       paintAskClock();
       if (left <= 0) {
@@ -9078,7 +9078,7 @@
       if (window.requestAnimationFrame) {
         askClock.raf = requestAnimationFrame(function tick() {
           askClock.raf = 0;
-          if (!askClock.on || askClock.paused || tok !== askClock.token) return;
+          if (!askClock.on || tok !== askClock.token) return;
           paintAskClock();
           if (askClockLeft() <= 0) {
             expireAskClock(tok);
@@ -9088,50 +9088,118 @@
         });
       }
     }
-    function startAskClock() {
+    function startAskClock(keepDeadline) {
+      var now;
       cancelAskClock();
       if (!askClockChoicesShown()) return;
+      now = askClockNow();
       askClock.on = true;
-      askClock.paused = !!document.hidden;
-      askClock.remain = ASK_CLOCK_MS;
-      askClock.deadline = askClockNow() + ASK_CLOCK_MS;
+      askClock.paused = false;
+      askClock.deadline = keepDeadline > 0 ? keepDeadline : (now + ASK_CLOCK_MS);
+      askClock.remain = askClockLeft();
       askClock.shown = 0;
       paintAskClock();
-      if (!askClock.paused) askClockArm(askClock.token);
+      askClockArm(askClock.token);
     }
-    function pauseAskClock() {
-      if (!askClock.on || askClock.paused) return;
-      askClock.remain = askClockLeft();
-      askClock.paused = true;
-      askClock.deadline = 0;
-      askClockStopLoop();
+    function checkAskClockLive() {
+      if (!askClock.on || judged) return;
+      if (askClockLeft() <= 0) {
+        expireAskClock(askClock.token);
+        return;
+      }
       paintAskClock();
-    }
-    function resumeAskClock() {
-      if (!askClock.on || !askClock.paused) return;
-      askClock.paused = false;
-      askClock.deadline = askClockNow() + Math.max(0, askClock.remain);
       askClockArm(askClock.token);
     }
     function onAskClockVisibility() {
-      if (!askClock.on) return;
-      if (document.hidden) pauseAskClock();
-      else resumeAskClock();
+      checkAskClockLive();
     }
-    /* askClock35 end */
-
-    function closeAsk() {
+    function askPendStore() {
+      try { return window.sessionStorage || null; } catch (e) { return null; }
+    }
+    function askPendClear() {
+      var s = askPendStore();
+      if (!s) return;
+      try { s.removeItem(ASK_PEND_KEY); } catch (e) {}
+    }
+    function askPendBatch(T) {
+      return (T && T.batch ? T.batch : []).join(".");
+    }
+    function askPendDeadline(v) {
+      var n = +v;
+      if (!isFinite(n) || !(n > 0)) return 0;
+      return n;
+    }
+    function askPendSave(id, deadline) {
       var T = window.Trip;
-      var id = encId;
-      cancelAskClock();
-      hide("askMask"); if(window.Encounter)window.Encounter.hide();
-      pauseOff();
-      busy = false;
-      judged = false;
-      encId = -1;
-      refreshIfChanged();
+      var s = askPendStore();
+      var due;
+      if (!s || !T) return;
+      if (practice && !T.gap) return;
+      due = askPendDeadline(deadline);
+      if (!(due > 0)) return;
+      try {
+        s.setItem(ASK_PEND_KEY, JSON.stringify({
+          id: id | 0,
+          deadline: due,
+          wave: T.wave | 0,
+          level: T.level | 0,
+          mode: T.mode === "hard" ? "hard" : "easy",
+          round: T.round | 0,
+          batch: askPendBatch(T),
+          gap: !!T.gap
+        }));
+      } catch (e) {}
     }
-    function openAsk(id, isPractice) {
+    function askPendRead() {
+      var s = askPendStore();
+      var raw, obj;
+      if (!s) return null;
+      try { raw = s.getItem(ASK_PEND_KEY); } catch (e) { return null; }
+      if (!raw) return null;
+      try { obj = JSON.parse(raw); } catch (e2) { askPendClear(); return null; }
+      return obj;
+    }
+    function askPendValid(p) {
+      var T = window.Trip;
+      var id, now, outcome, due;
+      if (!p || !T) return false;
+      id = p.id | 0;
+      if (id < 0) return false;
+      if ((p.wave | 0) !== (T.wave | 0)) return false;
+      if ((p.level | 0) !== (T.level | 0)) return false;
+      if ((p.mode === "hard" ? "hard" : "easy") !== (T.mode === "hard" ? "hard" : "easy")) return false;
+      if ((p.round | 0) !== (T.round | 0)) return false;
+      if (String(p.batch || "") !== askPendBatch(T)) return false;
+      if ((T.batch || []).indexOf(id) < 0) return false;
+      if (!!p.gap !== !!T.gap) return false;
+      if (typeof T.done === "function" && T.done(id)) return false;
+      if (typeof T.outcome === "function") {
+        outcome = T.outcome(id);
+        if (outcome === "win" || outcome === "miss") return false;
+      }
+      now = askClockNow();
+      due = askPendDeadline(p.deadline);
+      if (!(due > 0)) return false;
+      if (due > now + ASK_CLOCK_MS + 1500) return false;
+      return true;
+    }
+    function restorePendingAsk() {
+      var p, due;
+      if (askPendBooted) return;
+      askPendBooted = true;
+      p = askPendRead();
+      if (!p) return;
+      if (!askPendValid(p)) {
+        askPendClear();
+        return;
+      }
+      if (busy) return;
+      due = askPendDeadline(p.deadline);
+      openAsk(p.id | 0, !!p.gap, due);
+    }
+    /* askClock36 end */
+
+    function openAsk(id, isPractice, keepDeadline) {
       if (busy) return;
       busy = true;
       judged = false;
@@ -9144,7 +9212,8 @@
       $("askHint").textContent = "試吓自己讀，再聽讀音對一對。";
       $("judgeRow").style.display = "flex";
       show("askMask"); if(window.Encounter)window.Encounter.show(encId);
-      startAskClock();
+      startAskClock(keepDeadline);
+      if (askClock.on && (!practice || (window.Trip && window.Trip.gap))) askPendSave(encId, askClock.deadline);
     }
     function onWord(id) {
       var T = window.Trip;
@@ -9281,6 +9350,7 @@
       cancelAskClock();
       if (judged || id < 0 || !T) return;
       judged = true;
+      askPendClear();
       if (practice || T.round >= 3 || T.done(id) || gapNow) {
         hide("askMask"); if(window.Encounter)window.Encounter.hide();
         if (gapNow && typeof T.see === "function") {
@@ -9466,16 +9536,27 @@
         if (req) req.call(el);
       };
       $("sayBtn").onclick = function () { if (encId >= 0) say(encId); };
-      $("okBtn").onclick = function () { onJudge(true); };
-      $("noBtn").onclick = function () { onJudge(false); };
-      $("askClose").onclick = function () { if (!judged) closeAsk(); };
+      $("okBtn").onclick = function () { checkAskClockLive(); if (!judged) onJudge(true); };
+      $("noBtn").onclick = function () { checkAskClockLive(); if (!judged) onJudge(false); };
       $("missClose").onclick = function () { if (missTimer) clearTimeout(missTimer); afterMiss(); };
       $("missReplay").onclick = function () {
         if (!$("missMask").classList.contains("show")) return;
         if (encId >= 0) say(encId);
-        if (missTimer) clearTimeout(missTimer);
-        missTimer = setTimeout(afterMiss, 3000);
       };
+      $("askMask").addEventListener("click", function (ev) {
+        if (ev && ev.target === $("askMask")) {
+          if (typeof ev.preventDefault === "function") ev.preventDefault();
+          if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+        }
+      });
+      document.addEventListener("keydown", function (ev) {
+        var mask = $("askMask");
+        if (!ev || !mask || !mask.classList.contains("show")) return;
+        if (ev.key === "Escape" || ev.key === "Esc" || ev.keyCode === 27) {
+          if (typeof ev.preventDefault === "function") ev.preventDefault();
+          if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+        }
+      });
       $("replayBtn").onclick = function () { if (encId >= 0) say(encId); };
       $("celeClose").onclick = $("celeGo").onclick = function () {
         hide("celeMask");
@@ -9490,6 +9571,9 @@
       document.addEventListener("visibilitychange", function () {
         onAskClockVisibility();
         if (!document.hidden) tickCare();
+      });
+      window.addEventListener("pageshow", function () {
+        checkAskClockLive();
       });
     }
     function boot() {
@@ -9511,6 +9595,7 @@
         window.World.mount(canvas, onWord, onGate);
         window.World.refresh();
       }
+      restorePendingAsk();
       lastSnap = snap();
       tickCare();
       tickTimer = setInterval(tickCare, 5000);
@@ -10094,6 +10179,7 @@
     try {
       if (store()) store().setItem("xiaolong-v36-nolegacy", "1");
     } catch (eNolegacy) {}
+    try { sessionStorage.removeItem("xiaolong-ask36"); } catch (eAskPend) {}
     if (!reloadPage()) {
       wiping = false;
       setStatus("進度已清除，但未能自動重新載入。請自己重新整理呢一頁。");
@@ -13886,7 +13972,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">3.5</span>
+<span id="relBadge" aria-hidden="true">3.6</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

@@ -10,6 +10,22 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 **分倉（2026-10-30）：** `danson117/home`＝**家庭 only**（Home、Alpha、Karson、`family/hx-shared-sync.js`、Supabase `kcoszufshvvpxikpzlue`、Life OS 外部連結）。**冇 `HX/` 目錄。** 公司 HAECO HX SSOT＝`danson236051/danson236051.github.io`（Vercel `danson236051githubio`、Supabase `wmswfnrjfkevvhkpbpxd`）。
 
+## 常設：兩個大冒險一齊改（2026-12-26）
+
+只適用 **Karson Learn 詞語伙伴大冒險**（`word-adventure`）同 **Alpha Learn 小五人文科大冒險**（`alpha-humanities`）。
+
+除非用戶明確講只改一邊：共用玩法、規則、同非題目改動／修正，兩邊一齊改、一齊測、一齊出街。例如地圖、移動、卡片、隊伍、寵物、獎勵。
+
+題目、內容、答題同評分流程分開：Karson 係詞語認讀；Alpha 係填充。永不合併存檔／卡片，亦唔覆蓋進度。
+
+共用改動：先睇來源 `word-adventure/index.html` 同 Alpha generator，再 `node alpha-humanities/build.cjs`，兩邊都再測。唔好盲目覆蓋 Alpha 專用測驗。
+
+呢段係之後指引。寫入當日唔重建、唔改 app、唔改版本。
+
+## 2026-12-26 屋企電腦
+
+- 常設指引：Karson `word-adventure` 同 Alpha `alpha-humanities`，除非用戶明確只改一邊，共用玩法／規則／非題目改動兩邊一齊改、測、出街；題目同評分分開；唔合併存檔。詳見上面常設段同根目錄 `AGENTS.md`。只改文件。冇重建、冇改 app／版本。GitHub `danson117/home`。冇改 Supabase。
+
 ## 2026-12-26 屋企電腦
 
 - Alpha Learn **5.15**（即將出街）：小五人文科大冒險入口 `./alpha-humanities/index.html`。而家只有用戶示例試玩題「青春期是由兒童長大至成人的必經階段。」；正式課本未入。寫題改 `alpha-humanities/questions.js`（`AlphaDeck`／`AlphaQuestions`），然後 `node alpha-humanities/build.cjs`。試玩進度前綴 `alpha-hum-demo-`，唔共用 Karson。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。

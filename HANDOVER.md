@@ -12,6 +12,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-26 屋企電腦
 
+- Alpha Learn **5.15**（即將出街）：小五人文科大冒險入口 `./alpha-humanities/index.html`。而家只有用戶示例試玩題「青春期是由兒童長大至成人的必經階段。」；正式課本未入。寫題改 `alpha-humanities/questions.js`（`AlphaDeck`／`AlphaQuestions`），然後 `node alpha-humanities/build.cjs`。試玩進度前綴 `alpha-hum-demo-`，唔共用 Karson。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-26 屋企電腦
+
 - Karson Learn **3.8**：詞語伙伴大冒險維持唯一穩定入口 `./word-adventure/index.html?from=karson`。區域答對／答錯鎖石像，錯題隔一關（N+2）再試；地圖可行走直達（`walkDirect1`）同區域進度 `saveArea`。雪地起步改 scenic joint 17，離開舊 node 14。HTML `data-karson-release`、右下角版本同 `karson-release.json` 同步 3.8。回歸：`node tests/word-adventure-return.cjs`。本機 snow QA final／fixed、diagonal、pass-through 已過。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-26 屋企電腦

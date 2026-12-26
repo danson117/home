@@ -8,7 +8,7 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.15";
+const VERSION = "5.16";
 const TITLE = "小五人文科大冒險";
 
 function fail(msg) {
@@ -56,6 +56,45 @@ function replaceHugeLine(html, prefix, replacement, label) {
   if (end < 0) fail("unterminated huge line " + (label || prefix));
   if (html.indexOf(prefix, start + prefix.length) >= 0) fail("duplicate huge line " + (label || prefix));
   return html.slice(0, start) + replacement + html.slice(end);
+}
+
+function replaceKarsonRefresh(html) {
+  const re = /  <script defer src="\.\.\/karson-refresh\.js" data-karson-page="game" data-karson-release="3\.[89]"><\/script>\n/;
+  if (!re.test(html)) fail("missing karson-refresh");
+  return html.replace(re, "");
+}
+
+function replaceRelBadge(html) {
+  const re = /<span id="relBadge" aria-hidden="true">3\.[89]<\/span>/;
+  if (!re.test(html)) fail("missing relBadge");
+  return html.replace(re, "<span id=\"relBadge\" aria-hidden=\"true\">" + VERSION + "</span>");
+}
+
+function replaceNamedFunction(html, name, replacement, label) {
+  const startMark = "  function " + name + "(";
+  const start = html.indexOf(startMark);
+  if (start < 0) fail("missing function " + (label || name));
+  if (html.indexOf(startMark, start + startMark.length) >= 0) fail("duplicate function " + (label || name));
+  let i = html.indexOf("{", start);
+  if (i < 0) fail("unterminated function " + (label || name));
+  let depth = 0;
+  for (; i < html.length; i++) {
+    const ch = html[i];
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return html.slice(0, start) + replacement + html.slice(i + 1);
+      }
+    }
+  }
+  fail("unterminated function " + (label || name));
+}
+
+function replaceOnceOrFn(html, from, to, fnName, fnReplacement, label) {
+  if (html.indexOf(from) >= 0) return replaceOnce(html, from, to, label);
+  if (html.indexOf("function eligibleLand(level, step)") >= 0 && html.indexOf(to.slice(0, 40)) >= 0) return html;
+  return replaceNamedFunction(html, fnName, fnReplacement, label);
 }
 
 function loadQuestions() {
@@ -137,12 +176,7 @@ function injectHead(html) {
     "  <link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f6f86'/></svg>\">",
     "  <!-- AlphaCloze overlay -->"
   ].join("\n");
-  html = replaceOnce(
-    html,
-    "  <script defer src=\"../karson-refresh.js\" data-karson-page=\"game\" data-karson-release=\"3.8\"></script>\n",
-    "",
-    "karson-refresh"
-  );
+  html = replaceKarsonRefresh(html);
   html = replaceOnce(html, "  <title>讀字冒險</title>", block, "title");
   html = replaceOnce(
     html,
@@ -285,12 +319,11 @@ function rewriteCopy(html, trial) {
       trial
         ? "var HINT = \"試玩 · 撳精靈，心入面諗答案。全部答啱就有卡！\";"
         : "var HINT = \"撳一隻精靈，答填充題。答啱 5 題就有徽章！\";"],
-    ["<span id=\"relBadge\" aria-hidden=\"true\">3.8</span>",
-      "<span id=\"relBadge\" aria-hidden=\"true\">" + VERSION + "</span>"]
   ];
   pairs.forEach(function (pair) {
     html = replaceOnce(html, pair[0], pair[1], pair[0].slice(0, 60));
   });
+  html = replaceRelBadge(html);
   html = replaceOnce(
     html,
     "    function wordOf(id) {\n      var w = window.WORDS && window.WORDS[id];\n      return w && w.word ? w.word : (\"字\" + id);\n    }",
@@ -322,32 +355,38 @@ function rewriteQuiz(html, trial) {
   html = replaceOnce(
     html,
     "    function openAsk(id, isPractice, keepDeadline) {\n      if (busy) return;\n      busy = true;\n      judged = false;\n      rolled = false;\n      practice = !!isPractice;\n      encId = id | 0;\n      pauseOn();\n      $(\"askTitle\").textContent = practice ? \"練習讀字\" : \"請讀出嚟\";\n      $(\"askWord\").textContent = wordOf(encId);\n      $(\"askHint\").textContent = \"試吓自己讀，再聽讀音對一對。\";\n      $(\"judgeRow\").style.display = \"flex\";\n      show(\"askMask\"); if(window.Encounter)window.Encounter.show(encId);\n      startAskClock(keepDeadline);\n      if (askClock.on && (!practice || (window.Trip && window.Trip.gap))) askPendSave(encId, askClock.deadline);\n    }",
-    "    function openAsk(id, isPractice, keepDeadline) {\n      var deadline;\n      if (busy) return;\n      busy = true;\n      judged = false;\n      rolled = false;\n      practice = !!isPractice;\n      encId = id | 0;\n      pauseOn();\n      hide(\"askMask\");\n      deadline = keepDeadline > 0 ? keepDeadline : (Date.now() + 7000);\n      if (!(window.AlphaHum && window.AlphaHum.openQuiz && window.AlphaHum.openQuiz({\n        id: encId,\n        deadline: deadline,\n        practice: practice,\n        onGrade: function (ok) { onJudge(!!ok); }\n      }))) {\n        pauseOff();\n        busy = false;\n        judged = false;\n        encId = -1;\n        toast(\"填充題未能打開\");\n      }\n    }",
+    "    function openAsk(id, isPractice, keepRevealed) {\n      if (busy) return;\n      busy = true;\n      judged = false;\n      rolled = false;\n      practice = !!isPractice;\n      encId = id | 0;\n      pauseOn();\n      hide(\"askMask\");\n      if (!(window.AlphaHum && window.AlphaHum.openQuiz && window.AlphaHum.openQuiz({\n        id: encId,\n        practice: practice,\n        revealed: keepRevealed === true,\n        onGrade: function (ok) { onJudge(!!ok); }\n      }))) {\n        pauseOff();\n        busy = false;\n        judged = false;\n        encId = -1;\n        toast(\"填充題未能打開\");\n      }\n    }",
     "openAsk"
   );
   html = replaceOnce(
     html,
     "    function restorePendingAsk() {\n      var p, due;\n      if (askPendBooted) return;\n      askPendBooted = true;\n      p = askPendRead();\n      if (!p) return;\n      if (!askPendValid(p)) {\n        askPendClear();\n        return;\n      }\n      if (busy) return;\n      due = askPendDeadline(p.deadline);\n      openAsk(p.id | 0, !!p.gap, due);\n    }",
-    "    function restorePendingAsk() {\n      if (askPendBooted) return;\n      askPendBooted = true;\n      if (window.AlphaHum && window.AlphaHum.restorePending) {\n        window.AlphaHum.restorePending(function (id, gap, due) {\n          if (busy) return;\n          openAsk(id, !!gap, due);\n        });\n        return;\n      }\n    }",
+    "    function restorePendingAsk() {\n      if (askPendBooted) return;\n      askPendBooted = true;\n      if (window.AlphaHum && window.AlphaHum.restorePending) {\n        window.AlphaHum.restorePending(function (id, gap, revealed) {\n          if (busy) return;\n          openAsk(id, !!gap, revealed === true);\n        });\n        return;\n      }\n    }",
     "restorePendingAsk"
   );
   html = replaceOnce(
     html,
     "              $(\"missWord\").textContent = wordOf(id);\n              say(id);\n              show(\"missMask\");",
-    "              $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n              show(\"missMask\");",
+    "              if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);\n              else $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n              show(\"missMask\");",
     "gap miss 1"
   );
   html = replaceOnce(
     html,
     "            $(\"missWord\").textContent = wordOf(id);\n            say(id);\n            show(\"missMask\");",
-    "            $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n            show(\"missMask\");",
+    "            if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);\n            else $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n            show(\"missMask\");",
     "gap miss 2"
   );
   html = replaceOnce(
     html,
     "        $(\"missWord\").textContent = wordOf(id);\n        say(id);\n        show(\"missMask\");",
-    "        $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n        show(\"missMask\");",
+    "        if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);\n        else $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n        show(\"missMask\");",
     "judge miss"
+  );
+  html = replaceOnce(
+    html,
+    "      $(\"winWord\").textContent = wordOf(id);",
+    "      if (window.AlphaHum && window.AlphaHum.paintWin) window.AlphaHum.paintWin(id);\n      else $(\"winWord\").textContent = wordOf(id);",
+    "win sentence paint"
   );
   html = replaceOnce(
     html,
@@ -373,21 +412,35 @@ function rewriteQuiz(html, trial) {
     "    function onGate(delta) {\n      var T = window.Trip;\n      var next, step;\n      if (!T || busy) return;\n      step = (delta | 0) < 0 ? -1 : 1;\n      next = (T.level | 0) + step;\n      while (next >= 0 && next < 11 && !canGo(next)) next += step;\n      if (next < 0 || next > 10 || !canGo(next)) {\n        toast(\"未開下一區\");\n        return;\n      }\n      T.move(next);\n      refreshIfChanged();\n    }",
     "skip empty gates"
   );
-  html = replaceOnce(
+  html = replaceOnceOrFn(
     html,
     "  function drawPortals(ctx, g, level, b, W, H) {\n    var n, dest, sp, L = lands();\n    if (!g) return;\n    if (level > 0) {\n      n = nodeOf(g, g.prev);\n      dest = L[Math.max(0, level - 1)] || \"\";\n      if (n) {\n        drawGateMark(ctx, n, true, b);\n        sp = signPos(n, true, W, H);\n        drawSignpost(ctx, sp.x, sp.y, true, dest, b);\n      }\n    }\n    if (level < 10) {\n      n = nodeOf(g, g.next);\n      dest = L[Math.min(10, level + 1)] || \"\";\n      if (n) {\n        drawGateMark(ctx, n, false, b);\n        sp = signPos(n, false, W, H);\n        drawSignpost(ctx, sp.x, sp.y, false, dest, b);\n      }\n    }\n  }",
     "  function eligibleLand(level, step) {\n    var dir = (step | 0) < 0 ? -1 : 1;\n    var next = (level | 0) + dir;\n    var T = root.Trip || (typeof window !== \"undefined\" ? window.Trip : null);\n    var Hum = root.AlphaHum || (typeof window !== \"undefined\" ? window.AlphaHum : null);\n    var p;\n    while (next >= 0 && next < 11) {\n      if (T && next >= 0 && next <= 10) {\n        if (Hum && typeof Hum.landHasItems === \"function\") {\n          if (Hum.landHasItems(next)) return next;\n        } else {\n          p = T.progress ? T.progress(next) : { total: 0 };\n          if ((p.total | 0) > 0) return next;\n        }\n      }\n      next += dir;\n    }\n    return -1;\n  }\n  function drawPortals(ctx, g, level, b, W, H) {\n    var n, dest, sp, L = lands();\n    var prevLv, nextLv;\n    if (!g) return;\n    prevLv = eligibleLand(level, -1);\n    nextLv = eligibleLand(level, 1);\n    if (prevLv >= 0) {\n      n = nodeOf(g, g.prev);\n      dest = L[prevLv] || \"\";\n      if (n) {\n        drawGateMark(ctx, n, true, b);\n        sp = signPos(n, true, W, H);\n        drawSignpost(ctx, sp.x, sp.y, true, dest, b);\n      }\n    }\n    if (nextLv >= 0) {\n      n = nodeOf(g, g.next);\n      dest = L[nextLv] || \"\";\n      if (n) {\n        drawGateMark(ctx, n, false, b);\n        sp = signPos(n, false, W, H);\n        drawSignpost(ctx, sp.x, sp.y, false, dest, b);\n      }\n    }\n  }",
+    "drawPortals",
+    "  function eligibleLand(level, step) {\n    var dir = (step | 0) < 0 ? -1 : 1;\n    var next = (level | 0) + dir;\n    var T = root.Trip || (typeof window !== \"undefined\" ? window.Trip : null);\n    var Hum = root.AlphaHum || (typeof window !== \"undefined\" ? window.AlphaHum : null);\n    var p;\n    while (next >= 0 && next < 11) {\n      if (T && next >= 0 && next <= 10) {\n        if (Hum && typeof Hum.landHasItems === \"function\") {\n          if (Hum.landHasItems(next)) return next;\n        } else {\n          p = T.progress ? T.progress(next) : { total: 0 };\n          if ((p.total | 0) > 0) return next;\n        }\n      }\n      next += dir;\n    }\n    return -1;\n  }\n  function drawPortals(ctx, g, level, b, W, H) {\n    var n, dest, sp, L = lands();\n    var prevLv, nextLv;\n    if (!g) return;\n    prevLv = eligibleLand(level, -1);\n    nextLv = eligibleLand(level, 1);\n    if (prevLv >= 0) {\n      n = nodeOf(g, g.prev);\n      dest = L[prevLv] || \"\";\n      if (n) {\n        drawGateMark(ctx, n, true, b);\n        sp = signPos(n, true, W, H);\n        drawSignpost(ctx, sp.x, sp.y, true, dest, b);\n      }\n    }\n    if (nextLv >= 0) {\n      n = nodeOf(g, g.next);\n      dest = L[nextLv] || \"\";\n      if (n) {\n        drawGateMark(ctx, n, false, b);\n        sp = signPos(n, false, W, H);\n        drawSignpost(ctx, sp.x, sp.y, false, dest, b);\n      }\n    }\n  }",
     "eligible drawPortals"
   );
-  html = replaceOnce(
-    html,
-    "    if (nodeId === g.prev && S.level > 0 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(-1);\n    }\n    if (nodeId === g.next && S.level < 10 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(1);\n    }",
-    "    if (nodeId === g.prev && eligibleLand(S.level, -1) >= 0 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(-1);\n    }\n    if (nodeId === g.next && eligibleLand(S.level, 1) >= 0 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(1);\n    }",
-    "eligible fireArrive"
-  );
-  html = replaceOnce(
+  if (html.indexOf("eligibleLand(S.level, -1) >= 0 && typeof S.onGate") < 0) {
+    const fireFrom = "    if (nodeId === g.prev && S.level > 0 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(-1);\n    }\n    if (nodeId === g.next && S.level < 10 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(1);\n    }";
+    const fireTo = "    if (nodeId === g.prev && eligibleLand(S.level, -1) >= 0 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(-1);\n    }\n    if (nodeId === g.next && eligibleLand(S.level, 1) >= 0 && typeof S.onGate === \"function\") {\n      S.arriveLock = nodeId;\n      S.onGate(1);\n    }";
+    if (html.indexOf(fireFrom) >= 0) html = replaceOnce(html, fireFrom, fireTo, "eligible fireArrive");
+    else {
+      html = html.replace(
+        /if \(nodeId === g\.prev && S\.level > 0 && typeof S\.onGate === "function"\)/,
+        "if (nodeId === g.prev && eligibleLand(S.level, -1) >= 0 && typeof S.onGate === \"function\")"
+      );
+      html = html.replace(
+        /if \(nodeId === g\.next && S\.level < 10 && typeof S\.onGate === "function"\)/,
+        "if (nodeId === g.next && eligibleLand(S.level, 1) >= 0 && typeof S.onGate === \"function\")"
+      );
+      if (html.indexOf("eligibleLand(S.level, -1) >= 0 && typeof S.onGate") < 0) fail("missing eligible fireArrive");
+    }
+  }
+  html = replaceOnceOrFn(
     html,
     "  function hitGate(x, y) {\n    var g = S.g, n, r = 28, sp;\n    if (!g) return 0;\n    if (S.level > 0) {\n      n = nodeOf(g, g.prev);\n      if (n && dist2(x, y, n.x, n.y) <= r * r) return -1;\n      sp = signPos(n, true, S.cssW, S.cssH);\n      if (n && dist2(x, y, sp.x, sp.y - 12) <= 52 * 52) return -1;\n    }\n    if (S.level < 10) {\n      n = nodeOf(g, g.next);\n      if (n && dist2(x, y, n.x, n.y) <= r * r) return 1;\n      sp = signPos(n, false, S.cssW, S.cssH);\n      if (n && dist2(x, y, sp.x, sp.y - 12) <= 52 * 52) return 1;\n    }\n    return 0;\n  }",
+    "  function hitGate(x, y) {\n    var g = S.g, n, r = 28, sp;\n    if (!g) return 0;\n    if (eligibleLand(S.level, -1) >= 0) {\n      n = nodeOf(g, g.prev);\n      if (n && dist2(x, y, n.x, n.y) <= r * r) return -1;\n      sp = signPos(n, true, S.cssW, S.cssH);\n      if (n && dist2(x, y, sp.x, sp.y - 12) <= 52 * 52) return -1;\n    }\n    if (eligibleLand(S.level, 1) >= 0) {\n      n = nodeOf(g, g.next);\n      if (n && dist2(x, y, n.x, n.y) <= r * r) return 1;\n      sp = signPos(n, false, S.cssW, S.cssH);\n      if (n && dist2(x, y, sp.x, sp.y - 12) <= 52 * 52) return 1;\n    }\n    return 0;\n  }",
+    "hitGate",
     "  function hitGate(x, y) {\n    var g = S.g, n, r = 28, sp;\n    if (!g) return 0;\n    if (eligibleLand(S.level, -1) >= 0) {\n      n = nodeOf(g, g.prev);\n      if (n && dist2(x, y, n.x, n.y) <= r * r) return -1;\n      sp = signPos(n, true, S.cssW, S.cssH);\n      if (n && dist2(x, y, sp.x, sp.y - 12) <= 52 * 52) return -1;\n    }\n    if (eligibleLand(S.level, 1) >= 0) {\n      n = nodeOf(g, g.next);\n      if (n && dist2(x, y, n.x, n.y) <= r * r) return 1;\n      sp = signPos(n, false, S.cssW, S.cssH);\n      if (n && dist2(x, y, sp.x, sp.y - 12) <= 52 * 52) return 1;\n    }\n    return 0;\n  }",
     "eligible hitGate"
   );
@@ -448,7 +501,11 @@ function assertOutput(html, K, trial) {
   mustHave(html, "var PETS = 399;", "pet limit");
   mustHave(html, "var CLIPS = [];", "clips stripped");
   mustHave(html, "AlphaHum.openQuiz", "cloze integration");
+  mustHave(html, "revealed: keepRevealed === true", "revealed restore");
+  mustHave(html, "AlphaHum.paintMiss", "miss highlight");
   mustHave(html, "AlphaCloze", "AlphaCloze marker");
+  if (html.indexOf("deadline: deadline") >= 0) fail("deadline integration leftover");
+  if (html.indexOf("Date.now() + 7000") >= 0) fail("countdown leftover");
   mustHave(html, "state.trialRetry", "trial retry");
   mustHave(html, "if (locked || !(p.total | 0)) continue;", "active maps");
   mustHave(html, "function eligibleLand(level, step)", "eligible land");

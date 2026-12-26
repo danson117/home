@@ -22,6 +22,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 呢段係之後指引。寫入當日唔重建、唔改 app、唔改版本。
 
+## 2026-12-27 屋企電腦
+
+- 兩個大冒險同步：冇畫路、可行走離開舊路線、閘口路牌、iPad 可視範圍、樹／花／池塘有變化、樹冠完整。Karson 地圖讀字仍 7 秒；Alpha 填充冇倒數。Karson Learn **3.9**，Alpha Learn **5.16**。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。本機 `node tests/word-adventure-return.cjs` 同 `node tests/adventure-shared.cjs` 通過；截圖同 summary 只留本機暫存。今輪未 commit／push，未上 GitHub／Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
 ## 2026-12-26 屋企電腦
 
 - 常設指引：Karson `word-adventure` 同 Alpha `alpha-humanities`，除非用戶明確只改一邊，共用玩法／規則／非題目改動兩邊一齊改、測、出街；題目同評分分開；唔合併存檔。詳見上面常設段同根目錄 `AGENTS.md`。只改文件。冇重建、冇改 app／版本。GitHub `danson117/home`。冇改 Supabase。

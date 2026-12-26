@@ -71,7 +71,10 @@ function makeEl(id, extras) {
     textContent: "",
     innerHTML: "",
     className: "",
-    style: {},
+    style: {
+      getPropertyValue(k) { return this[k] || ""; },
+      setProperty(k, v) { this[k] = String(v); }
+    },
     children: [],
     parentNode: null,
     onclick: null,

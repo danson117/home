@@ -2,10 +2,23 @@
 (function (root) {
   "use strict";
 
-  var CLOCK_MS = 7000;
   var LAND_FOREST = 0;
   var LAND_SNOW = 4;
   var NLV = 11;
+  var FILL_STYLE_ID = "alpha-fill-css";
+  var TONE_COUNT = 6;
+  var DEFAULT_FILL = [
+    { bg: "#c8f1f4", ink: "#0c5f68" },
+    { bg: "#e9ddff", ink: "#5b21b6" },
+    { bg: "#dbe7ff", ink: "#1e40af" },
+    { bg: "#fcddec", ink: "#9d174d" },
+    { bg: "#ffe4c4", ink: "#9a3412" },
+    { bg: "#c9f5e1", ink: "#065f46" }
+  ];
+  var fillTones = DEFAULT_FILL.map(function (t) {
+    return { bg: t.bg, ink: t.ink };
+  });
+  var cssTried = false;
 
   function questions() {
     var q = root.AlphaQuestions;
@@ -134,10 +147,17 @@
     return bits.join("");
   }
 
-  function allRight(allCorrect, grades) {
+  function toneIndex(i) {
+    return (i % TONE_COUNT) + 1;
+  }
+
+  function allRight(allCorrect, grades, need) {
     var i;
+    var want;
     if (!allCorrect) return false;
     if (!grades || !grades.length) return false;
+    want = need == null ? grades.length : (need | 0);
+    if (!(want > 0) || grades.length !== want) return false;
     for (i = 0; i < grades.length; i++) {
       if (grades[i] !== "right") return false;
     }
@@ -174,9 +194,28 @@
     return (T && T.batch ? T.batch : []).join(".");
   }
 
+  function pendingRevealed(p) {
+    return !!(p && p.revealed === true);
+  }
+
+  function pendRecord(id, revealed) {
+    var T = root.Trip;
+    if (!T) return null;
+    return {
+      id: id | 0,
+      revealed: !!revealed,
+      wave: T.wave | 0,
+      level: T.level | 0,
+      mode: T.mode === "hard" ? "hard" : "easy",
+      round: T.round | 0,
+      batch: batchKey(T),
+      gap: !!T.gap
+    };
+  }
+
   function pendValid(p) {
     var T = root.Trip;
-    var id, due;
+    var id;
     if (!p || !T) return false;
     id = p.id | 0;
     if (id < 0) return false;
@@ -188,10 +227,165 @@
     if ((T.batch || []).indexOf(id) < 0) return false;
     if (!!p.gap !== !!T.gap) return false;
     if (typeof T.done === "function" && T.done(id) && !T.gap && (T.round | 0) < 3) return false;
-    due = +p.deadline;
-    if (!isFinite(due) || !(due > 0)) return false;
-    if (due > Date.now() + CLOCK_MS + 1500) return false;
     return !!questionOf(id);
+  }
+
+  function fillCssText() {
+    var i;
+    var n;
+    var lines = [
+      "#missMask #missWord .alpha-fill,",
+      "#winMask #winWord .alpha-fill {",
+      "  display: inline;",
+      "  margin: 0 0.08em;",
+      "  padding: 0.04em 0.28em 0.06em;",
+      "  border-radius: 10px;",
+      "  font-weight: 800;",
+      "  box-decoration-break: clone;",
+      "  -webkit-box-decoration-break: clone;",
+      "}"
+    ];
+    for (i = 0; i < TONE_COUNT; i++) {
+      n = i + 1;
+      lines.push(
+        "#missMask #missWord .alpha-fill-" + n + ",",
+        "#winMask #winWord .alpha-fill-" + n + " {",
+        "  background: var(--alpha-fill-" + n + ", " + fillTones[i].bg + ");",
+        "  color: var(--alpha-fill-" + n + "-ink, " + fillTones[i].ink + ");",
+        "}"
+      );
+    }
+    return lines.join("\n");
+  }
+
+  function applyFillVars() {
+    var doc = root.document;
+    var el;
+    var i;
+    var n;
+    if (!doc || !doc.documentElement || !doc.documentElement.style) return;
+    el = doc.documentElement;
+    for (i = 0; i < TONE_COUNT; i++) {
+      n = i + 1;
+      el.style.setProperty("--alpha-fill-" + n, fillTones[i].bg);
+      el.style.setProperty("--alpha-fill-" + n + "-ink", fillTones[i].ink);
+    }
+  }
+
+  function parseClozeFillCss(css) {
+    var text = String(css || "");
+    var bgRe = /#acloze-root \.acloze-tone-(\d+) \.acloze-answer \{ background: ([^;]+); \}/g;
+    var inkRe = /#acloze-root \.acloze-tone-(\d+) \{ color: ([^;]+); \}/g;
+    var m;
+    var n;
+    var next = fillTones.map(function (t) {
+      return { bg: t.bg, ink: t.ink };
+    });
+    while ((m = bgRe.exec(text))) {
+      n = m[1] | 0;
+      if (n >= 1 && n <= TONE_COUNT) next[n - 1].bg = String(m[2] || "").trim() || next[n - 1].bg;
+    }
+    while ((m = inkRe.exec(text))) {
+      n = m[1] | 0;
+      if (n >= 1 && n <= TONE_COUNT) next[n - 1].ink = String(m[2] || "").trim() || next[n - 1].ink;
+    }
+    fillTones = next;
+    applyFillVars();
+    return fillTones;
+  }
+
+  function clozeCssHref() {
+    var doc = root.document;
+    var scripts;
+    var i;
+    var src;
+    var link;
+    if (!doc) return "cloze.css";
+    link = doc.querySelector && doc.querySelector('link[href*="cloze.css"]');
+    if (link && link.href) return String(link.getAttribute("href") || link.href);
+    scripts = doc.getElementsByTagName("script");
+    for (i = scripts.length - 1; i >= 0; i--) {
+      src = scripts[i] && scripts[i].src ? String(scripts[i].src) : "";
+      if (/game\.js(\?.*)?$/i.test(src)) return src.replace(/game\.js(\?.*)?$/i, "cloze.css$1");
+    }
+    return "cloze.css";
+  }
+
+  function ensureFillCss() {
+    var doc = root.document;
+    var style;
+    if (!doc) return;
+    applyFillVars();
+    style = doc.getElementById(FILL_STYLE_ID);
+    if (!style) {
+      style = doc.createElement("style");
+      style.id = FILL_STYLE_ID;
+      (doc.head || doc.documentElement).appendChild(style);
+    }
+    style.textContent = fillCssText();
+    if (cssTried) return;
+    cssTried = true;
+    if (typeof root.fetch !== "function") return;
+    root.fetch(clozeCssHref()).then(function (res) {
+      return res && res.ok ? res.text() : "";
+    }).then(function (css) {
+      if (css) parseClozeFillCss(css);
+      style = doc.getElementById(FILL_STYLE_ID);
+      if (style) style.textContent = fillCssText();
+    }).catch(function () {});
+  }
+
+  function paintSentence(el, idOrQ) {
+    var doc = root.document;
+    var q = idOrQ && typeof idOrQ === "object" ? idOrQ : questionOf(idOrQ);
+    var i;
+    var span;
+    var n;
+    if (!el) return false;
+    if (!q || !validQuestion(q)) {
+      el.textContent = q ? fullSentence(q) : "";
+      return false;
+    }
+    ensureFillCss();
+    el.textContent = "";
+    if (!doc) {
+      el.textContent = fullSentence(q);
+      return false;
+    }
+    for (i = 0; i < q.answers.length; i++) {
+      if (q.parts[i]) el.appendChild(doc.createTextNode(String(q.parts[i])));
+      n = toneIndex(i);
+      span = doc.createElement("span");
+      span.className = "alpha-fill alpha-fill-" + n;
+      span.setAttribute("data-blank", String(i + 1));
+      span.textContent = String(q.answers[i] || "");
+      el.appendChild(span);
+    }
+    if (q.parts[q.answers.length]) {
+      el.appendChild(doc.createTextNode(String(q.parts[q.answers.length])));
+    }
+    return true;
+  }
+
+  function paintMiss(id) {
+    var doc = root.document;
+    var el;
+    var q;
+    if (!doc) return false;
+    el = doc.getElementById("missWord");
+    q = questionOf(id);
+    if (paintSentence(el, q || id)) return true;
+    if (el) el.textContent = titleOf(id);
+    return false;
+  }
+
+  function paintWin(id) {
+    var doc = root.document;
+    var el;
+    if (!doc) return false;
+    el = doc.getElementById("winWord");
+    if (!el) return false;
+    return paintSentence(el, id);
   }
 
   var quizOpen = false;
@@ -201,25 +395,14 @@
     var options = opts && typeof opts === "object" ? opts : {};
     var id = options.id | 0;
     var q = questionOf(id);
-    var deadline = +options.deadline;
     var T = root.Trip;
+    var revealed = options.revealed === true;
+    var persist = !!(T && !(options.practice && !T.gap));
     if (!q) return false;
     if (!root.AlphaCloze || typeof root.AlphaCloze.open !== "function") return false;
-    if (!(deadline > 0)) deadline = Date.now() + CLOCK_MS;
     quizOpen = true;
     gradedOnce = false;
-    if (T && !(options.practice && !T.gap)) {
-      pendSave({
-        id: id,
-        deadline: deadline,
-        wave: T.wave | 0,
-        level: T.level | 0,
-        mode: T.mode === "hard" ? "hard" : "easy",
-        round: T.round | 0,
-        batch: batchKey(T),
-        gap: !!T.gap
-      });
-    }
+    if (persist) pendSave(pendRecord(id, revealed));
     return !!root.AlphaCloze.open({
       question: {
         id: String(q.id),
@@ -228,15 +411,24 @@
         parts: q.parts.slice(),
         answers: q.answers.slice()
       },
-      deadline: deadline,
+      revealed: revealed,
+      onReveal: function () {
+        var cur;
+        if (!persist) return;
+        cur = pendRead();
+        if (!cur || (cur.id | 0) !== id) cur = pendRecord(id, true);
+        else cur.revealed = true;
+        pendSave(cur);
+      },
       onGrade: function (allCorrect, grades) {
         var ok;
+        var list = grades || [];
         if (gradedOnce) return;
         gradedOnce = true;
         quizOpen = false;
         pendClear();
-        ok = allRight(allCorrect, grades);
-        if (typeof options.onGrade === "function") options.onGrade(ok, grades || []);
+        ok = allRight(allCorrect, list, q.answers.length);
+        if (typeof options.onGrade === "function") options.onGrade(ok, list);
       }
     });
   }
@@ -248,7 +440,7 @@
       pendClear();
       return false;
     }
-    if (typeof openFn === "function") openFn(p.id | 0, !!p.gap, +p.deadline);
+    if (typeof openFn === "function") openFn(p.id | 0, !!p.gap, pendingRevealed(p));
     return true;
   }
 
@@ -314,7 +506,6 @@
   }
 
   root.AlphaHum = {
-    CLOCK_MS: CLOCK_MS,
     questions: questions,
     validQuestion: validQuestion,
     topicList: topicList,
@@ -329,12 +520,18 @@
     openQuiz: openQuiz,
     restorePending: restorePending,
     pendClear: pendClear,
+    pendingRevealed: pendingRevealed,
     landHasItems: landHasItems,
     firstOpenLand: firstOpenLand,
     trialRetryNeeded: trialRetryNeeded,
     ensureOpenLand: ensureOpenLand,
     paintTrial: paintTrial,
     hideWordUi: hideWordUi,
+    paintSentence: paintSentence,
+    paintMiss: paintMiss,
+    paintWin: paintWin,
+    parseClozeFillCss: parseClozeFillCss,
+    fillTones: function () { return fillTones.slice(); },
     quizOpen: function () { return quizOpen; }
   };
 
@@ -346,9 +543,11 @@
       root.document.addEventListener("DOMContentLoaded", function () {
         hideWordUi();
         paintTrial();
+        ensureFillCss();
       });
     } else {
       hideWordUi();
+      ensureFillCss();
     }
   }
 })(typeof window !== "undefined" ? window : this);

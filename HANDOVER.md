@@ -12,6 +12,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-26 屋企電腦
 
+- 語音偏好見 `VOICE_POLICY.md`：普通新繁體中文預設 JMTL Qwen3-TTS 1.7B `hk_voice_343`；要更高質／正式錄音用返曉曼 `zh-HK-HiuMaanNeural`。桌面 1.7B 只下載、未合成。GitHub `danson117/home`。冇改 Supabase。
+
+## 2026-12-26 屋企電腦
+
 - Karson Learn **3.7**：中文選單加 **中文 · 詞語點讀書**，穩定網址 `karson-reader/index.html`。10 頁課本、401 條詞、399 個唔同詞，讀音用現有 399 段。已識 ☆／★ 存本機 `karson-reader:known:v1`。遊戲行為冇改。HTML `data-karson-release`、右下角版本同 `karson-release.json` 同步 3.7。本機 reader QA、離線同 wave 820 測試 PASS（maxDelta=0、audioOk）。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-26 屋企電腦

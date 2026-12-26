@@ -12,6 +12,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-26 屋企電腦
 
+- Karson Learn **3.7**：中文選單加 **中文 · 詞語點讀書**，穩定網址 `karson-reader/index.html`。10 頁課本、401 條詞、399 個唔同詞，讀音用現有 399 段。已識 ☆／★ 存本機 `karson-reader:known:v1`。遊戲行為冇改。HTML `data-karson-release`、右下角版本同 `karson-release.json` 同步 3.7。本機 reader QA、離線同 wave 820 測試 PASS（maxDelta=0、audioOk）。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-26 屋企電腦
+
 - Karson Learn **3.6**：詞語伙伴大冒險地圖問答冇「關閉」；固定 7 秒作答，時間到當未答中；聽讀或切走 app 唔加時。中途刷新保留原題同原本到期時間，唔會重新開始 7 秒。餵一次加 5 能量、50 心心。HTML `data-karson-release`、右下角版本同 `karson-release.json` 同步 3.6。399 段讀音保留。本機 no-exit QA、mid-reload QA、feed QA、precision QA 對遊戲 SHA `761cb5df447ce916` 全部 PASS。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。未核實 live 前唔當已出街。
 
 ## 2026-12-26 屋企電腦

@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.7"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.8"></script>
   <style>
     :root {
       --sap: #071428;
@@ -2077,8 +2077,14 @@
       ctx.lineTo(b.x, b.y);
     }
     ctx.stroke();
+    var onPath = {}, ei, ee;
+    for (ei = 0; ei < g.edges.length; ei++) {
+      ee = g.edges[ei];
+      onPath[ee[0]] = 1;
+      onPath[ee[1]] = 1;
+    }
     for (i = 0; i < g.nodes.length; i++) {
-      if (!g.nodes[i]) continue;
+      if (!g.nodes[i] || !onPath[i]) continue;
       ctx.beginPath();
       ctx.arc(g.nodes[i].x, g.nodes[i].y, width * 0.5, 0, Math.PI * 2);
       ctx.fill();
@@ -2627,7 +2633,7 @@
   }
 
   function layoutKey(level, g, W, H, pathW) {
-    var i, s = level + "|" + (W | 0) + "x" + (H | 0) + "|p" + ((pathW * 10) | 0) + "|n" + (g && g.nShow);
+    var i, s = level + "|" + (W | 0) + "x" + (H | 0) + "|p" + ((pathW * 10) | 0);
     if (g && g.nodes) {
       for (i = 0; i < g.nodes.length; i++) s += ":" + (g.nodes[i].x | 0) + "," + (g.nodes[i].y | 0);
     }
@@ -3451,7 +3457,8 @@
       hardSeed: { 1: 0, 2: 0 },
       hardOrder: { 1: null, 2: null },
       easySeq: {},
-      cursor: {}
+      cursor: {},
+      areas: {}
     };
   }
 
@@ -3564,6 +3571,7 @@
     }
     if (raw.easySeq && typeof raw.easySeq === "object") st.easySeq = raw.easySeq;
     if (raw.cursor && typeof raw.cursor === "object") st.cursor = raw.cursor;
+    st.areas = readAreas(raw.areas, n, st.mode, st.round);
     return st;
   }
 
@@ -3593,7 +3601,8 @@
       hardSeed: state.hardSeed,
       hardOrder: state.hardOrder,
       easySeq: state.easySeq,
-      cursor: state.cursor
+      cursor: state.cursor,
+      areas: state.areas || {}
     });
     writeHwMax(state.marks, ids);
   }
@@ -4125,8 +4134,150 @@
     else state.round = 1;
   }
 
+  function cloneOutcomes(src) {
+    var out = {};
+    var k, v;
+    if (!src || typeof src !== "object") return out;
+    for (k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+      v = src[k];
+      if (v === "win" || v === "miss") out[k] = v;
+    }
+    return out;
+  }
+
+  function readAreas(raw, n, mode, round) {
+    var out = {};
+    var k, snap, lv;
+    if (!raw || typeof raw !== "object") return out;
+    for (k in raw) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
+      lv = clampLv(k);
+      if (String(lv) !== String(k) && String(lv) !== String(k | 0)) continue;
+      snap = raw[k];
+      if (!snap || typeof snap !== "object") continue;
+      if ((snap.mode === "hard" ? "hard" : "easy") !== (mode === "hard" ? "hard" : "easy")) continue;
+      if ((snap.round | 0) !== (round | 0)) continue;
+      out[String(lv)] = {
+        mode: mode === "hard" ? "hard" : "easy",
+        round: round | 0,
+        wave: snap.wave | 0,
+        batch: uniqInts(snap.batch, 0, n - 1).slice(0, CAP),
+        hold: !!snap.hold,
+        outcomes: cloneOutcomes(snap.outcomes),
+        gap: !!snap.gap,
+        gapSeen: uniqInts(snap.gapSeen, 0, n - 1),
+        missSlot: snap.missSlot == null ? -1 : snap.missSlot | 0,
+        freshMiss: uniqInts(snap.freshMiss, 0, n - 1)
+      };
+    }
+    return out;
+  }
+
+  function clearAreas() {
+    state.areas = {};
+  }
+
+  function snapArea() {
+    return {
+      mode: state.mode === "hard" ? "hard" : "easy",
+      round: state.round | 0,
+      wave: state.wave | 0,
+      batch: (state.batch || []).slice(),
+      hold: !!state.hold,
+      outcomes: cloneOutcomes(state.outcomes),
+      gap: !!state.gap,
+      gapSeen: (state.gapSeen || []).slice(),
+      missSlot: state.missSlot == null ? -1 : state.missSlot | 0,
+      freshMiss: (state.freshMiss || []).slice()
+    };
+  }
+
+  function saveArea(level) {
+    if (!state.areas || typeof state.areas !== "object") state.areas = {};
+    state.areas[String(clampLv(level))] = snapArea();
+  }
+
+  function regionCleared(level) {
+    return state.round < 3 && poolOf(level).length > 0 && remaining(level).length === 0;
+  }
+
+  function showRegionDone(level) {
+    var pool = poolOf(level);
+    var take = pool.slice(0, Math.min(CAP, pool.length));
+    var i;
+    state.batch = take;
+    state.hold = true;
+    state.gap = false;
+    state.gapSeen = [];
+    state.freshMiss = [];
+    clearOutcomes();
+    for (i = 0; i < take.length; i++) setOutcome(take[i], "win");
+  }
+
+  function applyAreaSnap(snap) {
+    var n = nWords();
+    state.wave = snap.wave | 0;
+    if (state.wave < 0) state.wave = 0;
+    state.batch = uniqInts(snap.batch, 0, n - 1).slice(0, CAP);
+    state.hold = !!snap.hold;
+    state.outcomes = readOutcomes(snap, state.batch, n);
+    state.gap = !!snap.gap;
+    state.gapSeen = uniqInts(snap.gapSeen, 0, n - 1);
+    state.missSlot = snap.missSlot == null ? -1 : snap.missSlot | 0;
+    state.freshMiss = uniqInts(snap.freshMiss, 0, n - 1);
+    inferOutcomes();
+    if (state.batch.length && batchCleared() && state.round < 3) state.hold = true;
+  }
+
+  function areaSnapUsable(snap, level) {
+    var i, id, pool;
+    if (!snap || typeof snap !== "object") return false;
+    if ((snap.mode === "hard" ? "hard" : "easy") !== (state.mode === "hard" ? "hard" : "easy")) return false;
+    if ((snap.round | 0) !== (state.round | 0)) return false;
+    if (state.round >= 3) return false;
+    if (!snap.batch || !snap.batch.length) return false;
+    pool = poolOf(level);
+    for (i = 0; i < snap.batch.length; i++) {
+      id = snap.batch[i] | 0;
+      if (pool.indexOf(id) < 0 && !(isWaitingMiss(id))) return false;
+    }
+    return true;
+  }
+
+  function enterLevel(level, rotateIfNew) {
+    var snap;
+    level = clampLv(level);
+    if (state.round >= 3) {
+      state.batch = [];
+      state.hold = false;
+      state.gap = false;
+      state.gapSeen = [];
+      clearOutcomes();
+      return;
+    }
+    if (regionCleared(level)) {
+      showRegionDone(level);
+      return;
+    }
+    snap = state.areas && state.areas[String(level)];
+    if (areaSnapUsable(snap, level)) {
+      applyAreaSnap(snap);
+      if (state.hold && batchCleared() && state.round < 3 && !regionCleared(level) && state.batch.length) {
+        newWave(true, true);
+        return;
+      }
+      if (batchValid() || (state.hold && batchCleared() && state.batch.length)) return;
+    }
+    state.freshMiss = [];
+    if ((state.wave | 0) < 1) state.wave = 1;
+    buildBatch(level, !!rotateIfNew);
+    if (regionCleared(level)) showRegionDone(level);
+  }
+
   function boot() {
     var n = nWords();
+    var snap;
     if (state.marks.length !== n) {
       state = restore();
     }
@@ -4139,18 +4290,35 @@
     pruneMisses();
     inferOutcomes();
     if (state.mode === "hard" && state.round < 3) ensureHard(state.round);
+    if (!state.areas || typeof state.areas !== "object") state.areas = {};
     /* Load/restore rebuilds the current wave. It does not advance wave or miss age. */
-    if (!batchValid()) {
-      if ((state.wave | 0) < 1) state.wave = 1;
-      buildBatch(state.level, false);
+    if (state.round >= 3) {
+      state.batch = [];
+      state.hold = false;
+    } else if (regionCleared(state.level)) {
+      showRegionDone(state.level);
+    } else if (!batchValid()) {
+      snap = state.areas[String(state.level)];
+      if (areaSnapUsable(snap, state.level)) {
+        applyAreaSnap(snap);
+      }
+      if (!batchValid()) {
+        if ((state.wave | 0) < 1) state.wave = 1;
+        buildBatch(state.level, false);
+      }
     } else if (!state.batch.length && remaining(state.level).length && state.round < 3) {
-      if ((state.wave | 0) < 1) state.wave = 1;
-      buildBatch(state.level, false);
+      snap = state.areas[String(state.level)];
+      if (areaSnapUsable(snap, state.level)) applyAreaSnap(snap);
+      if (!state.batch.length) {
+        if ((state.wave | 0) < 1) state.wave = 1;
+        buildBatch(state.level, false);
+      }
     } else if (state.hold && batchCleared()) {
       /* keep cleared batch until advance */
     } else if (state.batch.length && batchCleared() && state.round < 3) {
       state.hold = true;
     }
+    saveArea(state.level);
     persist();
   }
 
@@ -4160,6 +4328,8 @@
     state.wave = (state.wave | 0) + 1;
     state.freshMiss = [];
     buildBatch(state.level, rotate);
+    if (regionCleared(state.level)) showRegionDone(state.level);
+    saveArea(state.level);
   }
 
   var Trip = {
@@ -4173,6 +4343,10 @@
     get gap() { return !!state.gap; },
     get hold() { return !!state.hold; },
     get missSkip() { return state.missSkip; },
+    get practiceIds() {
+      if (state.round < 3) return [];
+      return poolOf(state.level).slice(0, CAP);
+    },
 
     done: function (id) {
       id = id | 0;
@@ -4217,9 +4391,10 @@
         persist();
         return;
       }
+      saveArea(state.level);
       state.level = level;
-      state.freshMiss = [];
-      newWave(true, false);
+      enterLevel(level, true);
+      saveArea(state.level);
       persist();
     },
 
@@ -4229,7 +4404,9 @@
         state.mode = mode;
         if (mode === "hard" && state.round < 3) ensureHard(state.round);
         state.freshMiss = [];
+        clearAreas();
         newWave(false, false);
+        saveArea(state.level);
       }
       persist();
     },
@@ -4262,6 +4439,7 @@
         return;
       }
       newWave(true, true);
+      saveArea(state.level);
       persist();
     },
 
@@ -4276,6 +4454,7 @@
       setOutcome(id, ok === false ? "miss" : "win");
       if (ok === false && !isDoneRound(id)) addMiss(id, state.batch.indexOf(id));
       if (batchCleared()) state.hold = true;
+      saveArea(state.level);
       persist();
       return batchCleared();
     },
@@ -4296,6 +4475,7 @@
         setOutcome(id, "miss");
         cleared = batchCleared();
         if (cleared) state.hold = true;
+        saveArea(state.level);
         persist();
         return {
           id: id,
@@ -4326,6 +4506,7 @@
         roundUp = true;
         state.hold = false;
         clearAllMisses();
+        clearAreas();
         if (state.mode === "hard") ensureHard(2);
         newWave(false, true);
       } else if (state.round === 2 && allReached(2)) {
@@ -4335,8 +4516,10 @@
         state.hold = false;
         state.batch = [];
         clearAllMisses();
+        clearAreas();
       }
 
+      saveArea(state.level);
       persist();
       return {
         id: id,
@@ -4387,52 +4570,52 @@
     { sky: ["#FFD0F0", "#A0D8FF", "#FFE8A0"], ground: ["#88D878", "#70C868", "#A0E090", "#58B050"], groundHi: "#D0F8B8", hill: "#58B050", hillHi: "#B0E888", path: "#F0D8A8", pathDk: "#D0B078", pathHi: "#FFF0D0", pathEdge: "#B89050", tree: ["#FF6A8A", "#FFB040", "#60C8F0", "#A070F0"], treeHi: "#FFF0A0", trunk: "#8A5A38", trunkDk: "#5A3820", bush: "#70C860", bushHi: "#B0E888", flower: ["#FF6A8A", "#FFB040", "#60C8F0", "#A070F0"], water: "#58B8E8", waterDk: "#2A88B8", waterHi: "#C0F0FF", stone: "#C8B8A8", stoneDk: "#908070", accent: "#FFE08A", outline: "#2A3040", light: "rgba(255,230,180,0.12)", kind: "rainbow" }
   ];
 
-  /* Normalized 0-1 graphs. Index: 0 prev, 1 next, 2..13 spots, 14+ joints. */
+  /* Normalized 0-1 graphs. Index: 0 prev, 1 next, 2..13 spots, 14+ joints. Free-walk scenic nets v1: edges are scenery only. */
   var NETS = [
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.18, 0.18], [0.82, 0.18], [0.16, 0.34], [0.84, 0.34], [0.18, 0.50], [0.82, 0.50], [0.16, 0.66], [0.84, 0.66], [0.18, 0.80], [0.82, 0.80], [0.34, 0.90], [0.66, 0.90]],
-      j: [[0.50, 0.18], [0.38, 0.34], [0.62, 0.50], [0.38, 0.66], [0.62, 0.80], [0.50, 0.88]],
-      e: [[0, 14], [14, 2], [14, 3], [14, 15], [15, 4], [15, 5], [15, 16], [16, 6], [16, 7], [16, 17], [17, 8], [17, 9], [17, 18], [18, 10], [18, 11], [18, 19], [19, 12], [19, 13], [19, 1]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.14, 0.20], [0.86, 0.20], [0.14, 0.38], [0.86, 0.38], [0.14, 0.56], [0.86, 0.56], [0.14, 0.74], [0.86, 0.74], [0.32, 0.88], [0.68, 0.88], [0.32, 0.28], [0.68, 0.64]],
-      j: [[0.50, 0.16], [0.28, 0.28], [0.72, 0.28], [0.50, 0.40], [0.28, 0.52], [0.72, 0.52], [0.50, 0.64], [0.28, 0.76], [0.72, 0.76], [0.50, 0.86]],
-      e: [[0, 14], [14, 15], [14, 16], [15, 2], [16, 3], [15, 17], [16, 17], [17, 4], [17, 5], [17, 18], [17, 19], [18, 6], [19, 7], [18, 20], [19, 20], [20, 8], [20, 9], [20, 21], [20, 22], [21, 10], [22, 11], [21, 23], [22, 23], [23, 1], [15, 12], [19, 13], [18, 12]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.18, 0.18], [0.82, 0.18], [0.12, 0.40], [0.88, 0.40], [0.18, 0.62], [0.82, 0.62], [0.18, 0.80], [0.82, 0.80], [0.36, 0.28], [0.64, 0.28], [0.36, 0.72], [0.64, 0.72]],
-      j: [[0.50, 0.16], [0.50, 0.40], [0.32, 0.40], [0.68, 0.40], [0.50, 0.62], [0.50, 0.84]],
-      e: [[0, 14], [14, 2], [14, 3], [14, 15], [15, 16], [15, 17], [16, 4], [17, 5], [16, 18], [17, 18], [18, 6], [18, 7], [18, 19], [19, 8], [19, 9], [19, 1], [14, 10], [14, 11], [18, 12], [18, 13], [16, 12], [17, 13]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.16, 0.20], [0.84, 0.20], [0.16, 0.40], [0.84, 0.40], [0.16, 0.60], [0.84, 0.60], [0.16, 0.78], [0.84, 0.78], [0.34, 0.30], [0.66, 0.30], [0.34, 0.70], [0.66, 0.70]],
-      j: [[0.50, 0.16], [0.34, 0.24], [0.66, 0.24], [0.50, 0.36], [0.34, 0.50], [0.66, 0.50], [0.50, 0.64], [0.34, 0.76], [0.66, 0.76], [0.50, 0.86]],
-      e: [[0, 14], [14, 15], [14, 16], [15, 2], [16, 3], [15, 17], [16, 17], [17, 4], [17, 5], [17, 18], [17, 19], [18, 6], [19, 7], [18, 20], [19, 20], [20, 8], [20, 9], [20, 21], [20, 22], [21, 10], [22, 11], [21, 23], [22, 23], [23, 1], [15, 10], [16, 11], [18, 12], [19, 13]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.14, 0.18], [0.86, 0.18], [0.14, 0.36], [0.86, 0.36], [0.14, 0.54], [0.86, 0.54], [0.14, 0.72], [0.86, 0.72], [0.32, 0.88], [0.68, 0.88], [0.32, 0.26], [0.68, 0.62]],
-      j: [[0.50, 0.16], [0.32, 0.18], [0.68, 0.18], [0.32, 0.36], [0.68, 0.36], [0.50, 0.45], [0.32, 0.54], [0.68, 0.54], [0.32, 0.72], [0.68, 0.72], [0.50, 0.84]],
-      e: [[0, 14], [14, 15], [14, 16], [15, 2], [16, 3], [15, 17], [16, 18], [17, 4], [18, 5], [17, 19], [18, 19], [14, 19], [19, 20], [19, 21], [20, 6], [21, 7], [20, 22], [21, 23], [22, 8], [23, 9], [22, 24], [23, 24], [24, 1], [24, 10], [24, 11], [17, 12], [21, 13]] },
-    { p: [0.28, 0.06], n: [0.72, 0.94],
-      s: [[0.86, 0.16], [0.14, 0.28], [0.86, 0.40], [0.14, 0.52], [0.86, 0.64], [0.14, 0.76], [0.50, 0.22], [0.50, 0.46], [0.50, 0.70], [0.50, 0.88], [0.72, 0.30], [0.28, 0.58]],
-      j: [[0.28, 0.16], [0.72, 0.28], [0.28, 0.40], [0.72, 0.52], [0.28, 0.64], [0.72, 0.76], [0.50, 0.86]],
-      e: [[0, 14], [14, 2], [14, 15], [15, 3], [15, 16], [16, 4], [16, 17], [17, 5], [17, 18], [18, 6], [18, 19], [19, 7], [19, 20], [20, 1], [14, 8], [16, 9], [18, 10], [20, 11], [15, 12], [17, 13]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.16, 0.22], [0.84, 0.22], [0.16, 0.42], [0.84, 0.42], [0.16, 0.62], [0.84, 0.62], [0.16, 0.80], [0.84, 0.80], [0.34, 0.32], [0.66, 0.32], [0.34, 0.72], [0.66, 0.72]],
-      j: [[0.50, 0.16], [0.34, 0.26], [0.66, 0.26], [0.50, 0.38], [0.34, 0.50], [0.66, 0.50], [0.50, 0.62], [0.34, 0.74], [0.66, 0.74], [0.50, 0.86]],
-      e: [[0, 14], [14, 15], [14, 16], [15, 2], [16, 3], [15, 17], [16, 17], [17, 18], [17, 19], [18, 4], [19, 5], [18, 20], [19, 20], [20, 21], [20, 22], [21, 6], [22, 7], [21, 8], [22, 9], [21, 23], [22, 23], [23, 1], [15, 10], [16, 11], [21, 12], [22, 13], [18, 12], [19, 13]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.18, 0.20], [0.82, 0.20], [0.12, 0.42], [0.88, 0.42], [0.18, 0.64], [0.82, 0.64], [0.30, 0.84], [0.70, 0.84], [0.50, 0.28], [0.34, 0.50], [0.66, 0.50], [0.50, 0.74]],
-      j: [[0.50, 0.16], [0.50, 0.42], [0.32, 0.32], [0.68, 0.32], [0.32, 0.56], [0.68, 0.56], [0.50, 0.86]],
-      e: [[0, 14], [14, 2], [14, 3], [14, 15], [15, 16], [15, 17], [16, 4], [17, 5], [16, 18], [17, 19], [18, 6], [19, 7], [18, 20], [19, 20], [20, 8], [20, 9], [20, 1], [14, 10], [15, 11], [15, 12], [20, 13], [16, 11], [17, 12]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.16, 0.18], [0.84, 0.18], [0.16, 0.36], [0.84, 0.36], [0.16, 0.54], [0.84, 0.54], [0.16, 0.72], [0.84, 0.72], [0.32, 0.88], [0.68, 0.88], [0.36, 0.26], [0.64, 0.62]],
-      j: [[0.50, 0.16], [0.36, 0.18], [0.64, 0.18], [0.36, 0.36], [0.64, 0.36], [0.50, 0.45], [0.36, 0.54], [0.64, 0.54], [0.36, 0.72], [0.64, 0.72], [0.50, 0.84]],
-      e: [[0, 14], [14, 15], [14, 16], [15, 2], [16, 3], [15, 17], [16, 18], [17, 4], [18, 5], [17, 19], [18, 19], [19, 20], [19, 21], [20, 6], [21, 7], [20, 22], [21, 23], [22, 8], [23, 9], [22, 24], [23, 24], [24, 1], [24, 10], [24, 11], [17, 12], [21, 13], [15, 17], [16, 18]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.18, 0.18], [0.82, 0.18], [0.12, 0.38], [0.88, 0.38], [0.18, 0.58], [0.82, 0.58], [0.14, 0.76], [0.86, 0.76], [0.34, 0.88], [0.66, 0.88], [0.36, 0.28], [0.64, 0.48]],
-      j: [[0.50, 0.16], [0.34, 0.26], [0.66, 0.26], [0.50, 0.38], [0.28, 0.48], [0.72, 0.48], [0.50, 0.60], [0.32, 0.72], [0.68, 0.72], [0.50, 0.86]],
-      e: [[0, 14], [14, 15], [14, 16], [15, 2], [16, 3], [15, 17], [16, 17], [17, 4], [17, 5], [17, 18], [17, 19], [18, 6], [19, 7], [18, 20], [19, 20], [20, 21], [20, 22], [21, 8], [22, 9], [21, 23], [22, 23], [23, 1], [23, 10], [23, 11], [15, 12], [19, 13], [18, 12]] },
-    { p: [0.50, 0.06], n: [0.50, 0.94],
-      s: [[0.20, 0.18], [0.80, 0.18], [0.12, 0.40], [0.88, 0.40], [0.20, 0.62], [0.80, 0.62], [0.20, 0.80], [0.80, 0.80], [0.38, 0.30], [0.62, 0.30], [0.38, 0.70], [0.62, 0.70]],
-      j: [[0.50, 0.16], [0.50, 0.32], [0.30, 0.40], [0.70, 0.40], [0.50, 0.50], [0.30, 0.62], [0.70, 0.62], [0.50, 0.74], [0.50, 0.86]],
-      e: [[0, 14], [14, 2], [14, 3], [14, 15], [15, 16], [15, 17], [16, 4], [17, 5], [16, 18], [17, 18], [15, 18], [18, 19], [18, 20], [19, 6], [20, 7], [19, 21], [20, 21], [21, 8], [21, 9], [21, 22], [22, 1], [15, 10], [15, 11], [21, 12], [21, 13], [16, 10], [17, 11]] }
+    { p: [0.42, 0.07], n: [0.58, 0.93],
+      s: [[0.14, 0.18], [0.87, 0.16], [0.18, 0.34], [0.83, 0.33], [0.12, 0.50], [0.88, 0.48], [0.17, 0.66], [0.84, 0.65], [0.14, 0.81], [0.86, 0.79], [0.29, 0.43], [0.71, 0.26]],
+      j: [[0.42, 0.16], [0.34, 0.28], [0.46, 0.40], [0.60, 0.52], [0.48, 0.64], [0.36, 0.76], [0.56, 0.86], [0.74, 0.40]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1], [16, 21]] },
+    { p: [0.50, 0.07], n: [0.46, 0.93],
+      s: [[0.13, 0.17], [0.86, 0.21], [0.18, 0.33], [0.83, 0.37], [0.12, 0.49], [0.88, 0.53], [0.17, 0.64], [0.84, 0.66], [0.14, 0.81], [0.86, 0.81], [0.27, 0.58], [0.73, 0.27]],
+      j: [[0.50, 0.16], [0.58, 0.28], [0.64, 0.42], [0.56, 0.56], [0.44, 0.68], [0.50, 0.80], [0.46, 0.87], [0.30, 0.44]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1], [16, 21]] },
+    { p: [0.54, 0.07], n: [0.44, 0.93],
+      s: [[0.16, 0.17], [0.84, 0.15], [0.12, 0.33], [0.88, 0.31], [0.18, 0.49], [0.83, 0.47], [0.13, 0.65], [0.87, 0.63], [0.15, 0.81], [0.85, 0.79], [0.28, 0.57], [0.71, 0.25]],
+      j: [[0.54, 0.16], [0.62, 0.28], [0.50, 0.40], [0.38, 0.52], [0.48, 0.64], [0.60, 0.76], [0.46, 0.86]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1]] },
+    { p: [0.48, 0.07], n: [0.52, 0.93],
+      s: [[0.14, 0.17], [0.87, 0.20], [0.18, 0.33], [0.83, 0.36], [0.12, 0.49], [0.88, 0.52], [0.17, 0.64], [0.84, 0.66], [0.14, 0.81], [0.86, 0.81], [0.73, 0.26], [0.28, 0.74]],
+      j: [[0.48, 0.16], [0.58, 0.28], [0.42, 0.40], [0.56, 0.52], [0.40, 0.64], [0.54, 0.76], [0.50, 0.86], [0.26, 0.52]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1], [17, 21]] },
+    { p: [0.56, 0.07], n: [0.42, 0.93],
+      s: [[0.16, 0.17], [0.84, 0.15], [0.12, 0.33], [0.88, 0.31], [0.18, 0.49], [0.83, 0.47], [0.13, 0.65], [0.87, 0.63], [0.15, 0.81], [0.85, 0.79], [0.73, 0.25], [0.27, 0.58]],
+      j: [[0.56, 0.16], [0.46, 0.28], [0.36, 0.40], [0.48, 0.52], [0.60, 0.64], [0.50, 0.76], [0.42, 0.86]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1]] },
+    { p: [0.30, 0.07], n: [0.70, 0.93],
+      s: [[0.13, 0.21], [0.87, 0.15], [0.18, 0.37], [0.83, 0.33], [0.12, 0.53], [0.88, 0.49], [0.17, 0.69], [0.84, 0.65], [0.15, 0.82], [0.86, 0.79], [0.73, 0.25], [0.27, 0.61]],
+      j: [[0.30, 0.16], [0.38, 0.28], [0.50, 0.40], [0.42, 0.52], [0.54, 0.64], [0.62, 0.76], [0.70, 0.86], [0.72, 0.42]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1], [16, 21]] },
+    { p: [0.46, 0.07], n: [0.56, 0.93],
+      s: [[0.14, 0.17], [0.87, 0.20], [0.18, 0.33], [0.83, 0.36], [0.12, 0.49], [0.88, 0.52], [0.17, 0.64], [0.84, 0.66], [0.14, 0.81], [0.86, 0.81], [0.28, 0.41], [0.72, 0.26]],
+      j: [[0.46, 0.16], [0.38, 0.28], [0.52, 0.40], [0.62, 0.52], [0.48, 0.64], [0.36, 0.76], [0.54, 0.86]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1]] },
+    { p: [0.50, 0.07], n: [0.48, 0.93],
+      s: [[0.16, 0.17], [0.84, 0.15], [0.12, 0.33], [0.88, 0.31], [0.18, 0.49], [0.83, 0.47], [0.13, 0.65], [0.87, 0.63], [0.15, 0.81], [0.85, 0.79], [0.27, 0.41], [0.73, 0.57]],
+      j: [[0.50, 0.16], [0.60, 0.28], [0.46, 0.40], [0.36, 0.52], [0.50, 0.64], [0.62, 0.76], [0.48, 0.86], [0.74, 0.36]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1], [15, 21]] },
+    { p: [0.44, 0.07], n: [0.56, 0.93],
+      s: [[0.14, 0.17], [0.87, 0.16], [0.18, 0.33], [0.83, 0.35], [0.12, 0.49], [0.88, 0.51], [0.17, 0.64], [0.84, 0.66], [0.14, 0.81], [0.86, 0.81], [0.28, 0.57], [0.72, 0.25]],
+      j: [[0.44, 0.16], [0.36, 0.28], [0.48, 0.40], [0.58, 0.52], [0.46, 0.64], [0.38, 0.76], [0.54, 0.86]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1]] },
+    { p: [0.52, 0.07], n: [0.44, 0.93],
+      s: [[0.14, 0.18], [0.87, 0.16], [0.18, 0.34], [0.83, 0.32], [0.12, 0.50], [0.88, 0.48], [0.17, 0.66], [0.84, 0.64], [0.14, 0.81], [0.86, 0.79], [0.27, 0.26], [0.73, 0.74]],
+      j: [[0.52, 0.16], [0.60, 0.28], [0.66, 0.42], [0.54, 0.54], [0.42, 0.66], [0.50, 0.78], [0.44, 0.87], [0.28, 0.46]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 1], [16, 21]] },
+    { p: [0.50, 0.07], n: [0.50, 0.93],
+      s: [[0.16, 0.17], [0.84, 0.15], [0.12, 0.33], [0.88, 0.31], [0.18, 0.49], [0.83, 0.47], [0.13, 0.65], [0.87, 0.63], [0.15, 0.81], [0.85, 0.79], [0.25, 0.41], [0.75, 0.57]],
+      j: [[0.50, 0.16], [0.38, 0.30], [0.34, 0.46], [0.40, 0.62], [0.46, 0.78], [0.62, 0.30], [0.66, 0.46], [0.60, 0.62], [0.54, 0.78], [0.50, 0.86]],
+      e: [[0, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 23], [14, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 1]] }
   ];
 
   var S = {
@@ -4443,7 +4626,7 @@
     route: [], trail: [], paused: false, mounted: false,
     cache: { key: "", canvas: null },
     fx: null, t0: 0, raf: 0, lastTs: 0,
-    pending: null, dt: 0.016,
+    pending: null, arriveLock: -1, dt: 0.016,
     wonWave: [], paradeKey: "", visFollow: [], followPose: {}
   };
 
@@ -4591,12 +4774,13 @@
         b.push(id);
       }
     }
-    if (!b.length) {
-      var pool = (window.WORDS||[]).filter(function(w){return T && (T.mode==='hard' || w.topics.indexOf(T.level)>=0)});
-      if(pool.length){
-        var base=((T.wave||0)*12+T.level*7)%pool.length;
-        for(i=0;i<Math.min(12,pool.length);i++) b.push(pool[(base+i)%pool.length].id);
-      }else for (i = 0; i < 12; i++) b.push(i);
+    if (!b.length && T && (T.round | 0) >= 3 && T.practiceIds && T.practiceIds.length) {
+      for (i = 0; i < T.practiceIds.length && b.length < 12; i++) {
+        id = T.practiceIds[i] | 0;
+        if (seen[id]) continue;
+        seen[id] = 1;
+        b.push(id);
+      }
     }
     return b;
   }
@@ -4640,8 +4824,60 @@
     fitHeroGates(nodes, W, H);
     return {
       nodes: nodes, edges: edges, spots: spots, prev: 0, next: 1,
-      spawn: 14 < nodes.length ? 14 : 0, batch: batch.slice(), nShow: nShow
+      spawn: pickScenicSpawn(nodes, spots, W, H, level), batch: batch.slice(), nShow: nShow
     };
+  }
+  function spawnOverlapsSign(hero, gate, dirUp, W, H) {
+    var sp, hw, hh, hx, hy, left, right, top, bot, dx, dy;
+    if (!hero || !gate) return false;
+    sp = signPos(gate, dirUp, W, H);
+    hw = heroDrawSize() * 0.42;
+    hh = heroDrawSize() * 0.50;
+    hx = hero.x; hy = hero.y - heroFootLift();
+    left = sp.x - 50; right = sp.x + 50; top = sp.y - 32; bot = sp.y + 30;
+    if (hx + hw > left && hx - hw < right && hy + hh > top && hy - hh < bot) return true;
+    dx = hero.x - gate.x; dy = hero.y - gate.y;
+    return (dx * dx + dy * dy) < (hw + 22) * (hw + 22);
+  }
+  function spawnJointOk(nodes, spots, idx, W, H, level) {
+    var n, i, s, dx, dy, d2, needSpot, needGate;
+    if (!nodes || idx < 14 || idx >= nodes.length) return false;
+    n = nodes[idx];
+    if (!n) return false;
+    needSpot = Math.max(56, iconSize() * 0.92);
+    needGate = Math.max(64, heroDrawSize() * 0.55);
+    for (i = 0; i < spots.length; i++) {
+      s = nodes[spots[i]];
+      if (!s) continue;
+      dx = n.x - s.x; dy = n.y - s.y; d2 = dx * dx + dy * dy;
+      if (d2 < needSpot * needSpot) return false;
+    }
+    if (nodes[0]) {
+      dx = n.x - nodes[0].x; dy = n.y - nodes[0].y; d2 = dx * dx + dy * dy;
+      if (d2 < needGate * needGate) return false;
+      if (level > 0 && spawnOverlapsSign(n, nodes[0], true, W, H)) return false;
+    }
+    if (nodes[1]) {
+      dx = n.x - nodes[1].x; dy = n.y - nodes[1].y; d2 = dx * dx + dy * dy;
+      if (d2 < needGate * needGate) return false;
+      if (level < 10 && spawnOverlapsSign(n, nodes[1], false, W, H)) return false;
+    }
+    return true;
+  }
+  function pickScenicSpawn(nodes, spots, W, H, level) {
+    var i, best, bestD, cx, cy, n, dx, dy, d;
+    if (!nodes || !nodes.length) return 0;
+    if (17 < nodes.length && spawnJointOk(nodes, spots, 17, W, H, level)) return 17;
+    best = -1; bestD = 1e18; cx = W * 0.5; cy = H * 0.5;
+    for (i = 14; i < nodes.length; i++) {
+      if (!spawnJointOk(nodes, spots, i, W, H, level)) continue;
+      n = nodes[i];
+      dx = n.x - cx; dy = n.y - cy; d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best >= 0) return best;
+    if (17 < nodes.length) return 17;
+    return 14 < nodes.length ? 14 : 0;
   }
   function nodeOf(g, i) {
     if (!g || !g.nodes || i == null || i < 0 || i >= g.nodes.length) return null;
@@ -4905,7 +5141,14 @@
     }
     ctx.stroke();
     ctx.fillStyle = color;
+    var onPath = {}, ei, ee;
+    for (ei = 0; ei < g.edges.length; ei++) {
+      ee = g.edges[ei];
+      onPath[ee[0]] = 1;
+      onPath[ee[1]] = 1;
+    }
     for (i = 0; i < g.nodes.length; i++) {
+      if (!onPath[i]) continue;
       circ(ctx, g.nodes[i].x, g.nodes[i].y, width * 0.5);
       ctx.fill();
     }
@@ -5362,7 +5605,7 @@
     ctx.restore();
   }
   function layoutKey(level, g, W, H) {
-    var i, s = level + "|" + (W | 0) + "x" + (H | 0) + "|n" + (g && g.nShow);
+    var i, s = level + "|" + (W | 0) + "x" + (H | 0);
     if (g && g.nodes) {
       for (i = 0; i < g.nodes.length; i++) s += ":" + (g.nodes[i].x | 0) + "," + (g.nodes[i].y | 0);
     }
@@ -5875,7 +6118,8 @@
     }
   }
   function paradePath(need) {
-    var pts = [], tr = S.trail || [], i, last;
+    /* walkDirect1 */
+    var pts = [], tr = S.trail || [], i, last, back, dir, dx, dy, extra;
     pts.push({ x: S.hero.x, y: S.hero.y, dir: S.hero.dir || "down" });
     for (i = tr.length - 1; i >= 0; i--) {
       last = pts[pts.length - 1];
@@ -5883,7 +6127,15 @@
         pts.push({ x: tr[i].x, y: tr[i].y, dir: tr[i].dir || S.hero.dir });
       }
     }
-    if (pathLength(pts) < need) extendRoadBack(pts, need);
+    if (pathLength(pts) < need) {
+      back = pts[pts.length - 1];
+      dir = back.dir || S.hero.dir || "down";
+      dx = dir === "left" ? 1 : dir === "right" ? -1 : 0;
+      dy = dir === "up" ? 1 : dir === "down" ? -1 : 0;
+      if (!dx && !dy) dy = -1;
+      extra = need - pathLength(pts);
+      pts.push({ x: back.x + dx * extra, y: back.y + dy * extra, dir: dir });
+    }
     return pts;
   }
   function liveTempFollowers() {
@@ -6032,7 +6284,9 @@
   }
 
   function fitCanvas() {
-    var canvas = S.canvas, box, cssW, cssH, dpr, oldW, oldH, loc, nx, ny;
+    /* walkDirect1 */
+    var canvas = S.canvas, box, cssW, cssH, dpr, oldW, oldH, i, sx, sy;
+    var keep = null, n, pend;
     if (!canvas) return;
     box = canvas.parentElement || canvas;
     cssW = Math.max(8, (box && box.clientWidth) || canvas.clientWidth || 800);
@@ -6041,8 +6295,12 @@
     if (typeof root.devicePixelRatio === "number" && root.devicePixelRatio > 0) dpr = Math.min(2.5, root.devicePixelRatio);
     oldW = S.cssW; oldH = S.cssH;
     if (S.g && oldW > 8 && oldH > 8 && (cssW !== oldW || cssH !== oldH)) {
-      loc = locateXY(S.g, S.hero.x, S.hero.y);
-      nx = loc.x / oldW; ny = loc.y / oldH;
+      keep = {
+        hx: S.hero.x, hy: S.hero.y, dir: S.hero.dir, moving: !!S.hero.moving,
+        trail: (S.trail || []).map(function (p) { return { x: p.x, y: p.y, dir: p.dir }; }),
+        pending: S.pending ? { node: S.pending.node, x: S.pending.x, y: S.pending.y } : null,
+        route: (S.route || []).map(function (p) { return { x: p.x, y: p.y, node: p.node }; })
+      };
     }
     S.cssW = cssW; S.cssH = cssH; S.dpr = dpr;
     canvas.width = Math.max(1, Math.round(cssW * dpr));
@@ -6054,28 +6312,52 @@
     S.ctx = canvas.getContext && canvas.getContext("2d");
     if (S.ctx && S.ctx.setTransform) S.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     rebuild(false);
-    if (nx != null && S.g) {
-      S.hero.x = nx * cssW;
-      S.hero.y = ny * cssH;
-      loc = locateXY(S.g, S.hero.x, S.hero.y);
-      S.hero.x = loc.x; S.hero.y = loc.y;
+    if (keep && S.g) {
+      sx = cssW / oldW; sy = cssH / oldH;
+      S.hero.x = keep.hx * sx;
+      S.hero.y = keep.hy * sy;
+      S.hero.dir = keep.dir || S.hero.dir;
+      S.trail = [];
+      for (i = 0; i < keep.trail.length; i++) {
+        S.trail.push({ x: keep.trail[i].x * sx, y: keep.trail[i].y * sy, dir: keep.trail[i].dir });
+      }
+      pend = keep.pending;
+      if (pend && pend.node >= 0 && S.g.nodes[pend.node]) {
+        n = S.g.nodes[pend.node];
+        S.pending = { node: pend.node, x: n.x, y: n.y };
+        S.route = [{ x: n.x, y: n.y, node: pend.node }];
+        S.hero.moving = keep.moving;
+        if (S.hero.moving) S.hero.dir = dirOf(n.x - S.hero.x, n.y - S.hero.y);
+      } else if (pend) {
+        S.pending = { node: -1, x: pend.x * sx, y: pend.y * sy };
+        S.route = [{ x: S.pending.x, y: S.pending.y, node: -1 }];
+        S.hero.moving = keep.moving;
+        if (S.hero.moving) S.hero.dir = dirOf(S.pending.x - S.hero.x, S.pending.y - S.hero.y);
+      } else {
+        S.pending = null;
+        S.route = [];
+        S.hero.moving = false;
+      }
     }
     S.cache.key = "";
     statueBake = {};
   }
 
   function spawnHero() {
+    /* walkDirect1 */
     var g = S.g, n;
     if (!g) return;
     n = nodeOf(g, g.spawn) || nodeOf(g, 0);
     if (!n) return;
     S.hero.x = n.x; S.hero.y = n.y; S.hero.dir = "down"; S.hero.moving = false;
     S.route = [];
+    S.pending = null;
     S.trail = [{ x: n.x, y: n.y, dir: "down" }];
     clearTempFollowers();
   }
 
   function rebuild(resetHero) {
+    /* walkDirect1 */
     var level = liveLevel(), batch = liveBatch();
     S.level = level;
     S.batch = batch;
@@ -6084,10 +6366,6 @@
     S.adj = buildAdj(S.g);
     S.cache.key = "";
     if (resetHero) spawnHero();
-    else if (S.g) {
-      var loc = locateXY(S.g, S.hero.x, S.hero.y);
-      S.hero.x = loc.x; S.hero.y = loc.y;
-    }
   }
 
   function pushTrail() {
@@ -6100,28 +6378,36 @@
   }
 
   function fireArrive(nodeId) {
+    /* walkDirect1 */
     var g = S.g, i;
     if (!g || nodeId == null || nodeId < 0) return;
+    if (S.arriveLock === nodeId) return;
     for (i = 0; i < g.spots.length; i++) {
       if (g.spots[i] === nodeId) {
         if (isLockedSpotId(g.batch[i])) return;
+        S.arriveLock = nodeId;
         if (typeof S.onWord === "function") S.onWord(g.batch[i] | 0);
         return;
       }
     }
-    if (nodeId === g.prev && S.level > 0 && typeof S.onGate === "function") S.onGate(-1);
-    if (nodeId === g.next && S.level < 10 && typeof S.onGate === "function") S.onGate(1);
+    if (nodeId === g.prev && S.level > 0 && typeof S.onGate === "function") {
+      S.arriveLock = nodeId;
+      S.onGate(-1);
+    }
+    if (nodeId === g.next && S.level < 10 && typeof S.onGate === "function") {
+      S.arriveLock = nodeId;
+      S.onGate(1);
+    }
   }
 
   function beginRoute(newRoute, pending) {
+    /* walkDirect1 */
     S.route = newRoute || [];
     S.pending = pending || null;
+    S.arriveLock = -1;
     if (!S.route.length) {
       S.hero.moving = false;
-      if (S.pending && S.pending.node >= 0 && S.g && S.g.nodes[S.pending.node]) {
-        var pn = S.g.nodes[S.pending.node];
-        if (hypot(S.hero.x - pn.x, S.hero.y - pn.y) <= 8) fireArrive(S.pending.node);
-      }
+      if (S.pending && S.pending.node >= 0) fireArrive(S.pending.node);
       S.pending = null;
       return;
     }
@@ -6129,35 +6415,36 @@
     S.hero.dir = dirOf(S.route[0].x - S.hero.x, S.route[0].y - S.hero.y);
   }
   function goNode(id) {
-    var g = S.g, from, to;
+    /* walkDirect1 */
+    var g = S.g, n;
     if (!g || id < 0 || id >= g.nodes.length) return;
     if (lockedSpotNode(id)) return;
-    from = locateXY(g, S.hero.x, S.hero.y);
-    to = { kind: "node", id: id, x: g.nodes[id].x, y: g.nodes[id].y };
-    if (from.kind === "node" && from.id === id) {
-      S.hero.x = to.x; S.hero.y = to.y; S.hero.moving = false; S.route = [];
+    n = g.nodes[id];
+    if (!n) return;
+    if (hypot(S.hero.x - n.x, S.hero.y - n.y) <= 0.8) {
+      S.hero.moving = false; S.route = []; S.pending = null;
       fireArrive(id);
       return;
     }
-    beginRoute(planRoute(g, S.adj, from, to), { node: id });
+    beginRoute([{ x: n.x, y: n.y, node: id }], { node: id, x: n.x, y: n.y });
   }
   function goPoint(px, py) {
-    var g = S.g, hit, from, to;
+    /* walkDirect1 */
+    var g = S.g;
     if (!g) return;
     if (lockedSpotAtXY(px, py)) return;
-    hit = nearestOnNetwork(g, px, py);
-    from = locateXY(g, S.hero.x, S.hero.y);
-    if (hit.node >= 0) to = { kind: "node", id: hit.node, x: g.nodes[hit.node].x, y: g.nodes[hit.node].y };
-    else to = { kind: "edge", a: hit.a, b: hit.b, t: hit.t, x: hit.x, y: hit.y };
-    if (hypot(from.x - to.x, from.y - to.y) <= 0.8) {
-      S.hero.moving = false; S.route = [];
-      if (to.kind === "node") fireArrive(to.id);
+    px = clamp(px, 0, S.cssW, px);
+    py = clamp(py, 0, S.cssH, py);
+    if (hypot(S.hero.x - px, S.hero.y - py) <= 0.8) {
+      S.hero.moving = false; S.route = []; S.pending = null;
       return;
     }
-    beginRoute(planRoute(g, S.adj, from, to), { node: to.kind === "node" ? to.id : -1 });
+    beginRoute([{ x: px, y: py, node: -1 }], { node: -1, x: px, y: py });
   }
   function stepMove(dt) {
-    var remain = SPEED * dt, tgt, dx, dy, d, lastNode = -1, pn;
+    /* walkDirect1 */
+    var remain = SPEED * dt, tgt, dx, dy, d, pend;
+    if (S.paused) return;
     if (!S.hero.moving || !S.route.length) return;
     while (remain > 0 && S.route.length) {
       tgt = S.route[0];
@@ -6165,7 +6452,6 @@
       if (d <= remain + 0.001) {
         S.hero.x = tgt.x; S.hero.y = tgt.y;
         remain -= d;
-        if (tgt.node >= 0) lastNode = tgt.node;
         S.route.shift();
       } else {
         S.hero.dir = dirOf(dx, dy);
@@ -6177,11 +6463,9 @@
     pushTrail();
     if (!S.route.length) {
       S.hero.moving = false;
-      if (S.pending && S.pending.node >= 0 && S.g && S.g.nodes[S.pending.node]) {
-        pn = S.g.nodes[S.pending.node];
-        if (hypot(S.hero.x - pn.x, S.hero.y - pn.y) <= 8) fireArrive(S.pending.node);
-      } else if (lastNode >= 0) fireArrive(lastNode);
+      pend = S.pending;
       S.pending = null;
+      if (pend && pend.node >= 0) fireArrive(pend.node);
     }
   }
 
@@ -6224,6 +6508,16 @@
     y = (src.clientY - rect.top) * (S.cssH / Math.max(1, rect.height));
     return { x: x, y: y };
   }
+  function toastLockedSpot(id) {
+    var el, o, msg;
+    o = spotOutcome(id);
+    msg = o === "miss" ? "未識讀，隔關再試" : "已讀啱 ✓";
+    el = root.document && root.document.getElementById ? root.document.getElementById("toast") : null;
+    if (!el) return;
+    el.textContent = msg;
+    if (el.classList) el.classList.add("show");
+    setTimeout(function () { if (el.classList) el.classList.remove("show"); }, 1400);
+  }
   function onTap(ev) {
     var p, si, gate;
     if (S.paused || !S.g) return;
@@ -6232,7 +6526,10 @@
     if (!p) return;
     si = hitSpot(p.x, p.y);
     if (si >= 0) {
-      if (isLockedSpotId(S.g.batch[si])) return;
+      if (isLockedSpotId(S.g.batch[si])) {
+        toastLockedSpot(S.g.batch[si]);
+        return;
+      }
       goNode(S.g.spots[si]);
       return;
     }
@@ -6309,11 +6606,26 @@
     if (typeof root.requestAnimationFrame === "function") S.raf = root.requestAnimationFrame(loop);
     else drawFrame(0);
   }
+  function overlayVisible() {
+    var doc = root.document, ids = ["askMask", "winMask", "missMask", "celeMask"], i, el;
+    if (!doc || typeof doc.getElementById !== "function") return false;
+    for (i = 0; i < ids.length; i++) {
+      el = doc.getElementById(ids[i]);
+      if (el && el.classList && typeof el.classList.contains === "function" && el.classList.contains("show")) return true;
+    }
+    return false;
+  }
   function refresh() {
+    /* walkDirect1 */
     if (!S.mounted) return;
+    S.pending = null;
+    S.route = [];
+    S.hero.moving = false;
+    S.arriveLock = -1;
     clearTempFollowers();
     fitCanvas();
     rebuild(true);
+    if (!overlayVisible()) S.paused = false;
   }
   function result(id, ok) {
     var g = S.g, i, n, pet, parts = [], k;
@@ -6332,8 +6644,14 @@
     S.fx = { id: id, ok: !!ok, pet: pet, x: n.x, y: n.y, u: 0, dur: ok ? 0.7 : 0.55, parts: parts };
   }
   function pause(flag) {
+    /* walkDirect1 */
     S.paused = !!flag;
-    if (S.paused) { S.hero.moving = false; S.route = []; }
+    if (S.paused) {
+      S.hero.moving = false;
+      S.route = [];
+      S.pending = null;
+      S.arriveLock = -1;
+    }
   }
   function debug() {
     var g = S.g, spots = [], i, n, id;
@@ -8961,7 +9279,8 @@
         '<i style="--pct:' + Math.round(current / total * 100) + '%"></i>';
       var rtxt = round >= 3 ? "完成" : ("第" + round + "輪");
       $("locName").textContent = L[lv] || "森林";
-      $("locMeta").textContent = ((T && T.mode === "hard") ? "混合挑戰" : P[lv]) + " · " + rtxt + " " + p.n + "/" + p.total;
+      $("locMeta").textContent = ((T && T.mode === "hard") ? "混合挑戰" : P[lv]) + " · " + rtxt + " " + p.n + "/" + p.total +
+        (round < 3 && regionDone(lv) ? " · 本區完成，撳「地區」再出發" : "");
       var mode = T && T.mode === "hard" ? "hard" : "easy";
       $("modeBtn").textContent = mode === "hard" ? "困難" : "容易";
       $("modeBtn").className = mode === "hard" ? "hard" : "";
@@ -9215,10 +9534,18 @@
       startAskClock(keepDeadline);
       if (askClock.on && (!practice || (window.Trip && window.Trip.gap))) askPendSave(encId, askClock.deadline);
     }
+    function overlayOpen() {
+      return $("askMask").classList.contains("show") ||
+        $("winMask").classList.contains("show") ||
+        $("missMask").classList.contains("show") ||
+        $("celeMask").classList.contains("show");
+    }
     function onWord(id) {
       var T = window.Trip;
       id = id | 0;
-      if (busy || !T) return;
+      if (!T) return;
+      if (busy && overlayOpen()) return;
+      if (busy && !overlayOpen()) busy = false;
       if (typeof T.outcome === "function") {
         var locked = T.outcome(id);
         if (locked === "win" || locked === "miss") return;
@@ -9589,7 +9916,7 @@
       hide("missMask");
       cancelAskClock();
       bind();
-      if (T && T.hold && T.round < 3 && typeof T.advance === "function") T.advance();
+      if (T && T.hold && T.round < 3 && !regionDone(T.level) && typeof T.advance === "function") T.advance();
       paintHud();
       if (window.World && typeof window.World.mount === "function") {
         window.World.mount(canvas, onWord, onGate);
@@ -13972,7 +14299,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">3.7</span>
+<span id="relBadge" aria-hidden="true">3.8</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

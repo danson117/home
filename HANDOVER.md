@@ -12,6 +12,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-26 屋企電腦
 
+- Karson Learn **3.8**：詞語伙伴大冒險維持唯一穩定入口 `./word-adventure/index.html?from=karson`。區域答對／答錯鎖石像，錯題隔一關（N+2）再試；地圖可行走直達（`walkDirect1`）同區域進度 `saveArea`。雪地起步改 scenic joint 17，離開舊 node 14。HTML `data-karson-release`、右下角版本同 `karson-release.json` 同步 3.8。回歸：`node tests/word-adventure-return.cjs`。本機 snow QA final／fixed、diagonal、pass-through 已過。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-26 屋企電腦
+
 - 語音文件對齊已核實結果：只改 `VOICE_POLICY.md` 同呢頁開頭語音條。普通新繁體中文仍預設 JMTL Qwen3-TTS 1.7B `hk_voice_343`；桌面已用本機 `hk_tts.py` 合成 28.48 秒、實際 1x。iPad 本機 Qwen 未做、未核實。現有讀音保留曉曼 397 段 MP3 同 2 段 WAV。英文 Heart 已喺 Alpha Learn **5.14**、Karson Learn **3.7** 出街；公開網站檔已核對。隔離 Edge 離線新句、兩邊介面播放同標點開關已過，唔係真 iPad。GitHub `danson117/home`。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-26 屋企電腦

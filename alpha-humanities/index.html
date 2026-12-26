@@ -2435,10 +2435,10 @@
     return x - w * 0.5 >= 2 && x + w * 0.5 <= W - 2 && y - h * 0.58 >= 2 && y + h * 0.42 <= H - 2;
   }
   function drawPineProc(ctx, x, y, sc, snow) {
-    var i, layer, span, rise, cy, pal, trunkTop, trunkBase;
+    var i, layer, span, rise, cy, pal, trunkTop, trunkBase, peakY, hemY, left, right, dip, scallop, s, midX, nx;
     pal = snow
-      ? { outline: "#1A3A34", dark: "#245848", mid: "#2E6858", lite: "#3E7E6C", snow: "#F4FBFF", hi: "#D8F0EA", trunk: "#6A4A38", trunkDk: "#4A3024", trunkHi: "#8A6A52" }
-      : { outline: "#1A3E22", dark: "#246832", mid: "#2F7E3A", lite: "#3E9446", snow: "#C8E8A8", hi: "#8ED878", trunk: "#8B5A32", trunkDk: "#5E3A20", trunkHi: "#C49258" };
+      ? { outline: "#143832", dark: "#1E4E44", mid: "#2A6254", lite: "#3A7868", snow: "#F4FBFF", hi: "#D8F0EA", trunk: "#6A4A38", trunkDk: "#4A3024", trunkHi: "#8A6A52" }
+      : { outline: "#16382C", dark: "#1E5434", mid: "#2C743C", lite: "#3C8C48", snow: "#C8E8A8", hi: "#8ED878", trunk: "#8B5A32", trunkDk: "#5E3A20", trunkHi: "#C49258" };
     shadow(ctx, x, y + 10 * sc, 12 * sc, 4.2 * sc);
     trunkBase = y + 9.2 * sc;
     trunkTop = y - 8.5 * sc;
@@ -2475,34 +2475,85 @@
       ctx.moveTo(x, cy + 1.4 * sc);
       ctx.quadraticCurveTo(x + span * 0.42, cy + rise * 0.18, x + span * 0.92, cy + rise * 0.42);
       ctx.stroke();
-      for (i = -1; i <= 1; i++) {
+      /* full-fir-canopy */
+      peakY = cy - rise * 1.5;
+      hemY = cy + rise * 0.50;
+      left = x - span;
+      right = x + span;
+      dip = rise * 0.20;
+      scallop = 5;
+      ctx.beginPath();
+      ctx.moveTo(left, hemY);
+      for (s = 0; s < scallop; s++) {
+        midX = left + (right - left) * ((s + 0.5) / scallop);
+        nx = left + (right - left) * ((s + 1) / scallop);
+        ctx.quadraticCurveTo(midX, hemY + dip, nx, hemY - dip * 0.10);
+      }
+      ctx.quadraticCurveTo(x + span * 0.40, cy - rise * 0.18, x, peakY);
+      ctx.quadraticCurveTo(x - span * 0.40, cy - rise * 0.18, left, hemY);
+      ctx.closePath();
+      ctx.fillStyle = pal.outline;
+      ctx.fill();
+      ctx.strokeStyle = pal.outline;
+      ctx.lineWidth = Math.max(0.9, 1.2 * sc);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(left + span * 0.07, hemY - rise * 0.04);
+      for (s = 0; s < scallop; s++) {
+        midX = left + span * 0.07 + (right - left - span * 0.14) * ((s + 0.5) / scallop);
+        nx = left + span * 0.07 + (right - left - span * 0.14) * ((s + 1) / scallop);
+        ctx.quadraticCurveTo(midX, hemY + dip * 0.72, nx, hemY - dip * 0.08);
+      }
+      ctx.quadraticCurveTo(x + span * 0.34, cy - rise * 0.10, x, peakY + rise * 0.22);
+      ctx.quadraticCurveTo(x - span * 0.34, cy - rise * 0.10, left + span * 0.07, hemY - rise * 0.04);
+      ctx.closePath();
+      ctx.fillStyle = pal.dark;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - span * 0.78, hemY - rise * 0.10);
+      ctx.quadraticCurveTo(x - span * 0.28, cy + rise * 0.02, x, peakY + rise * 0.38);
+      ctx.quadraticCurveTo(x + span * 0.28, cy + rise * 0.02, x + span * 0.78, hemY - rise * 0.10);
+      ctx.quadraticCurveTo(x + span * 0.22, cy + rise * 0.28, x, cy + rise * 0.18);
+      ctx.quadraticCurveTo(x - span * 0.22, cy + rise * 0.28, x - span * 0.78, hemY - rise * 0.10);
+      ctx.closePath();
+      ctx.fillStyle = pal.mid;
+      ctx.fill();
+      ctx.fillStyle = pal.lite;
+      ctx.globalAlpha = 0.42;
+      ctx.beginPath();
+      ctx.ellipse(x - span * 0.20, cy - rise * 0.42, span * 0.20, rise * 0.16, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + span * 0.18, cy - rise * 0.34, span * 0.16, rise * 0.13, 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (snow) {
+        ctx.fillStyle = pal.snow;
+        ctx.globalAlpha = 0.95;
         ctx.beginPath();
-        ctx.moveTo(x + i * span * 0.08, cy - rise * 0.72);
-        ctx.quadraticCurveTo(x + i * span * 0.55 - span * 0.18, cy - rise * 0.05, x + i * span * 0.22 - span * 0.78, cy + rise * 0.55);
-        ctx.quadraticCurveTo(x + i * span * 0.10, cy + rise * 0.22, x + i * span * 0.08, cy - rise * 0.72);
+        ctx.moveTo(x, peakY + rise * 0.10);
+        ctx.quadraticCurveTo(x - span * 0.46, cy - rise * 0.62, left + span * 0.06, hemY - rise * 0.02);
+        ctx.quadraticCurveTo(x - span * 0.52, hemY + dip * 0.55, x - span * 0.30, cy + rise * 0.10);
+        ctx.quadraticCurveTo(x - span * 0.10, cy - rise * 0.22, x, peakY + rise * 0.46);
         ctx.closePath();
-        ctx.fillStyle = pal.outline;
         ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(x + i * span * 0.06, cy - rise * 0.58);
-        ctx.quadraticCurveTo(x + i * span * 0.50 - span * 0.16, cy + rise * 0.02, x + i * span * 0.18 - span * 0.68, cy + rise * 0.42);
-        ctx.quadraticCurveTo(x + i * span * 0.08, cy + rise * 0.16, x + i * span * 0.06, cy - rise * 0.58);
+        ctx.moveTo(x, peakY + rise * 0.10);
+        ctx.quadraticCurveTo(x + span * 0.46, cy - rise * 0.62, right - span * 0.06, hemY - rise * 0.02);
+        ctx.quadraticCurveTo(x + span * 0.52, hemY + dip * 0.55, x + span * 0.30, cy + rise * 0.10);
+        ctx.quadraticCurveTo(x + span * 0.10, cy - rise * 0.22, x, peakY + rise * 0.46);
         ctx.closePath();
-        ctx.fillStyle = i === 0 ? pal.mid : pal.dark;
         ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x + i * span * 0.04, cy - rise * 0.50);
-        ctx.quadraticCurveTo(x + i * span * 0.28 - span * 0.10, cy - rise * 0.08, x + i * span * 0.10 - span * 0.34, cy + rise * 0.10);
-        ctx.quadraticCurveTo(x + i * span * 0.04, cy - rise * 0.02, x + i * span * 0.04, cy - rise * 0.50);
-        ctx.closePath();
-        ctx.fillStyle = pal.lite;
-        ctx.fill();
-        ctx.strokeStyle = pal.snow;
-        ctx.globalAlpha = snow ? 0.92 : 0.38;
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.strokeStyle = pal.hi;
+        ctx.globalAlpha = 0.40;
         ctx.lineWidth = Math.max(0.8, 1.15 * sc);
         ctx.beginPath();
-        ctx.moveTo(x + i * span * 0.05, cy - rise * 0.46);
-        ctx.quadraticCurveTo(x + i * span * 0.30 - span * 0.12, cy - rise * 0.02, x + i * span * 0.12 - span * 0.40, cy + rise * 0.16);
+        ctx.moveTo(x - span * 0.06, peakY + rise * 0.38);
+        ctx.quadraticCurveTo(x - span * 0.40, cy - rise * 0.12, x - span * 0.70, hemY - rise * 0.10);
+        ctx.moveTo(x + span * 0.06, peakY + rise * 0.38);
+        ctx.quadraticCurveTo(x + span * 0.40, cy - rise * 0.12, x + span * 0.70, hemY - rise * 0.10);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }

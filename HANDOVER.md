@@ -10,6 +10,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 **分倉（2026-10-30）：** `danson117/home`＝**家庭 only**（Home、Alpha、Karson、`family/hx-shared-sync.js`、Supabase `kcoszufshvvpxikpzlue`、Life OS 外部連結）。**冇 `HX/` 目錄。** 公司 HAECO HX SSOT＝`danson236051/danson236051.github.io`（Vercel `danson236051githubio`、Supabase `wmswfnrjfkevvhkpbpxd`）。
 
+## 2026-12-26 屋企電腦
+
+- 常設規矩：更新 Karson 學習遊戲時，每個遊戲只留一個穩定入口同 URL；就地更新現有遊戲；唔開編號續集，亦唔並行留舊版；保留用戶進度；出街前先核對現有卡片。Karson Learn **3.4**：退役舊 **小龍探險隊**，只留 **詞語伙伴大冒險** `./word-adventure/index.html?from=karson`，返回 `../Karson_Learn.html`。自動檢查 `karson-refresh.js` 前台安全點。HTML `data-karson-release` 同 `karson-release.json` 保持同步。GitHub `danson117/home` → Vercel。冇改 Supabase。未核實測試或部署前唔當已成功。
+
 ## 2026-12-25 屋企電腦（Desktop-Yanson）
 
 - Karson Learn **v3.2**：中文選單加嵌入 **中文 · 小龍探險隊**。小二第 7 頁性格詞 38 個，廣東話玩法。Home 整體 **v3.5**（`data-version` 3.5；cache-bust `Karson_Learn.html?v=3.2`）。刷新選單同已開分頁。GitHub `danson117/home` → Vercel。未核實 live 前唔當已出街。冇改 Supabase。唔開 Chrome。

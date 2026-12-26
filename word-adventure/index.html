@@ -8,6 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="3.4"></script>
   <style>
     :root {
       --sap: #071428;
@@ -396,7 +397,7 @@
   <div class="mask" id="missMask" role="dialog" aria-modal="true" aria-labelledby="missTitle">
     <div class="sheet">
       <div class="head">
-        <h2 id="missTitle">再試吓</h2>
+        <h2 id="missTitle">隔一關再試</h2>
         <button type="button" class="x" id="missClose" aria-label="關閉">關閉</button>
       </div>
       <p class="hint">加油！正確讀音係</p>
@@ -426,8 +427,8 @@
   <div class="mask" id="mapMask" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
     <div class="sheet">
       <div class="head">
-        <h2 id="mapTitle">揀地區</h2>
-        <a id="karsonBack" class="karsonBack" href="../Karson_Learn.html?v=3.3" hidden>回學習首頁</a>
+        <h2 id="mapTitle">揀地區<span class="mapVer" aria-hidden="true">v3.4</span></h2>
+        <a id="karsonBack" class="karsonBack" href="../Karson_Learn.html" hidden>回學習首頁</a>
         <button type="button" class="x" id="mapClose" aria-label="關閉">關閉</button>
       </div>
       <div class="lands" id="landGrid"></div>
@@ -2991,10 +2992,16 @@
   "use strict";
 
   var KEY = "xiaolong-v36";
+  var HW_KEY = "xiaolong-v36-hw";
+  var BAK_KEY = "xiaolong-v36-rawbak";
+  var LEGACY_KEY = "xiaolong-explore-v1";
+  var NOLEGACY_KEY = "xiaolong-v36-nolegacy";
   var NWORD = 399;
   var NLV = 11;
   var CAP = 12;
   var PETS = 399;
+  var WORDS33 = "開心 高興 快樂 愉快 興奮 歡樂 喜悅 滿意 滿足 驚奇 生氣 憤怒 討厭 厭惡 傷心 難過 難受 心痛 失望 氣餒 痛苦 後悔 擔心 害怕 驚慌 焦急 不安 緊張 害羞 難為情 激動 煩躁 難忘 笑咪咪 樂呵呵 笑哈哈 喜滋滋 歡天喜地 興高采烈 歡歡喜喜 眉開眼笑 笑逐顏開 手舞足蹈 神氣 氣沖沖 面紅耳赤 咬牙切齒 垂頭喪氣 無精打采 淚如雨下 臉色發白 眼神飄忽 神色慌張 渾身發抖 心跳加速 冷汗直流 開朗 活潑 好動 熱情 樂觀 積極 誠實 善良 溫柔 體貼 正直 謙虛 樂於助人 善解人意 聰明 認真 勤力 成熟 小心謹慎 堅強 勇敢 頑皮 調皮 懶惰 好吃懶做 愚笨 任性 衝動 固執 驕傲 傲慢 急躁 膽小 悲觀 狡猾 貪心 冷漠 自私自利 蘋果 香蕉 西瓜 草莓 葡萄 橙子 柚子 荔枝 龍眼 櫻桃 楊桃 梨子 鳳梨 蜜瓜 哈密瓜 茄子 冬瓜 南瓜 黃瓜 菠菜 生菜 蘿蔔 大白菜 西蘭花 椰菜花 西紅柿 番茄 馬鈴薯 土豆 番薯 地瓜 牛奶 汽水 糖果 蛋糕 餅乾 雞蛋 雞腿 零食 巧克力 甜 酸 苦 辣 鹹 可口 美味 清淡 濃郁 香甜 麻辣 酸溜溜 油膩膩 淡而無味 軟 硬 香脆 黏稠 爽滑 爽口 軟綿綿 布偶 跳棋 拼圖 積木 繩子 皮球 氣球 飛盤 風箏 洋娃娃 玩具熊 機器人 玩具槍 遙控車 音樂盒 七巧板 遊戲機 紙牌遊戲 棋盤遊戲 模型飛機 書包 課本 作業本 筆記本 手冊 字典 紙張 鉛筆 圓珠筆 文具盒 尺子 橡皮 剪刀 顏色筆 畫筆 衣裳 口袋 褲子 裙子 連衣裙 外套 毛衣 雨衣 手套 襪子 帽子 皮鞋 球鞋 運動鞋 大 小 長 短 方 圓 尖 彎 粗 幼 光滑 平坦 扁平 明亮 美麗 漂亮 乾淨 骯髒 柔軟 堅硬 整齊 亮晶晶 金閃閃 毛茸茸 圓乎乎 胖乎乎 閃閃發光 五彩繽紛 有趣 益智 神奇 自動 電動 先進 時尚 輕便 耐用 多用途 變化多端 鮮紅 桃紅 橘紅 棗紅 殷紅 紅彤彤 黃澄澄 金燦燦 翠綠 碧綠 綠油油 綠茸茸 青翠 青森森 碧藍 寶藍 蔚藍 暗灰 灰濛濛 雪白 白皚皚 白茫茫 黝黑 漆黑 黑漆漆 黑沉沉 五顏六色 五光十色 萬紫千紅 白天 黑夜 日出 日落 早上 晚上 凌晨 清晨 上午 中午 正午 下午 黃昏 傍晚 深夜 午夜 伯父 伯母 叔叔 嬸嬸 姑姑 姑丈 姑母 舅舅 舅母 姨姨 姨丈 姨母 姪兒 侄子 姪女 外甥 外甥女 孫兒 孫女 表哥 表姐 表弟 表妹 鄰居 朋友 途人 新郎 新娘 客人 顧客 乘客 旅客 遊客 老闆 售貨員 服務員 廚師 司機 餐廳 警署 郵局 酒樓 酒店 快餐店 商場 醫院 診所 工廠 大廈 電影院 消防局 辦公室 圖書館 超級市場 百貨公司 購物中心 遊客中心 郊外 郊野公園 森林 沙灘 觀景台 遊樂場 球場 健身徑 自然教育徑 購物 買菜 點菜 結賬 付款 找贖 表演 畫畫 跳舞 閱讀 學習 參觀 逛街 散步 旅行 旅遊 拍照 野餐 燒烤 遠足 登高 騎馬 乘車 乘船 乘搭飛機 上茶樓 看展覽 彈鋼琴 放風箏 做早操 盪秋千 溜滑梯 騎自行車 天朗氣清 風和日麗 陽光普照 烈日當空 秋高氣爽 萬里無雲 烏雲密佈 細雨綿綿 大雨滂沱 傾盆大雨 狂風暴雨 風雨交加".split(" ");
+  var LEGACY38 = ["開朗", "活潑", "好動", "熱情", "樂觀", "積極", "誠實", "善良", "溫柔", "體貼", "正直", "謙虛", "樂於助人", "善解人意", "聰明", "認真", "勤力", "成熟", "小心謹慎", "堅強", "勇敢", "頑皮", "調皮", "懶惰", "好吃懶做", "愚笨", "任性", "衝動", "固執", "驕傲", "傲慢", "急躁", "膽小", "悲觀", "狡猾", "貪心", "冷漠", "自私自利"];
 
   function words() {
     var w = root.WORDS;
@@ -3021,23 +3028,231 @@
     }
   }
 
+  function warnWrite() {
+    try {
+      var doc = root.document;
+      var el;
+      if (!doc || !doc.body) return;
+      el = doc.getElementById("saveWarn36");
+      if (!el) {
+        el = doc.createElement("div");
+        el.id = "saveWarn36";
+        el.setAttribute("role", "status");
+        el.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:90;padding:8px 10px;border:2px solid #8a1f12;border-radius:12px;background:#fff2ba;color:#8a1f12;font:800 14px sans-serif;text-align:center";
+        doc.body.appendChild(el);
+      }
+      el.textContent = "進度未能儲存。請勿關閉，稍後再試。";
+    } catch (e) {}
+  }
+
+  function backupRawText(text, why) {
+    var s = store();
+    var prev, pack;
+    if (!s || text == null || text === "") return;
+    try {
+      prev = s.getItem(BAK_KEY);
+      if (prev) return;
+      pack = JSON.stringify({ t: Date.now(), why: why || "", raw: String(text) });
+      s.setItem(BAK_KEY, pack);
+    } catch (e) {
+      warnWrite();
+    }
+  }
+
+  function parseMaybe(text) {
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return null;
+    }
+  }
+
   function loadRaw() {
     var s = store();
+    var rawText, parsed, bak, bakRaw;
     if (!s) return null;
     try {
-      var t = s.getItem(KEY);
-      return t ? JSON.parse(t) : null;
+      rawText = s.getItem(KEY);
     } catch (e) {
+      return null;
+    }
+    if (!rawText) {
+      try {
+        bak = parseMaybe(s.getItem(BAK_KEY));
+        bakRaw = bak && bak.raw ? parseMaybe(bak.raw) : null;
+        return bakRaw && typeof bakRaw === "object" ? bakRaw : null;
+      } catch (e2) {
+        return null;
+      }
+    }
+    parsed = parseMaybe(rawText);
+    if (parsed && typeof parsed === "object") return parsed;
+    backupRawText(rawText, "corrupt-main");
+    try {
+      bak = parseMaybe(s.getItem(BAK_KEY));
+      bakRaw = bak && bak.raw ? parseMaybe(bak.raw) : parseMaybe(s.getItem(BAK_KEY));
+      return bakRaw && typeof bakRaw === "object" && bakRaw.marks ? bakRaw : null;
+    } catch (e3) {
       return null;
     }
   }
 
   function saveRaw(obj) {
     var s = store();
+    var cur;
+    if (!s) {
+      warnWrite();
+      return false;
+    }
+    try {
+      cur = s.getItem(KEY);
+      if (cur && !parseMaybe(cur)) backupRawText(cur, "overwrite-corrupt");
+      s.setItem(KEY, JSON.stringify(obj));
+      return true;
+    } catch (e) {
+      warnWrite();
+      return false;
+    }
+  }
+
+  function wordIds() {
+    var w = words();
+    var out = [];
+    var i, rec;
+    if (w.length) {
+      for (i = 0; i < w.length; i++) {
+        rec = w[i];
+        out.push(rec && rec.word ? rec.word : (WORDS33[i] || ("#" + i)));
+      }
+      return out;
+    }
+    return WORDS33.slice();
+  }
+
+  function clampMark(v) {
+    v = v | 0;
+    if (v < 0) return 0;
+    if (v > 2) return 2;
+    return v;
+  }
+
+  function indexByWordNow() {
+    var ids = wordIds();
+    var map = Object.create(null);
+    var i;
+    for (i = 0; i < ids.length; i++) map[ids[i]] = i;
+    return map;
+  }
+
+  function applyMarksByWords(dst, srcMarks, srcWords) {
+    var map = indexByWordNow();
+    var i, w, v, at;
+    if (!dst || !srcMarks || !srcMarks.length) return;
+    if (srcWords && srcWords.length) {
+      for (i = 0; i < srcMarks.length && i < srcWords.length; i++) {
+        w = srcWords[i];
+        at = map[w];
+        if (at == null) continue;
+        v = clampMark(srcMarks[i]);
+        if (v > (dst[at] | 0)) dst[at] = v;
+      }
+      return;
+    }
+    for (i = 0; i < srcMarks.length; i++) {
+      w = WORDS33[i];
+      at = w != null ? map[w] : null;
+      if (at == null && i < dst.length) at = i;
+      if (at == null || at >= dst.length) continue;
+      v = clampMark(srcMarks[i]);
+      if (v > (dst[at] | 0)) dst[at] = v;
+    }
+  }
+
+  function readHw() {
+    var s = store();
+    var raw, hwWords, out;
+    out = { v: 1, words: {} };
+    if (!s) return out;
+    try {
+      raw = parseMaybe(s.getItem(HW_KEY));
+    } catch (e) {
+      raw = null;
+    }
+    hwWords = raw && raw.words && typeof raw.words === "object" ? raw.words : null;
+    if (!hwWords) return out;
+    out.words = hwWords;
+    return out;
+  }
+
+  function writeHwMax(marks, ids) {
+    var s = store();
+    var hw = readHw();
+    var i, w, v, changed = false;
+    if (!s) {
+      warnWrite();
+      return;
+    }
+    ids = ids || wordIds();
+    for (i = 0; i < marks.length; i++) {
+      w = ids[i];
+      v = clampMark(marks[i]);
+      if (!w || v < 1) continue;
+      if ((hw.words[w] | 0) < v) {
+        hw.words[w] = v;
+        changed = true;
+      }
+    }
+    if (!changed && s.getItem(HW_KEY)) return;
+    try {
+      hw.v = 1;
+      s.setItem(HW_KEY, JSON.stringify(hw));
+    } catch (e) {
+      warnWrite();
+    }
+  }
+
+  function applyHw(dst) {
+    var hw = readHw();
+    var map = indexByWordNow();
+    var w, at, v;
+    for (w in hw.words) {
+      if (!Object.prototype.hasOwnProperty.call(hw.words, w)) continue;
+      at = map[w];
+      if (at == null) continue;
+      v = clampMark(hw.words[w]);
+      if (v > (dst[at] | 0)) dst[at] = v;
+    }
+  }
+
+  function mergeLegacy38(dst) {
+    var s = store();
+    var raw, caught, map, i, w, at;
     if (!s) return;
     try {
-      s.setItem(KEY, JSON.stringify(obj));
-    } catch (e) {}
+      if (s.getItem(NOLEGACY_KEY)) return;
+    } catch (e0) {}
+    try {
+      raw = parseMaybe(s.getItem(LEGACY_KEY));
+    } catch (e1) {
+      return;
+    }
+    if (!raw || raw.v !== 1 || !raw.caught || typeof raw.caught !== "object") return;
+    caught = raw.caught;
+    map = indexByWordNow();
+    for (i = 0; i < 38; i++) {
+      if (!caught[i] && !caught[String(i)]) continue;
+      w = LEGACY38[i];
+      at = map[w];
+      if (at == null) continue;
+      if ((dst[at] | 0) < 1) dst[at] = 1;
+    }
+  }
+
+  function mergeLiveMax(marks) {
+    var raw = loadRaw();
+    if (raw && raw.marks) applyMarksByWords(marks, raw.marks, raw.words);
+    applyHw(marks);
   }
 
   function zeros(n) {
@@ -3159,6 +3374,9 @@
       missId: -1,
       missSlot: -1,
       missIds: [],
+      missSkip: {},
+      gap: false,
+      gapSeen: [],
       hardSeed: { 1: 0, 2: 0 },
       hardOrder: { 1: null, 2: null },
       easySeq: {},
@@ -3167,9 +3385,9 @@
   }
 
   function validMarks(m, n) {
-    if (!m || m.length !== n) return false;
-    var i, v;
-    for (i = 0; i < n; i++) {
+    if (!m || !m.length) return false;
+    var i, v, lim = m.length < n ? m.length : n;
+    for (i = 0; i < lim; i++) {
       v = m[i] | 0;
       if (v < 0 || v > 2) return false;
     }
@@ -3177,19 +3395,8 @@
   }
 
   function repairMarks(marks) {
-    var i, open = false;
     if (!marks || !marks.length) return false;
-    for (i = 0; i < marks.length; i++) {
-      if ((marks[i] | 0) < 1) {
-        open = true;
-        break;
-      }
-    }
-    if (!open) return false;
-    for (i = 0; i < marks.length; i++) {
-      if ((marks[i] | 0) > 1) marks[i] = 1;
-    }
-    return true;
+    return false;
   }
 
   function readMissIds(raw, n) {
@@ -3203,21 +3410,48 @@
     return uniqInts(src, 0, n - 1);
   }
 
+  function readMissSkip(raw, missIds, n) {
+    var out = {};
+    var src = raw && raw.missSkip && typeof raw.missSkip === "object" ? raw.missSkip : null;
+    var i, id, v;
+    for (i = 0; i < missIds.length; i++) {
+      id = missIds[i] | 0;
+      if (id < 0 || id >= n) continue;
+      if (src && src[id] != null) {
+        v = src[id] | 0;
+        out[id] = v > 0 ? v : 0;
+      } else if (src && src[String(id)] != null) {
+        v = src[String(id)] | 0;
+        out[id] = v > 0 ? v : 0;
+      } else {
+        /* Legacy missIds with no age: treat as just missed (skip next wave). */
+        out[id] = 1;
+      }
+    }
+    return out;
+  }
+
   function restore() {
     var n = nWords();
     var raw = loadRaw();
     var st = freshState();
     var i, v;
-    if (!raw || typeof raw !== "object") return st;
+    if (!raw || typeof raw !== "object") {
+      applyHw(st.marks);
+      mergeLegacy38(st.marks);
+      return st;
+    }
     if (raw.mode === "hard" || raw.mode === "easy") st.mode = raw.mode;
     st.level = clampLv(raw.level);
     st.wave = raw.wave | 0;
     if (st.wave < 0) st.wave = 0;
     v = raw.round | 0;
     st.round = v === 2 || v === 3 ? v : 1;
-    if (validMarks(raw.marks, n)) {
-      for (i = 0; i < n; i++) st.marks[i] = raw.marks[i] | 0;
+    if (raw.marks && raw.marks.length) {
+      applyMarksByWords(st.marks, raw.marks, raw.words);
     }
+    applyHw(st.marks);
+    mergeLegacy38(st.marks);
     if (repairMarks(st.marks)) st.round = 1;
     st.team = uniqInts(raw.team, 0, PETS - 1).slice(0, 3);
     st.batch = uniqInts(raw.batch, 0, n - 1).slice(0, CAP);
@@ -3225,6 +3459,9 @@
     st.missIds = readMissIds(raw, n);
     st.missId = st.missIds.length ? st.missIds[0] : -1;
     st.missSlot = raw.missSlot == null ? -1 : raw.missSlot | 0;
+    st.missSkip = readMissSkip(raw, st.missIds, n);
+    st.gap = !!raw.gap;
+    st.gapSeen = uniqInts(raw.gapSeen, 0, n - 1);
     if (raw.hardSeed && typeof raw.hardSeed === "object") {
       st.hardSeed[1] = raw.hardSeed[1] >>> 0;
       st.hardSeed[2] = raw.hardSeed[2] >>> 0;
@@ -3241,23 +3478,30 @@
   var state = restore();
 
   function persist() {
+    var ids = wordIds();
+    mergeLiveMax(state.marks);
     saveRaw({
       mode: state.mode,
       level: state.level,
       wave: state.wave,
       round: state.round,
       marks: state.marks,
+      words: ids,
       team: state.team,
       batch: state.batch,
       hold: state.hold,
       missId: state.missId,
       missSlot: state.missSlot,
       missIds: state.missIds,
+      missSkip: state.missSkip,
+      gap: !!state.gap,
+      gapSeen: state.gapSeen || [],
       hardSeed: state.hardSeed,
       hardOrder: state.hardOrder,
       easySeq: state.easySeq,
       cursor: state.cursor
     });
+    writeHwMax(state.marks, ids);
   }
 
   function ensureHard(round) {
@@ -3380,20 +3624,49 @@
     }
   }
 
+  function skipOf(id) {
+    if (!state.missSkip) state.missSkip = {};
+    return state.missSkip[id] | 0;
+  }
+
+  function setSkip(id, n) {
+    if (!state.missSkip) state.missSkip = {};
+    state.missSkip[id] = n > 0 ? n : 0;
+  }
+
+  function tickSkip() {
+    /* Real wave advance ages every waiting miss. Load/restore must not call this. */
+    var i, id, v;
+    pruneMisses();
+    for (i = 0; i < state.missIds.length; i++) {
+      id = state.missIds[i];
+      v = skipOf(id);
+      if (v > 0) setSkip(id, v - 1);
+    }
+  }
+
+  function isWaitingMiss(id) {
+    return skipOf(id) > 0;
+  }
+
   function pruneMisses() {
     var n = state.marks.length;
     var src = state.missIds && state.missIds.length ? state.missIds : (state.missId >= 0 ? [state.missId] : []);
     var out = [];
     var seen = {};
+    var nextSkip = {};
     var i, id;
+    if (!state.missSkip) state.missSkip = {};
     for (i = 0; i < src.length; i++) {
       id = src[i] | 0;
       if (id < 0 || id >= n || seen[id]) continue;
       if (isDoneRound(id)) continue;
       seen[id] = 1;
       out.push(id);
+      nextSkip[id] = state.missSkip[id] != null ? (state.missSkip[id] | 0) : (state.missSkip[String(id)] | 0);
     }
     state.missIds = out;
+    state.missSkip = nextSkip;
     syncMissScalar();
   }
 
@@ -3407,6 +3680,7 @@
     state.missIds = next;
     state.missId = id;
     state.missSlot = slot;
+    setSkip(id, 1);
   }
 
   function clearMiss(id) {
@@ -3417,13 +3691,17 @@
       if (state.missIds[i] !== id) next.push(state.missIds[i]);
     }
     state.missIds = next;
+    if (state.missSkip) delete state.missSkip[id];
     syncMissScalar();
   }
 
   function clearAllMisses() {
     state.missIds = [];
+    state.missSkip = {};
     state.missId = -1;
     state.missSlot = -1;
+    state.gap = false;
+    state.gapSeen = [];
   }
 
   function pendingInPool(level) {
@@ -3433,39 +3711,96 @@
     pruneMisses();
     for (i = 0; i < state.missIds.length; i++) {
       id = state.missIds[i];
+      if (isWaitingMiss(id)) continue;
       if (pool.indexOf(id) >= 0 && !isDoneRound(id)) out.push(id);
+    }
+    return out;
+  }
+
+  function waitingMisses() {
+    var out = [];
+    var i, id;
+    pruneMisses();
+    for (i = 0; i < state.missIds.length; i++) {
+      id = state.missIds[i];
+      if (isWaitingMiss(id) && !isDoneRound(id)) out.push(id);
+    }
+    return out;
+  }
+
+  function openRemaining(level) {
+    var rem = remaining(level);
+    var out = [];
+    var i, id;
+    for (i = 0; i < rem.length; i++) {
+      id = rem[i];
+      if (!isWaitingMiss(id)) out.push(id);
+    }
+    return out;
+  }
+
+  function knownPractice(level) {
+    var pool = poolOf(level);
+    var out = [];
+    var i, id, n;
+    for (i = 0; i < pool.length; i++) {
+      id = pool[i];
+      if (isDoneRound(id) || (state.marks[id] | 0) >= 1) out.push(id);
+    }
+    if (out.length) return out;
+    n = state.marks.length;
+    for (i = 0; i < n; i++) {
+      if (isDoneRound(i) || (state.marks[i] | 0) >= 1) out.push(i);
     }
     return out;
   }
 
   function buildBatch(level, rotate) {
     var rem = remaining(level);
-    var pending, ordered, take, rest, i, id, seen;
+    var open = openRemaining(level);
+    var pending, ordered, take, rest, i, id, seen, known;
     state.hold = false;
+    state.gap = false;
+    state.gapSeen = [];
     if (!rem.length || state.round >= 3) {
       state.batch = [];
       pruneMisses();
       return;
     }
     pending = pendingInPool(level);
-    ordered = rotateTake(level, rem);
+    ordered = rotateTake(level, open);
     rest = [];
     seen = {};
     for (i = 0; i < pending.length; i++) seen[pending[i]] = 1;
     for (i = 0; i < ordered.length; i++) {
       id = ordered[i];
+      if (isWaitingMiss(id)) continue;
       if (!seen[id]) rest.push(id);
     }
     ordered = pending.concat(rest);
     take = ordered.slice(0, Math.min(CAP, ordered.length));
     if (rotate) bumpCursor(level, take.length);
-    if (!take.length) take = rem.slice(0, Math.min(CAP, rem.length));
+    if (!take.length && waitingMisses().length) {
+      known = knownPractice(level);
+      take = known.slice(0, Math.min(CAP, known.length, 4));
+      if (!take.length && known.length) take = known.slice(0, 1);
+      state.gap = take.length > 0;
+      state.gapSeen = [];
+    }
     state.batch = take;
   }
 
   function batchCleared() {
-    var i;
+    var i, id, seen;
     if (!state.batch.length) return true;
+    if (state.gap) {
+      seen = {};
+      for (i = 0; i < (state.gapSeen || []).length; i++) seen[state.gapSeen[i]] = 1;
+      for (i = 0; i < state.batch.length; i++) {
+        if (!seen[state.batch[i]]) return false;
+      }
+      return true;
+    }
     for (i = 0; i < state.batch.length; i++) {
       if (!isDoneRound(state.batch[i])) return false;
     }
@@ -3476,11 +3811,27 @@
     var pool = poolOf(state.level);
     var i, id, pending, capPend;
     if (state.round >= 3) return state.batch.length === 0;
-    if (!state.batch.length) return remaining(state.level).length === 0;
+    if (!state.batch.length) {
+      if (remaining(state.level).length === 0) return true;
+      if (!openRemaining(state.level).length && waitingMisses().length) return false;
+      return remaining(state.level).length === 0;
+    }
     if (state.batch.length > CAP) return false;
+    if (state.gap) {
+      if (!waitingMisses().length) return false;
+      if (openRemaining(state.level).length) return false;
+      for (i = 0; i < state.batch.length; i++) {
+        id = state.batch[i];
+        if (!isDoneRound(id) && (state.marks[id] | 0) < 1) return false;
+        if (isWaitingMiss(id)) return false;
+      }
+      if (state.hold && !batchCleared()) return false;
+      return true;
+    }
     for (i = 0; i < state.batch.length; i++) {
       id = state.batch[i];
       if (pool.indexOf(id) < 0) return false;
+      if (isWaitingMiss(id)) return false;
       if (state.hold) {
         if (!isDoneRound(id)) return false;
       }
@@ -3541,7 +3892,7 @@
   function boot() {
     var n = nWords();
     if (state.marks.length !== n) {
-      state = freshState();
+      state = restore();
     }
     if (repairMarks(state.marks)) state.round = 1;
     if (state.round < 3) {
@@ -3551,11 +3902,12 @@
     }
     pruneMisses();
     if (state.mode === "hard" && state.round < 3) ensureHard(state.round);
+    /* Load/restore rebuilds the current wave. It does not advance wave or miss age. */
     if (!batchValid()) {
-      state.wave = (state.wave | 0) + 1;
+      if ((state.wave | 0) < 1) state.wave = 1;
       buildBatch(state.level, false);
     } else if (!state.batch.length && remaining(state.level).length && state.round < 3) {
-      state.wave = (state.wave | 0) + 1;
+      if ((state.wave | 0) < 1) state.wave = 1;
       buildBatch(state.level, false);
     } else if (state.hold && batchCleared()) {
       /* keep cleared batch until advance */
@@ -3565,7 +3917,9 @@
     persist();
   }
 
-  function newWave(rotate) {
+  function newWave(rotate, tick) {
+    /* Wave advance: miss rebuild, cleared-batch continue, level move, mode change. */
+    if (tick) tickSkip();
     state.wave = (state.wave | 0) + 1;
     buildBatch(state.level, rotate);
   }
@@ -3578,6 +3932,8 @@
     get marks() { return state.marks; },
     get team() { return state.team; },
     get batch() { return state.batch; },
+    get gap() { return !!state.gap; },
+    get missSkip() { return state.missSkip; },
 
     done: function (id) {
       id = id | 0;
@@ -3615,7 +3971,7 @@
     move: function (level) {
       level = clampLv(level);
       state.level = level;
-      newWave(true);
+      newWave(true, true);
       persist();
     },
 
@@ -3624,7 +3980,7 @@
       if (state.mode !== mode) {
         state.mode = mode;
         if (mode === "hard" && state.round < 3) ensureHard(state.round);
-        newWave(false);
+        newWave(false, true);
       }
       persist();
     },
@@ -3656,8 +4012,20 @@
         persist();
         return;
       }
-      newWave(true);
+      newWave(true, true);
       persist();
+    },
+
+    see: function (id) {
+      var i;
+      id = id | 0;
+      if (!state.gap) return false;
+      if (state.batch.indexOf(id) < 0) return false;
+      if (!state.gapSeen) state.gapSeen = [];
+      if (state.gapSeen.indexOf(id) < 0) state.gapSeen.push(id);
+      if (batchCleared()) state.hold = true;
+      persist();
+      return batchCleared();
     },
 
     judge: function (id, ok) {
@@ -3669,10 +4037,12 @@
       if (idx < 0) return null;
       if (isDoneRound(id)) return null;
       if (state.hold) return null;
+      if (state.gap) return null;
 
       if (!ok) {
+        tickSkip();
         addMiss(id, idx);
-        newWave(true);
+        newWave(true, false);
         persist();
         return {
           id: id,
@@ -3703,7 +4073,7 @@
         state.hold = false;
         clearAllMisses();
         if (state.mode === "hard") ensureHard(2);
-        newWave(false);
+        newWave(false, true);
       } else if (state.round === 2 && allReached(2)) {
         state.round = 3;
         roundUp = true;
@@ -3819,7 +4189,8 @@
     route: [], trail: [], paused: false, mounted: false,
     cache: { key: "", canvas: null },
     fx: null, t0: 0, raf: 0, lastTs: 0,
-    pending: null
+    pending: null, dt: 0.016,
+    wonWave: [], paradeKey: "", visFollow: [], followPose: {}
   };
 
   function clamp(n, lo, hi, fb) {
@@ -4885,6 +5256,7 @@
       n = nodeOf(g, nodeId);
       if (!n) continue;
       id = g.batch[i];
+      if (wonThisWave(id)) continue;
       pet = wordPet(id);
       bounce = 0;
       if (fx && fx.id === id && !fx.ok) bounce = Math.sin(fx.u * 18) * 8 * (1 - fx.u);
@@ -4900,32 +5272,271 @@
       }
     }
   }
-  function trailAt(dist) {
-    var tr = S.trail, i, a, b, d, acc = 0, seg;
-    if (!tr.length) return { x: S.hero.x, y: S.hero.y, dir: S.hero.dir };
-    if (dist <= 0) return { x: tr[tr.length - 1].x, y: tr[tr.length - 1].y, dir: tr[tr.length - 1].dir };
-    for (i = tr.length - 1; i > 0; i--) {
-      a = tr[i]; b = tr[i - 1];
-      seg = hypot(a.x - b.x, a.y - b.y);
-      if (acc + seg >= dist) {
-        d = (dist - acc) / Math.max(seg, 1e-6);
-        return { x: a.x + (b.x - a.x) * d, y: a.y + (b.y - a.y) * d, dir: a.dir };
-      }
-      acc += seg;
+
+  function currentBatchIds() {
+    var T = trip(), src, out = [], i, id, seen = {};
+    src = (T && T.batch && T.batch.length) ? T.batch : (S.batch || []);
+    for (i = 0; i < src.length; i++) {
+      id = src[i] | 0;
+      if (seen[id]) continue;
+      seen[id] = 1;
+      out.push(id);
     }
-    return { x: tr[0].x, y: tr[0].y, dir: tr[0].dir };
+    return out;
+  }
+  function paradeWaveKey() {
+    var T = trip();
+    return [liveLevel(), T ? (T.wave | 0) : 0, currentBatchIds().join(".")].join("|");
+  }
+  function clearTempFollowers() {
+    S.wonWave = [];
+    S.followPose = {};
+    S.visFollow = [];
+    S.paradeKey = paradeWaveKey();
+  }
+  function syncParadeWave() {
+    var k = paradeWaveKey();
+    if (S.paradeKey !== k) clearTempFollowers();
+  }
+  function wonThisWave(id) {
+    var i;
+    id = id | 0;
+    if (!S.wonWave) return false;
+    for (i = 0; i < S.wonWave.length; i++) if ((S.wonWave[i].id | 0) === id) return true;
+    return false;
+  }
+  function petForWord(id) {
+    var w, p;
+    id = id | 0;
+    w = root.WORDS && root.WORDS[id];
+    p = (w && w.pet != null) ? (w.pet | 0) : wordPet(id);
+    p = petSprite(p);
+    if (p < 0) p = wordPet(id);
+    return clampPet(p);
+  }
+  function pathLength(pts) {
+    var i, n = 0;
+    if (!pts) return 0;
+    for (i = 1; i < pts.length; i++) n += hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    return n;
+  }
+  function pointAlongPath(pts, dist) {
+    var i, a, b, seg, u;
+    if (!pts || !pts.length) return { x: S.hero.x, y: S.hero.y, dir: S.hero.dir || "down" };
+    if (dist <= 0) return { x: pts[0].x, y: pts[0].y, dir: pts[0].dir || S.hero.dir || "down" };
+    for (i = 1; i < pts.length; i++) {
+      a = pts[i - 1]; b = pts[i];
+      seg = hypot(b.x - a.x, b.y - a.y);
+      if (seg < 1e-6) continue;
+      if (dist <= seg) {
+        u = dist / seg;
+        return {
+          x: a.x + (b.x - a.x) * u,
+          y: a.y + (b.y - a.y) * u,
+          dir: dirOf(a.x - b.x, a.y - b.y)
+        };
+      }
+      dist -= seg;
+    }
+    a = pts[pts.length - 1];
+    return { x: a.x, y: a.y, dir: a.dir || S.hero.dir || "down" };
+  }
+  function edgeKey(a, b) {
+    return a < b ? (a + ":" + b) : (b + ":" + a);
+  }
+  function extendRoadBack(pts, need) {
+    var g = S.g, adj = S.adj, last, prev, hx, hy, len, loc, guard = 0;
+    var used = {}, node, i, nb, best, bestScore, score, dx, dy, nlen, endA, endB, pick;
+    var came = -1, stack = [], prevNode;
+    if (!g || !adj || !pts.length) return;
+    last = pts[pts.length - 1];
+    if (pts.length > 1) prev = pts[pts.length - 2];
+    else {
+      prev = {
+        x: last.x - ((S.hero.dir === "left") ? -10 : (S.hero.dir === "right") ? 10 : 0),
+        y: last.y - ((S.hero.dir === "up") ? -10 : (S.hero.dir === "down") ? 10 : 0)
+      };
+    }
+    hx = last.x - prev.x; hy = last.y - prev.y;
+    len = hypot(hx, hy);
+    if (len < 1e-6) { hx = 0; hy = 1; } else { hx /= len; hy /= len; }
+    loc = locateXY(g, last.x, last.y);
+    if (loc.kind === "node") stack.push(loc.id);
+    while (pathLength(pts) < need && guard++ < 1600) {
+      if (loc.kind === "edge") {
+        endA = g.nodes[loc.a]; endB = g.nodes[loc.b];
+        if (!endA || !endB) break;
+        dx = endA.x - loc.x; dy = endA.y - loc.y; nlen = hypot(dx, dy) || 1;
+        score = (dx / nlen) * hx + (dy / nlen) * hy;
+        dx = endB.x - loc.x; dy = endB.y - loc.y; nlen = hypot(dx, dy) || 1;
+        pick = score >= ((dx / nlen) * hx + (dy / nlen) * hy) ? loc.a : loc.b;
+        used[edgeKey(loc.a, loc.b)] = 1;
+        came = pick === loc.a ? loc.b : loc.a;
+        pts.push({ x: g.nodes[pick].x, y: g.nodes[pick].y, dir: dirOf(S.hero.x - g.nodes[pick].x, S.hero.y - g.nodes[pick].y) });
+        hx = g.nodes[pick].x - loc.x; hy = g.nodes[pick].y - loc.y;
+        nlen = hypot(hx, hy) || 1; hx /= nlen; hy /= nlen;
+        loc = { kind: "node", id: pick, x: g.nodes[pick].x, y: g.nodes[pick].y };
+        stack.push(pick);
+        continue;
+      }
+      node = loc.id;
+      best = -1; bestScore = -1e9;
+      if (!adj[node]) break;
+      for (i = 0; i < adj[node].length; i++) {
+        nb = adj[node][i].to;
+        if (!g.nodes[nb] || used[edgeKey(node, nb)]) continue;
+        dx = g.nodes[nb].x - loc.x; dy = g.nodes[nb].y - loc.y;
+        nlen = hypot(dx, dy) || 1;
+        score = (dx / nlen) * hx + (dy / nlen) * hy;
+        if (nb === came) score -= 0.35;
+        if (score > bestScore) { bestScore = score; best = nb; }
+      }
+      if (best >= 0) {
+        used[edgeKey(node, best)] = 1;
+        came = node;
+        pts.push({ x: g.nodes[best].x, y: g.nodes[best].y, dir: dirOf(S.hero.x - g.nodes[best].x, S.hero.y - g.nodes[best].y) });
+        hx = g.nodes[best].x - loc.x; hy = g.nodes[best].y - loc.y;
+        nlen = hypot(hx, hy) || 1; hx /= nlen; hy /= nlen;
+        loc = { kind: "node", id: best, x: g.nodes[best].x, y: g.nodes[best].y };
+        stack.push(best);
+        continue;
+      }
+      if (stack.length < 2) break;
+      stack.pop();
+      prevNode = stack[stack.length - 1];
+      if (prevNode == null || !g.nodes[prevNode]) break;
+      pts.push({ x: g.nodes[prevNode].x, y: g.nodes[prevNode].y, dir: dirOf(S.hero.x - g.nodes[prevNode].x, S.hero.y - g.nodes[prevNode].y) });
+      hx = g.nodes[prevNode].x - loc.x; hy = g.nodes[prevNode].y - loc.y;
+      nlen = hypot(hx, hy) || 1; hx /= nlen; hy /= nlen;
+      came = node;
+      loc = { kind: "node", id: prevNode, x: g.nodes[prevNode].x, y: g.nodes[prevNode].y };
+    }
+  }
+  function paradePath(need) {
+    var pts = [], tr = S.trail || [], i, last;
+    pts.push({ x: S.hero.x, y: S.hero.y, dir: S.hero.dir || "down" });
+    for (i = tr.length - 1; i >= 0; i--) {
+      last = pts[pts.length - 1];
+      if (hypot(tr[i].x - last.x, tr[i].y - last.y) >= 1.2) {
+        pts.push({ x: tr[i].x, y: tr[i].y, dir: tr[i].dir || S.hero.dir });
+      }
+    }
+    if (pathLength(pts) < need) extendRoadBack(pts, need);
+    return pts;
+  }
+  function liveTempFollowers() {
+    var team = liveTeam(), hid = selectedHero(), seenPet = {}, seenId = {}, out = [], i, rec, pet, cap;
+    seenPet[hid] = 1;
+    for (i = 0; i < team.length; i++) seenPet[team[i]] = 1;
+    cap = Math.max(12, currentBatchIds().length);
+    if (!S.wonWave) return out;
+    for (i = 0; i < S.wonWave.length && out.length < cap; i++) {
+      rec = S.wonWave[i];
+      pet = rec.pet | 0;
+      if (pet < 0 || pet > PETS - 1 || seenPet[pet]) continue;
+      if (seenId[rec.id | 0]) continue;
+      seenId[rec.id | 0] = 1;
+      out.push(rec);
+    }
+    return out;
+  }
+  function poseFollow(key, tx, ty, tdir) {
+    var p = S.followPose[key], k;
+    if (!S.followPose) S.followPose = {};
+    p = S.followPose[key];
+    if (!p) {
+      p = { x: tx, y: ty, dir: tdir || "down" };
+      S.followPose[key] = p;
+    } else {
+      k = Math.min(1, (S.dt || 0.016) * 8);
+      p.x += (tx - p.x) * k;
+      p.y += (ty - p.y) * k;
+      p.dir = tdir || p.dir;
+    }
+    return p;
+  }
+  function layoutFollowers() {
+    var team = liveTeam(), temps = liveTempFollowers();
+    var sz = followSize(), psz = sz, tsz = Math.max(34, sz * 0.78);
+    var pg = psz * 1.08, tg = tsz * 1.12;
+    var need = pg * (team.length + 1.4) + tg * (temps.length + 1.2) + 24;
+    var path = paradePath(need), dist, i, tgt, pose, vis = [], rec, side, nx, ny;
+    var plen = pathLength(path), minSep, j, guard, dx, dy, hit, key;
+    if (plen > 36 && need > plen) {
+      pg = Math.max(psz * 0.70, pg * (plen - 18) / need);
+      tg = Math.max(tsz * 0.70, tg * (plen - 18) / need);
+    }
+    dist = pg * 1.28;
+    for (i = 0; i < team.length; i++) {
+      tgt = pointAlongPath(path, dist);
+      side = (i % 2 === 0) ? -1 : 1;
+      nx = 0; ny = 0;
+      if (tgt.dir === "up" || tgt.dir === "down") nx = side * psz * 0.10;
+      else ny = side * psz * 0.10;
+      pose = poseFollow("p" + team[i], tgt.x + nx, tgt.y + ny, tgt.dir);
+      vis.push({ id: team[i] | 0, pet: team[i] | 0, x: pose.x, y: pose.y, dir: pose.dir, kind: "perm", size: psz, along: dist });
+      dist += pg;
+    }
+    for (i = 0; i < temps.length; i++) {
+      rec = temps[i];
+      tgt = pointAlongPath(path, dist);
+      side = (i % 2 === 0) ? 1 : -1;
+      nx = 0; ny = 0;
+      if (tgt.dir === "up" || tgt.dir === "down") nx = side * tsz * 0.12;
+      else ny = side * tsz * 0.12;
+      pose = poseFollow("t" + rec.id, tgt.x + nx, tgt.y + ny, tgt.dir);
+      vis.push({ id: rec.id | 0, pet: rec.pet | 0, x: pose.x, y: pose.y, dir: pose.dir, kind: "temp", size: tsz, along: dist });
+      dist += tg;
+    }
+    minSep = Math.max(18, tsz * 0.62);
+    for (i = 1; i < vis.length; i++) {
+      guard = 0;
+      while (guard++ < 48) {
+        hit = false;
+        for (j = 0; j < i; j++) {
+          dx = vis[i].x - vis[j].x; dy = vis[i].y - vis[j].y;
+          if (hypot(dx, dy) < minSep) { hit = true; break; }
+        }
+        if (!hit && hypot(vis[i].x - S.hero.x, vis[i].y - S.hero.y) >= minSep) break;
+        vis[i].along += minSep * 0.55;
+        tgt = pointAlongPath(path, vis[i].along);
+        vis[i].x = tgt.x; vis[i].y = tgt.y; vis[i].dir = tgt.dir;
+        key = (vis[i].kind === "perm" ? "p" : "t") + vis[i].id;
+        if (S.followPose && S.followPose[key]) {
+          S.followPose[key].x = tgt.x; S.followPose[key].y = tgt.y; S.followPose[key].dir = tgt.dir;
+        }
+      }
+    }
+    S.visFollow = vis;
+    return vis;
+  }
+  function enlist(id) {
+    var batch, i, pet, rec;
+    id = id | 0;
+    syncParadeWave();
+    batch = currentBatchIds();
+    if (batch.indexOf(id) < 0) return false;
+    if (wonThisWave(id)) return false;
+    pet = petForWord(id);
+    rec = { id: id, pet: pet };
+    if (!S.wonWave) S.wonWave = [];
+    S.wonWave.push(rec);
+    return true;
+  }
+  function trailAt(dist) {
+    return pointAlongPath(paradePath(Math.max(dist, 8) + 8), dist);
   }
   function drawFollowers(ctx, t) {
-    var team = liveTeam(), i, p, sz = followSize(), gap = sz * 1.02;
-    for (i = team.length - 1; i >= 0; i--) {
-      p = trailAt(gap * (i + 1.25));
-      if(hypot(p.x-S.hero.x,p.y-S.hero.y)<sz*.93){
-        var sign=S.hero.x>S.cssW/2?-1:1;
-        p={x:S.hero.x+sign*(gap*(i+1.3)), y:S.hero.y+Math.min(16,sz*.32),dir:S.hero.dir};
+    var vis, i, p, badge;
+    syncParadeWave();
+    vis = layoutFollowers();
+    for (i = vis.length - 1; i >= 0; i--) {
+      p = vis[i];
+      paintActor(ctx, petSprite(p.pet), p.x, p.y, p.size, t + i * 0.2, p.dir || "down", S.hero.moving);
+      if (p.kind === "perm") {
+        badge = window.Care && window.Care.badge && window.Care.badge(p.pet);
+        if(badge){ctx.save();ctx.font=Math.round(p.size*.46)+'px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.fillText(badge,p.x+p.size*.22,p.y-p.size*.28);ctx.restore();}
       }
-      paintActor(ctx, petSprite(team[i]), p.x, p.y, sz, t + i * 0.2, p.dir || "down", S.hero.moving);
-      var badge = window.Care && window.Care.badge && window.Care.badge(team[i]);
-      if(badge){ctx.save();ctx.font=Math.round(sz*.46)+'px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.fillText(badge,p.x+sz*.22,p.y-sz*.28);ctx.restore();}
     }
   }
   function drawHero(ctx, t) {
@@ -4998,12 +5609,14 @@
     S.hero.x = n.x; S.hero.y = n.y; S.hero.dir = "down"; S.hero.moving = false;
     S.route = [];
     S.trail = [{ x: n.x, y: n.y, dir: "down" }];
+    clearTempFollowers();
   }
 
   function rebuild(resetHero) {
     var level = liveLevel(), batch = liveBatch();
     S.level = level;
     S.batch = batch;
+    syncParadeWave();
     S.g = buildGraph(level, S.cssW, S.cssH, batch);
     S.adj = buildAdj(S.g);
     S.cache.key = "";
@@ -5020,7 +5633,7 @@
     if (!last) { tr.push({ x: S.hero.x, y: S.hero.y, dir: S.hero.dir }); return; }
     d = hypot(S.hero.x - last.x, S.hero.y - last.y);
     if (d >= 3) tr.push({ x: S.hero.x, y: S.hero.y, dir: S.hero.dir });
-    if (tr.length > 240) tr.splice(0, tr.length - 240);
+    if (tr.length > 1400) tr.splice(0, tr.length - 1400);
   }
 
   function fireArrive(nodeId) {
@@ -5187,6 +5800,7 @@
     if (!S.lastTs) S.lastTs = ts;
     dt = Math.min(0.05, (ts - S.lastTs) / 1000);
     S.lastTs = ts;
+    S.dt = dt;
     if (!S.paused) {
       stepMove(dt);
       if (S.fx) {
@@ -5227,6 +5841,7 @@
   }
   function refresh() {
     if (!S.mounted) return;
+    clearTempFollowers();
     fitCanvas();
     rebuild(true);
   }
@@ -5262,9 +5877,13 @@
       var prev = n ? { x: n.x, y: n.y } : { x: 0, y: 0 };
       n = nodeOf(g, g.next);
       var next = n ? { x: n.x, y: n.y } : { x: 0, y: 0 };
-      return { spots: spots, prev: prev, next: next, hero: { x: S.hero.x, y: S.hero.y } };
+      syncParadeWave();
+      layoutFollowers();
+      return { spots: spots, prev: prev, next: next, hero: { x: S.hero.x, y: S.hero.y }, followers: (S.visFollow || []).map(function (f) { return { id: f.id, pet: f.pet, x: f.x, y: f.y, kind: f.kind }; }) };
     }
-    return { spots: [], prev: { x: 0, y: 0 }, next: { x: 0, y: 0 }, hero: { x: S.hero.x, y: S.hero.y } };
+    syncParadeWave();
+    layoutFollowers();
+    return { spots: [], prev: { x: 0, y: 0 }, next: { x: 0, y: 0 }, hero: { x: S.hero.x, y: S.hero.y }, followers: (S.visFollow || []).map(function (f) { return { id: f.id, pet: f.pet, x: f.x, y: f.y, kind: f.kind }; }) };
   }
 
   root.World = {
@@ -5272,8 +5891,10 @@
     refresh: refresh,
     result: result,
     pause: pause,
-    debug: debug
+    debug: debug,
+    enlist: enlist
   };
+  /* tailParade15 */
 })(typeof window !== "undefined" ? window : this);
 </script>
 <script>
@@ -6451,28 +7072,105 @@
     return { owned: {}, seen: {}, miss: 0, starter: 0 };
   }
 
+  var RARE_HW = "v36-rare-hw";
+
+  function rareObj(v) {
+    return v && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]";
+  }
+
+  function unionOwned(dst, src) {
+    var k, rec;
+    if (!rareObj(dst) || !rareObj(src)) return dst;
+    for (k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+      rec = src[k];
+      if (!rec) continue;
+      if (!dst[k]) dst[k] = rec;
+    }
+    return dst;
+  }
+
+  function unionSeen(dst, src) {
+    var k;
+    if (!rareObj(dst) || !rareObj(src)) return dst;
+    for (k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+      if (src[k] && !dst[k]) dst[k] = src[k];
+    }
+    return dst;
+  }
+
+  function readRareHw(s) {
+    var raw, data;
+    if (!s) return null;
+    try { raw = s.getItem(RARE_HW); } catch (e) { return null; }
+    if (!raw) return null;
+    try { data = JSON.parse(raw); } catch (e2) { return null; }
+    return rareObj(data) ? data : null;
+  }
+
+  function mergeRareHw(target, s) {
+    var hw = readRareHw(s);
+    if (!target) return target;
+    if (!rareObj(target.owned)) target.owned = {};
+    if (!rareObj(target.seen)) target.seen = {};
+    if (hw) {
+      unionOwned(target.owned, hw.owned);
+      unionSeen(target.seen, hw.seen);
+    }
+    return target;
+  }
+
+  function writeRareHw(s, data) {
+    var hw, owned, seen, k;
+    if (!s || !rareObj(data)) return;
+    hw = readRareHw(s) || { owned: {}, seen: {} };
+    owned = rareObj(hw.owned) ? hw.owned : {};
+    seen = rareObj(hw.seen) ? hw.seen : {};
+    unionOwned(owned, data.owned);
+    unionSeen(seen, data.seen);
+    try {
+      s.setItem(RARE_HW, JSON.stringify({ owned: owned, seen: seen }));
+    } catch (e) {}
+  }
+
   function load() {
     if (mem) return mem;
     var raw, data, s = store();
     mem = blank();
-    if (!s) return mem;
-    try { raw = s.getItem(KEY); } catch (e) { raw = null; }
-    if (!raw) return mem;
-    try { data = JSON.parse(raw); } catch (e2) { return mem; }
-    if (!data || typeof data !== "object") return mem;
-    if (data.owned && typeof data.owned === "object") mem.owned = data.owned;
-    if (data.seen && typeof data.seen === "object") mem.seen = data.seen;
-    mem.miss = data.miss | 0;
-    if (mem.miss < 0) mem.miss = 0;
-    if (mem.miss > PITY) mem.miss = PITY;
-    mem.starter = data.starter ? 1 : 0;
+    if (s) {
+      try { raw = s.getItem(KEY); } catch (e) { raw = null; }
+      if (raw) {
+        try { data = JSON.parse(raw); } catch (e2) { data = null; }
+        if (data && typeof data === "object") {
+          if (data.owned && typeof data.owned === "object") mem.owned = data.owned;
+          if (data.seen && typeof data.seen === "object") mem.seen = data.seen;
+          mem.miss = data.miss | 0;
+          if (mem.miss < 0) mem.miss = 0;
+          if (mem.miss > PITY) mem.miss = PITY;
+          mem.starter = data.starter ? 1 : 0;
+        }
+      }
+    }
+    mergeRareHw(mem, s);
+    if (!mem.starter) {
+      for (var rk in mem.owned) {
+        if (Object.prototype.hasOwnProperty.call(mem.owned, rk) && mem.owned[rk]) {
+          mem.starter = 1;
+          break;
+        }
+      }
+    }
+    if (s) writeRareHw(s, mem);
     return mem;
   }
 
   function save() {
     var s = store();
     if (!s || !mem) return;
+    mergeRareHw(mem, s);
     try { s.setItem(KEY, JSON.stringify(mem)); } catch (e) {}
+    writeRareHw(s, mem);
   }
 
   function wordCount() {
@@ -7806,11 +8504,19 @@
       $("rareBtn").setAttribute("aria-label", "閃卡 " + (ri.count | 0) + (ri.total ? " / " + (ri.total | 0) : ""));
     }
     function closeAsk() {
+      var T = window.Trip;
+      var id = encId;
       hide("askMask"); if(window.Encounter)window.Encounter.hide();
       pauseOff();
       busy = false;
       judged = false;
       encId = -1;
+      if (T && T.gap && id >= 0 && typeof T.see === "function") {
+        if (T.see(id)) {
+          T.advance();
+        }
+        refreshIfChanged();
+      }
     }
     function openAsk(id, isPractice) {
       if (busy) return;
@@ -7832,6 +8538,11 @@
       if (busy || !T) return;
       if (T.round >= 3) {
         openAsk(id, true);
+        return;
+      }
+      if (T.gap && (T.batch || []).indexOf(id) >= 0) {
+        openAsk(id, true);
+        $("askHint").textContent = "隔一關再試之前，先練習已識嘅字。";
         return;
       }
       if (T.done(id)) {
@@ -7937,9 +8648,12 @@
       var res, care, pet, rareN, cardHtml;
       if (judged || id < 0 || !T) return;
       judged = true;
-      if (practice || T.round >= 3 || T.done(id)) {
+      if (practice || T.round >= 3 || T.done(id) || T.gap) {
         hide("askMask"); if(window.Encounter)window.Encounter.hide();
-        if (ok && window.Care && typeof window.Care.train === "function") {
+        if (T.gap && typeof T.see === "function") {
+          if (T.see(id)) T.advance();
+        }
+        if (ok && window.Care && typeof window.Care.train === "function" && !T.gap) {
           try { care = window.Care.train(id); } catch (e) { care = null; }
           if (window.World && window.World.result) window.World.result(id, true);
           lastPet = petOf(id, care);
@@ -7959,6 +8673,8 @@
           busy = false;
           judged = false;
           encId = -1;
+          paintHud();
+          refreshIfChanged();
         }
         return;
       }
@@ -7984,6 +8700,7 @@
         try { care = window.Care.win(id) || care; } catch (e) {}
       }
       if (window.World && window.World.result) window.World.result(id, true);
+      if (window.World && typeof window.World.enlist === "function") window.World.enlist(id);
       pet = petOf(id, care);
       lastPet = pet;
       rareN = 0;
@@ -8434,7 +9151,10 @@
     "xiaolong-v36",
     "xiaolong-v36-care",
     "v36-rare",
-    "xiaolong-v36-explore"
+    "v36-rare-hw",
+    "xiaolong-v36-explore",
+    "xiaolong-v36-hw",
+    "xiaolong-v36-rawbak"
   ];
   var ARM_MS = 600;
   var STYLE_ID = "reset37Style";
@@ -8703,6 +9423,9 @@
       setStatus("重設未能完成。請再試一次，或者取消。");
       return;
     }
+    try {
+      if (store()) store().setItem("xiaolong-v36-nolegacy", "1");
+    } catch (eNolegacy) {}
     if (!reloadPage()) {
       wiping = false;
       setStatus("進度已清除，但未能自動重新載入。請自己重新整理呢一頁。");
@@ -8919,6 +9642,693 @@
     } else {
       boot();
     }
+  }
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
+</script>
+<script id="cardBak38">
+(function (root) {
+  "use strict";
+
+  var MAIN_KEY = "xiaolong-v36";
+  var HW_KEY = "xiaolong-v36-hw";
+  var RARE_KEY = "v36-rare";
+  var RARE_HW = "v36-rare-hw";
+  var KIND = "xiaolong-card-only";
+  var MAX_BYTES = 150 * 1024;
+  var RARE_FIRST = 166;
+  var RARE_LAST = 207;
+  var STYLE_ID = "cardBak38Style";
+  var PANEL_ID = "cardBak38Panel";
+  var pending = null;
+  var hooked = false;
+
+  function store() {
+    try { return root.localStorage || null; } catch (e) { return null; }
+  }
+
+  function $(id) {
+    try {
+      return root.document && root.document.getElementById
+        ? root.document.getElementById(id)
+        : null;
+    } catch (e) { return null; }
+  }
+
+  function isObj(v) {
+    return !!v && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]";
+  }
+
+  function parseMaybe(text) {
+    if (!text) return null;
+    try { return JSON.parse(text); } catch (e) { return null; }
+  }
+
+  function clampMark(v) {
+    v = v | 0;
+    if (v < 0) return 0;
+    if (v > 2) return 2;
+    return v;
+  }
+
+  function words() {
+    var w = root.WORDS;
+    return w && w.length ? w : [];
+  }
+
+  function wordOf(id) {
+    var rec = words()[id];
+    return rec && rec.word ? String(rec.word) : "";
+  }
+
+  function ownKeys(obj) {
+    var out = [], k;
+    if (!isObj(obj)) return out;
+    for (k in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, k)) out.push(k);
+    }
+    return out;
+  }
+
+  function badKey(k) {
+    return k === "__proto__" || k === "constructor" || k === "prototype";
+  }
+
+  function currentMain() {
+    var s = store();
+    var raw;
+    if (!s) return {};
+    try { raw = parseMaybe(s.getItem(MAIN_KEY)); } catch (e) { raw = null; }
+    return isObj(raw) ? raw : {};
+  }
+
+  function currentHwWords() {
+    var s = store();
+    var raw;
+    if (!s) return {};
+    try { raw = parseMaybe(s.getItem(HW_KEY)); } catch (e) { raw = null; }
+    return raw && isObj(raw.words) ? raw.words : {};
+  }
+
+  function currentRare() {
+    var s = store();
+    var raw, hw, out;
+    out = { owned: {}, seen: {}, miss: 0, starter: 0 };
+    if (!s) return out;
+    try { raw = parseMaybe(s.getItem(RARE_KEY)); } catch (e) { raw = null; }
+    if (isObj(raw)) {
+      out = raw;
+      if (!isObj(out.owned)) out.owned = {};
+      if (!isObj(out.seen)) out.seen = {};
+    }
+    try { hw = parseMaybe(s.getItem(RARE_HW)); } catch (e2) { hw = null; }
+    if (isObj(hw)) {
+      unionOwned(out.owned, hw.owned);
+      unionSeen(out.seen, hw.seen);
+    }
+    return out;
+  }
+
+  function unionOwned(dst, src) {
+    var k;
+    if (!isObj(dst) || !isObj(src)) return dst;
+    for (k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k) || badKey(k)) continue;
+      if (src[k] && !dst[k]) dst[k] = src[k];
+    }
+    return dst;
+  }
+
+  function unionSeen(dst, src) {
+    var k;
+    if (!isObj(dst) || !isObj(src)) return dst;
+    for (k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k) || badKey(k)) continue;
+      if (src[k] && !dst[k]) dst[k] = src[k];
+    }
+    return dst;
+  }
+
+  function marksByWord() {
+    var raw = currentMain();
+    var hw = currentHwWords();
+    var map = {};
+    var W = words();
+    var i, w, v, ids;
+    ids = raw.words && raw.words.length ? raw.words : null;
+    if (raw.marks && raw.marks.length) {
+      for (i = 0; i < raw.marks.length; i++) {
+        w = ids ? ids[i] : (W[i] && W[i].word);
+        w = w ? String(w) : "";
+        if (!w) continue;
+        v = clampMark(raw.marks[i]);
+        if ((map[w] | 0) < v) map[w] = v;
+      }
+    }
+    for (w in hw) {
+      if (!Object.prototype.hasOwnProperty.call(hw, w) || badKey(w)) continue;
+      v = clampMark(hw[w]);
+      if ((map[w] | 0) < v) map[w] = v;
+    }
+    if (root.Trip && root.Trip.marks && root.Trip.marks.length) {
+      for (i = 0; i < W.length && i < root.Trip.marks.length; i++) {
+        w = W[i] && W[i].word ? String(W[i].word) : "";
+        if (!w) continue;
+        v = clampMark(root.Trip.marks[i]);
+        if ((map[w] | 0) < v) map[w] = v;
+      }
+    }
+    return map;
+  }
+
+  function acquiredMap() {
+    var src = marksByWord();
+    var W = words();
+    var out = {};
+    var i, w, v;
+    for (i = 0; i < W.length; i++) {
+      w = W[i] && W[i].word ? String(W[i].word) : "";
+      if (!w) continue;
+      v = clampMark(src[w]);
+      if (v >= 1) out[w] = v;
+    }
+    return out;
+  }
+
+  function rareExport() {
+    var cur = currentRare();
+    var owned = {}, seen = {}, k, rec, n;
+    for (k in cur.owned) {
+      if (!Object.prototype.hasOwnProperty.call(cur.owned, k) || badKey(k)) continue;
+      n = k | 0;
+      rec = cur.owned[k];
+      if (n < RARE_FIRST || n > RARE_LAST || !isObj(rec)) continue;
+      owned[String(n)] = {
+        id: rec.id | 0,
+        rank: rec.rank | 0,
+        word: rec.word ? String(rec.word) : wordOf(rec.id | 0)
+      };
+    }
+    for (k in cur.seen) {
+      if (!Object.prototype.hasOwnProperty.call(cur.seen, k) || badKey(k)) continue;
+      if (cur.seen[k]) seen[String(k)] = 1;
+    }
+    return { owned: owned, seen: seen };
+  }
+
+  function countOwned(owned) {
+    var n = 0, k, id;
+    if (!isObj(owned)) return 0;
+    for (k in owned) {
+      if (!Object.prototype.hasOwnProperty.call(owned, k)) continue;
+      id = k | 0;
+      if (id >= RARE_FIRST && id <= RARE_LAST && owned[k]) n++;
+    }
+    return n;
+  }
+
+  function countMarks(map) {
+    var n = 0, k;
+    for (k in map) {
+      if (Object.prototype.hasOwnProperty.call(map, k) && (map[k] | 0) >= 1) n++;
+    }
+    return n;
+  }
+
+  function packNow() {
+    return {
+      v: 1,
+      kind: KIND,
+      marks: acquiredMap(),
+      rare: rareExport()
+    };
+  }
+
+  function totalsText() {
+    var pack = packNow();
+    return "字卡 " + countMarks(pack.marks) + " · 稀有卡 " + countOwned(pack.rare.owned);
+  }
+
+  function whitelistTop(obj) {
+    var keys = ownKeys(obj), i, k;
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i];
+      if (badKey(k)) return false;
+      if (k !== "v" && k !== "kind" && k !== "marks" && k !== "rare") return false;
+    }
+    return true;
+  }
+
+  function validSeenKey(k) {
+    var m = /^(\d+):([12])$/.exec(String(k));
+    var id;
+    if (!m) return false;
+    id = m[1] | 0;
+    return id >= 0 && id < 10000;
+  }
+
+  function validOwnedRec(rec) {
+    var keys, i, k;
+    if (!isObj(rec)) return false;
+    keys = ownKeys(rec);
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i];
+      if (badKey(k)) return false;
+      if (k !== "id" && k !== "rank" && k !== "word") return false;
+    }
+    if ((rec.rank | 0) !== 1 && (rec.rank | 0) !== 2) return false;
+    if ((rec.id | 0) !== rec.id && typeof rec.id !== "number") {
+      if (String(rec.id | 0) !== String(rec.id)) return false;
+    }
+    if ((rec.id | 0) < 0) return false;
+    if (rec.word != null && typeof rec.word !== "string") return false;
+    return true;
+  }
+
+  function validatePack(obj) {
+    var marks, rare, keys, i, k, n, v;
+    if (!isObj(obj) || !whitelistTop(obj)) return { ok: false, error: "格式不符" };
+    if (obj.v !== 1 || obj.kind !== KIND) return { ok: false, error: "格式不符" };
+    if (!isObj(obj.marks)) return { ok: false, error: "格式不符" };
+    marks = obj.marks;
+    keys = ownKeys(marks);
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i];
+      if (badKey(k) || typeof k !== "string" || !k) return { ok: false, error: "格式不符" };
+      v = marks[k];
+      if (v !== 0 && v !== 1 && v !== 2) return { ok: false, error: "格式不符" };
+    }
+    if (obj.rare != null) {
+      rare = obj.rare;
+      if (!isObj(rare)) return { ok: false, error: "格式不符" };
+      keys = ownKeys(rare);
+      for (i = 0; i < keys.length; i++) {
+        k = keys[i];
+        if (k !== "owned" && k !== "seen") return { ok: false, error: "格式不符" };
+      }
+      if (rare.owned != null) {
+        if (!isObj(rare.owned)) return { ok: false, error: "格式不符" };
+        keys = ownKeys(rare.owned);
+        for (i = 0; i < keys.length; i++) {
+          k = keys[i];
+          n = k | 0;
+          if (String(n) !== String(k) || n < RARE_FIRST || n > RARE_LAST) {
+            return { ok: false, error: "格式不符" };
+          }
+          if (!validOwnedRec(rare.owned[k])) return { ok: false, error: "格式不符" };
+        }
+      }
+      if (rare.seen != null) {
+        if (!isObj(rare.seen)) return { ok: false, error: "格式不符" };
+        keys = ownKeys(rare.seen);
+        for (i = 0; i < keys.length; i++) {
+          k = keys[i];
+          if (!validSeenKey(k)) return { ok: false, error: "格式不符" };
+          if (rare.seen[k] !== 1 && rare.seen[k] !== true) return { ok: false, error: "格式不符" };
+        }
+      }
+    }
+    return { ok: true, error: "" };
+  }
+
+  function parseImportText(text, byteLen) {
+    var obj, chk;
+    if (byteLen > MAX_BYTES) return { ok: false, error: "檔案太大" };
+    if (text == null) return { ok: false, error: "讀唔到檔案" };
+    if (typeof text === "string" && text.length > MAX_BYTES) return { ok: false, error: "檔案太大" };
+    obj = parseMaybe(text);
+    chk = validatePack(obj);
+    if (!chk.ok) return chk;
+    return { ok: true, pack: obj, error: "" };
+  }
+
+  function previewMerge(pack) {
+    var cur = marksByWord();
+    var rare = currentRare();
+    var W = words();
+    var known = {};
+    var i, w, addMarks = 0, raiseMarks = 0, addRare = 0, addSeen = 0;
+    var k;
+    for (i = 0; i < W.length; i++) {
+      w = W[i] && W[i].word ? String(W[i].word) : "";
+      if (w) known[w] = 1;
+    }
+    for (k in pack.marks) {
+      if (!Object.prototype.hasOwnProperty.call(pack.marks, k) || !known[k]) continue;
+      if ((pack.marks[k] | 0) > (cur[k] | 0)) {
+        if ((cur[k] | 0) < 1) addMarks++;
+        else raiseMarks++;
+      }
+    }
+    if (pack.rare && isObj(pack.rare.owned)) {
+      for (k in pack.rare.owned) {
+        if (!Object.prototype.hasOwnProperty.call(pack.rare.owned, k)) continue;
+        if (!rare.owned[k]) addRare++;
+      }
+    }
+    if (pack.rare && isObj(pack.rare.seen)) {
+      for (k in pack.rare.seen) {
+        if (!Object.prototype.hasOwnProperty.call(pack.rare.seen, k)) continue;
+        if (!rare.seen[k]) addSeen++;
+      }
+    }
+    return {
+      addMarks: addMarks,
+      raiseMarks: raiseMarks,
+      addRare: addRare,
+      addSeen: addSeen,
+      fileMarks: countMarks(pack.marks),
+      fileRare: pack.rare ? countOwned(pack.rare.owned) : 0
+    };
+  }
+
+  function cloneJson(obj) {
+    try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return null; }
+  }
+
+  function applyImport(pack) {
+    var s = store();
+    var raw, next, marks, ids, W, i, w, curMap, hw, rare, hwRare;
+    var chk = validatePack(pack);
+    if (!chk.ok) return chk;
+    if (!s) return { ok: false, error: "未能寫入" };
+    W = words();
+    raw = currentMain();
+    next = cloneJson(raw) || {};
+    curMap = marksByWord();
+    marks = [];
+    ids = [];
+    for (i = 0; i < W.length; i++) {
+      w = W[i] && W[i].word ? String(W[i].word) : "";
+      ids.push(w);
+      marks.push(Math.max(clampMark(curMap[w]), pack.marks[w] != null ? clampMark(pack.marks[w]) : 0));
+    }
+    next.marks = marks;
+    next.words = ids;
+    try { s.setItem(MAIN_KEY, JSON.stringify(next)); } catch (e) {
+      return { ok: false, error: "未能寫入" };
+    }
+    hw = { v: 1, words: {} };
+    try {
+      raw = parseMaybe(s.getItem(HW_KEY));
+      if (raw && isObj(raw.words)) hw.words = raw.words;
+    } catch (e2) {}
+    for (i = 0; i < ids.length; i++) {
+      w = ids[i];
+      if (!w || marks[i] < 1) continue;
+      if ((hw.words[w] | 0) < marks[i]) hw.words[w] = marks[i];
+    }
+    try { s.setItem(HW_KEY, JSON.stringify(hw)); } catch (e3) {}
+
+    rare = currentRare();
+    rare = cloneJson(rare) || { owned: {}, seen: {}, miss: 0, starter: 0 };
+    if (!isObj(rare.owned)) rare.owned = {};
+    if (!isObj(rare.seen)) rare.seen = {};
+    if (pack.rare && isObj(pack.rare.owned)) unionOwned(rare.owned, pack.rare.owned);
+    if (pack.rare && isObj(pack.rare.seen)) unionSeen(rare.seen, pack.rare.seen);
+    if (!rare.starter && countOwned(rare.owned)) rare.starter = 1;
+    try { s.setItem(RARE_KEY, JSON.stringify(rare)); } catch (e4) {
+      return { ok: false, error: "未能寫入" };
+    }
+    hwRare = { owned: {}, seen: {} };
+    try {
+      raw = parseMaybe(s.getItem(RARE_HW));
+      if (isObj(raw)) {
+        if (isObj(raw.owned)) hwRare.owned = raw.owned;
+        if (isObj(raw.seen)) hwRare.seen = raw.seen;
+      }
+    } catch (e5) {}
+    unionOwned(hwRare.owned, rare.owned);
+    unionSeen(hwRare.seen, rare.seen);
+    try { s.setItem(RARE_HW, JSON.stringify(hwRare)); } catch (e6) {}
+    return { ok: true, error: "" };
+  }
+
+  function setStatus(msg) {
+    var el = $("cardBak38Status");
+    if (el) el.textContent = msg || "";
+  }
+
+  function refreshTotals() {
+    var el = $("cardBak38Totals");
+    if (el) el.textContent = totalsText();
+  }
+
+  function hidePreview() {
+    var preview = $("cardBak38Preview");
+    var confirmBtn = $("cardBak38Confirm");
+    var abortBtn = $("cardBak38Abort");
+    pending = null;
+    if (preview) { preview.hidden = true; preview.textContent = ""; }
+    if (confirmBtn) confirmBtn.hidden = true;
+    if (abortBtn) abortBtn.hidden = true;
+  }
+
+  function showPreview(pack, info) {
+    var preview = $("cardBak38Preview");
+    var confirmBtn = $("cardBak38Confirm");
+    var abortBtn = $("cardBak38Abort");
+    pending = pack;
+    if (preview) {
+      preview.hidden = false;
+      preview.textContent = "檔案字卡 " + info.fileMarks + "、稀有卡 " + info.fileRare +
+        "。匯入後新增字卡 " + info.addMarks + "、提升 " + info.raiseMarks +
+        "、新增稀有卡 " + info.addRare + "。現有卡簿唔會減少。";
+    }
+    if (confirmBtn) confirmBtn.hidden = false;
+    if (abortBtn) abortBtn.hidden = false;
+    setStatus("請確認先會合併卡簿。");
+  }
+
+  function downloadPack() {
+    var pack = packNow();
+    var text = JSON.stringify(pack);
+    var blob, url, a, doc = root.document;
+    refreshTotals();
+    try {
+      blob = new Blob([text], { type: "application/json" });
+      url = root.URL.createObjectURL(blob);
+      a = doc.createElement("a");
+      a.href = url;
+      a.download = "xiaolong-card-bak.json";
+      a.rel = "noopener";
+      doc.body.appendChild(a);
+      a.click();
+      doc.body.removeChild(a);
+      root.setTimeout(function () {
+        try { root.URL.revokeObjectURL(url); } catch (e) {}
+      }, 800);
+      setStatus("已匯出卡簿。");
+    } catch (e2) {
+      setStatus("未能匯出。");
+    }
+  }
+
+  function onFile(ev) {
+    var file = ev && ev.target && ev.target.files && ev.target.files[0];
+    var reader;
+    hidePreview();
+    if (!file) return;
+    if (file.size > MAX_BYTES) {
+      setStatus("檔案太大。");
+      ev.target.value = "";
+      return;
+    }
+    reader = new FileReader();
+    reader.onload = function () {
+      var parsed = parseImportText(String(reader.result || ""), file.size);
+      ev.target.value = "";
+      if (!parsed.ok) {
+        setStatus(parsed.error || "格式不符");
+        return;
+      }
+      showPreview(parsed.pack, previewMerge(parsed.pack));
+    };
+    reader.onerror = function () {
+      ev.target.value = "";
+      setStatus("讀唔到檔案");
+    };
+    reader.readAsText(file);
+  }
+
+  function confirmImport() {
+    var result;
+    if (!pending) return;
+    result = applyImport(pending);
+    if (!result.ok) {
+      setStatus(result.error || "未能匯入");
+      return;
+    }
+    setStatus("已合併卡簿，而家重新載入。");
+    try {
+      if (root.location && typeof root.location.reload === "function") root.location.reload();
+    } catch (e) {
+      setStatus("已合併卡簿。請自己重新整理呢一頁。");
+    }
+  }
+
+  function syncVisible() {
+    var panel = $(PANEL_ID);
+    var step = 0;
+    if (!panel) return;
+    try {
+      if (root.Reset37 && typeof root.Reset37.step === "function") step = root.Reset37.step() | 0;
+    } catch (e) {}
+    panel.hidden = step !== 0;
+    if (step !== 0) hidePreview();
+    else refreshTotals();
+  }
+
+  function hookReset() {
+    var api = root.Reset37;
+    if (!api || hooked) return;
+    hooked = true;
+    ["open", "cancel", "confirm", "requestReset"].forEach(function (name) {
+      var orig = api[name];
+      if (typeof orig !== "function") return;
+      api[name] = function () {
+        var ret = orig.apply(api, arguments);
+        syncVisible();
+        return ret;
+      };
+    });
+  }
+
+  function injectStyle() {
+    var doc = root.document, style, head;
+    if (!doc || $(STYLE_ID)) return;
+    style = doc.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = [
+      "#cardBak38Panel{margin:0 0 10px;padding:8px;border:2px solid #c4a484;border-radius:14px;background:#fffaf0;box-sizing:border-box;max-width:100%}",
+      "#cardBak38Panel[hidden]{display:none}",
+      "#cardBak38Totals{font-size:14px;color:#24548c;margin:0 0 8px}",
+      "#cardBak38Actions{display:flex;gap:8px;flex-wrap:wrap}",
+      "#cardBak38Export,#cardBak38Import,#cardBak38Confirm,#cardBak38Abort{flex:1 1 120px;min-height:40px;min-width:0;max-width:100%;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;font:inherit;font-weight:900;font-size:15px;padding:6px 10px;box-shadow:0 3px 0 #0c2344;background:linear-gradient(180deg,#fff,#d7ecff);color:#0c2344}",
+      "#cardBak38Confirm{background:linear-gradient(180deg,#fff,#efe4c8)}",
+      "#cardBak38Preview{font-size:14px;line-height:1.4;color:#24548c;margin:8px 0 0}",
+      "#cardBak38Preview[hidden],#cardBak38Confirm[hidden],#cardBak38Abort[hidden]{display:none}",
+      "#cardBak38Status{min-height:1.2em;font-size:13px;color:#8a1f12;margin:6px 0 0}",
+      "#cardBak38File{display:none}",
+      "@media (max-width:420px){#reset37Sheet{max-height:min(92dvh,680px);overflow:auto;-webkit-overflow-scrolling:touch}#cardBak38Export,#cardBak38Import,#cardBak38Confirm,#cardBak38Abort{font-size:14px}}"
+    ].join("");
+    head = doc.head || (doc.getElementsByTagName && doc.getElementsByTagName("head")[0]) || doc.body;
+    if (head && head.appendChild) head.appendChild(style);
+  }
+
+  function ensurePanel() {
+    var doc = root.document;
+    var body, sheet, panel, totals, actions, exp, imp, file, preview, confirmBtn, abortBtn, status;
+    if (!doc) return false;
+    body = $("reset37Body");
+    sheet = $("reset37Sheet");
+    if (!body || !sheet) return false;
+    if ($(PANEL_ID)) {
+      hookReset();
+      syncVisible();
+      return true;
+    }
+    injectStyle();
+    panel = doc.createElement("div");
+    panel.id = PANEL_ID;
+
+    totals = doc.createElement("p");
+    totals.id = "cardBak38Totals";
+
+    actions = doc.createElement("div");
+    actions.id = "cardBak38Actions";
+
+    exp = doc.createElement("button");
+    exp.type = "button";
+    exp.id = "cardBak38Export";
+    exp.textContent = "匯出卡簿";
+
+    imp = doc.createElement("button");
+    imp.type = "button";
+    imp.id = "cardBak38Import";
+    imp.textContent = "匯入卡簿";
+
+    file = doc.createElement("input");
+    file.type = "file";
+    file.id = "cardBak38File";
+    file.accept = "application/json,.json";
+
+    preview = doc.createElement("p");
+    preview.id = "cardBak38Preview";
+    preview.hidden = true;
+
+    confirmBtn = doc.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.id = "cardBak38Confirm";
+    confirmBtn.textContent = "確認匯入";
+    confirmBtn.hidden = true;
+
+    abortBtn = doc.createElement("button");
+    abortBtn.type = "button";
+    abortBtn.id = "cardBak38Abort";
+    abortBtn.textContent = "取消匯入";
+    abortBtn.hidden = true;
+
+    status = doc.createElement("p");
+    status.id = "cardBak38Status";
+    status.setAttribute("aria-live", "polite");
+
+    actions.appendChild(exp);
+    actions.appendChild(imp);
+    panel.appendChild(totals);
+    panel.appendChild(actions);
+    panel.appendChild(file);
+    panel.appendChild(preview);
+    panel.appendChild(confirmBtn);
+    panel.appendChild(abortBtn);
+    panel.appendChild(status);
+
+    if (body.nextSibling) sheet.insertBefore(panel, body.nextSibling);
+    else sheet.appendChild(panel);
+
+    exp.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      downloadPack();
+    });
+    imp.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      file.click();
+    });
+    file.addEventListener("change", onFile);
+    confirmBtn.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      confirmImport();
+    });
+    abortBtn.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      hidePreview();
+      setStatus("");
+    });
+    hookReset();
+    syncVisible();
+    return true;
+  }
+
+  function boot() {
+    if (ensurePanel()) return;
+    if (root.setTimeout) root.setTimeout(function () { ensurePanel(); }, 0);
+  }
+
+  root.CardBak38 = {
+    KIND: KIND,
+    MAX_BYTES: MAX_BYTES,
+    packNow: packNow,
+    parseImportText: parseImportText,
+    validatePack: validatePack,
+    previewMerge: previewMerge,
+    applyImport: applyImport,
+    totalsText: totalsText,
+    syncVisible: syncVisible,
+    ensurePanel: ensurePanel
+  };
+
+  if (root.document) {
+    if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", boot);
+    else boot();
   }
 })(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this));
 </script>
@@ -11726,6 +13136,19 @@ button,
 <style id="audio41Css">
 #mapMask .head { gap: 8px; flex-wrap: nowrap; }
 #mapMask .head h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
+#mapMask .head h2 .mapVer {
+  display: inline;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #5d7380;
+  opacity: .7;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  vertical-align: middle;
+}
 #karsonBack.karsonBack {
   flex: 0 0 auto;
   display: inline-flex;
@@ -11758,7 +13181,7 @@ button,
   function mountBack() {
     var a = document.getElementById("karsonBack");
     if (!a) return;
-    a.setAttribute("href", "../Karson_Learn.html?v=3.3");
+    a.setAttribute("href", "../Karson_Learn.html");
     if (fromKarson()) a.removeAttribute("hidden");
     else a.setAttribute("hidden", "");
   }

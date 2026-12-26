@@ -179,6 +179,9 @@
       .version-badge { right: 10px; bottom: 10px; font-size: 11px; padding: 5px 10px; }
     }
   </style>
+  <script src="./alpha-heart/client.js"></script>
+  <script src="./alpha-heart/setup.js"></script>
+  <script src="./alpha-heart/karson.js"></script>
   <script defer src="./karson-refresh.js" data-karson-page="home" data-karson-release="3.7"></script>
 </head>
 <body>
@@ -457,6 +460,20 @@
   }
 
   function karsonBoard3Speak(text, lang, onDone) {
+    const wantEnglish = String(lang || "").toLowerCase().indexOf("en") === 0;
+    if (wantEnglish) {
+      if (window.KarsonHeart) {
+        window.KarsonHeart.unlock();
+        window.KarsonHeart.speak(text, 1).then(function () {
+          if (onDone) onDone();
+        }, function () {
+          if (onDone) onDone();
+        });
+        return;
+      }
+      if (onDone) onDone();
+      return;
+    }
     const inner = karsonBoard3Window();
     if (!inner || !inner.speechSynthesis) throw new Error("iframe 未有 speechSynthesis");
     inner.speechSynthesis.cancel();
@@ -485,6 +502,9 @@
     karsonBoard3Speak(text, lang, onDone);
   };
   window.__karsonBoard3Cancel = function () {
+    try {
+      if (window.KarsonHeart) window.KarsonHeart.stopPlayback();
+    } catch (e) {}
     try {
       const box = document.getElementById("karson-speak-iframe");
       if (box && box.contentWindow && box.contentWindow.speechSynthesis)
@@ -1072,6 +1092,7 @@
     const requestId = ++pageLoadId;
     if (!(opts && opts.skipFlush)) await flushFlashcard();
     if (requestId !== pageLoadId) return;
+    if (window.KarsonHeart) window.KarsonHeart.stopPlayback();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (pageId === "dictate") {
       try { localStorage.setItem(STORAGE_KEY, pageId); } catch (e) {}

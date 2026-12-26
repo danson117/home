@@ -1,0 +1,10 @@
+{
+  "files": [
+    "client.js",
+    "setup.js",
+    "worker.js",
+    "ort-wasm-simd-threaded.jsep.mjs",
+    "ort-wasm-simd-threaded.jsep.wasm.part0",
+    "ort-wasm-simd-threaded.jsep.wasm.part1"
+  ]
+}

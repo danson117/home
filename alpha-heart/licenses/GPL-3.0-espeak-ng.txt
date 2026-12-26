@@ -1,0 +1,9 @@
+eSpeak NG is licensed under the GNU General Public License version 3 or later.
+
+The phonemizer.js bundle used by this engine embeds eSpeak NG data for
+English grapheme-to-phoneme conversion. Corresponding source:
+
+https://github.com/espeak-ng/espeak-ng
+https://github.com/xenova/phonemizer.js
+
+Full GPL-3.0 text: https://www.gnu.org/licenses/gpl-3.0.txt

@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.0"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.1"></script>
   <style>
     :root {
       --sap: #071428;
@@ -354,7 +354,7 @@
 @media(prefers-reduced-motion:reduce){.rr-detail .rr-face:after,#rareFindBtn.show{animation:none}}
 .enc-prof{z-index:60000!important}
 .enc-bg,.enc-scene{background-position:center top!important;background-size:cover!important}
-</style></head>
+</style><style id="undo41Style">#winUndoBtn{display:none;width:100%;min-height:52px;margin:0 0 8px;border:2px solid #8f1d1d;border-radius:14px;background:linear-gradient(180deg,#ff6b6b,#d62828);color:#fff;font:inherit;font-weight:900;font-size:20px;box-shadow:0 3px 0 #7a1212;cursor:pointer;-webkit-tap-highlight-color:transparent}#winUndoBtn.show{display:block}#winUndoBtn:focus-visible,#undo41Cancel:focus-visible,#undo41Go:focus-visible,#undo41Close:focus-visible,.pz-undo:focus-visible,.pz-tile[role=button]:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}#winUndoBtn:disabled{opacity:.55;cursor:default}#undo41Mask{position:fixed;inset:0;z-index:5200!important;display:none;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(8,12,24,.72);box-sizing:border-box}#undo41Mask.show{display:flex}#undo41Sheet{width:min(92vw,420px);background:#fff8ea;border:3px solid #c9a15a;border-radius:18px;padding:14px 14px 12px;box-shadow:0 16px 36px rgba(16,12,6,.4);color:#3a2a12;font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif}#undo41Title{margin:0 28px 8px 0;font-size:22px;font-weight:900;line-height:1.3}#undo41Body{margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.45}#undo41Close{position:absolute;right:10px;top:10px;min-width:44px;min-height:44px;border:0;border-radius:12px;background:#f0e2c4;color:#3a2a12;font:inherit;font-weight:900;font-size:16px;cursor:pointer}#undo41Sheet{position:relative}#undo41Actions{display:flex;gap:10px}#undo41Cancel,#undo41Go{flex:1 1 0;min-height:52px;border:0;border-radius:14px;font:inherit;font-weight:900;font-size:18px;cursor:pointer}#undo41Cancel{background:linear-gradient(180deg,#fff,#f0e2c4);color:#3a2a12;box-shadow:0 3px 0 #c4ae86}#undo41Go{background:linear-gradient(180deg,#ff6b6b,#d62828);color:#fff;box-shadow:0 3px 0 #7a1212}.pz-tile-foot{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:44px}.pz-undo{appearance:none;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:2px solid #c45b5b;border-radius:12px;background:#fff1f1;color:#b42318;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.pz-undo svg{width:22px;height:22px;display:block;pointer-events:none}.pz-tile[role=button]{cursor:pointer}@media (max-width:820px){#winUndoBtn{font-size:18px;min-height:50px}#undo41Body{font-size:16px}.pz-undo{width:46px;height:46px}}</style></head>
 <body>
   <div id="app">
     <div id="bar">
@@ -486,6 +486,7 @@
       <div id="loot"></div>
       <button type="button" class="big" id="rareFindBtn">發現隱藏卡！</button>
       <button type="button" class="big" id="inviteBtn">邀請同行</button>
+      <button type="button" class="big" id="winUndoBtn" aria-label="撤回今次得到嘅卡">撤回</button>
       <div class="row">
         <button type="button" class="big" id="profileBtn">伙伴圖鑑</button><button type="button" class="big" id="replayBtn">再聽一次</button>
         <button type="button" class="big" id="goBtn">繼續</button>
@@ -493,6 +494,17 @@
     </div>
   </div>
 
+  <div class="mask" id="undo41Mask" role="dialog" aria-modal="true" aria-labelledby="undo41Title" aria-describedby="undo41Body" hidden>
+    <div id="undo41Sheet">
+      <button type="button" id="undo41Close" aria-label="取消撤回">關閉</button>
+      <h2 id="undo41Title">要撤回呢張卡嗎？</h2>
+      <p id="undo41Body">撤回之後會當今次未完成，呢張卡會變返未儲到。</p>
+      <div id="undo41Actions">
+        <button type="button" id="undo41Cancel">取消</button>
+        <button type="button" id="undo41Go">撤回</button>
+      </div>
+    </div>
+  </div>
   <div class="mask" id="mapMask" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
     <div class="sheet">
       <div class="head">
@@ -4041,6 +4053,7 @@
     hwWords = raw && raw.words && typeof raw.words === "object" ? raw.words : null;
     if (!hwWords) return out;
     out.words = hwWords;
+    if (raw && raw.drop && typeof raw.drop === "object") out.drop = raw.drop;
     return out;
   }
 
@@ -4057,6 +4070,10 @@
       w = ids[i];
       v = clampMark(marks[i]);
       if (!w || v < 1) continue;
+      if (hw.drop && hw.drop[w] && v >= 1) {
+        delete hw.drop[w];
+        changed = true;
+      }
       if ((hw.words[w] | 0) < v) {
         hw.words[w] = v;
         changed = true;
@@ -4071,6 +4088,11 @@
     }
   }
 
+  function hwDropped(word) {
+    var hw = readHw();
+    return !!(word && hw.drop && hw.drop[word]);
+  }
+
   function applyHw(dst) {
     var hw = readHw();
     var map = indexByWordNow();
@@ -4079,6 +4101,7 @@
       if (!Object.prototype.hasOwnProperty.call(hw.words, w)) continue;
       at = map[w];
       if (at == null) continue;
+      if (hw.drop && hw.drop[w] && (dst[at] | 0) < 1) continue;
       v = clampMark(hw.words[w]);
       if (v > (dst[at] | 0)) dst[at] = v;
     }
@@ -4104,6 +4127,7 @@
       w = LEGACY38[i];
       at = map[w];
       if (at == null) continue;
+      if (typeof hwDropped === "function" && hwDropped(w)) continue;
       if ((dst[at] | 0) < 1) dst[at] = 1;
     }
   }
@@ -4361,10 +4385,14 @@
 
   var state = restore();
 
+  var persistExact = false;
+
   function persist() {
     var ids = wordIds();
-    mergeLiveMax(state.marks);
-    saveRaw({
+    var saved;
+    if (!persistExact) mergeLiveMax(state.marks);
+    persistExact = false;
+    saved = saveRaw({
       mode: state.mode,
       level: state.level,
       wave: state.wave,
@@ -4388,7 +4416,8 @@
       cursor: state.cursor,
       areas: state.areas || {}
     });
-    writeHwMax(state.marks, ids);
+    if (saved) writeHwMax(state.marks, ids);
+    return !!saved;
   }
 
   function ensureHard(round) {
@@ -5314,9 +5343,186 @@
         cleared: cleared,
         newPet: newPet
       };
+    },
+
+    retract: function (id) {
+      return retractMark(id);
     }
   };
 
+  function cloneStateSnap() {
+    try { return JSON.parse(JSON.stringify(state)); } catch (e) { return null; }
+  }
+
+  function storeSnap() {
+    var s = store();
+    var out = { main: null, hw: null, bak: null };
+    if (!s) return out;
+    try { out.main = s.getItem(KEY); } catch (e0) {}
+    try { out.hw = s.getItem(HW_KEY); } catch (e1) {}
+    try { out.bak = s.getItem(BAK_KEY); } catch (e2) {}
+    return out;
+  }
+
+  function restoreStoreSnap(snap) {
+    var s = store();
+    if (!s || !snap) return;
+    try {
+      if (snap.main == null) s.removeItem(KEY);
+      else s.setItem(KEY, snap.main);
+    } catch (e0) {}
+    try {
+      if (snap.hw == null) s.removeItem(HW_KEY);
+      else s.setItem(HW_KEY, snap.hw);
+    } catch (e1) {}
+    try {
+      if (snap.bak == null) s.removeItem(BAK_KEY);
+      else s.setItem(BAK_KEY, snap.bak);
+    } catch (e2) {}
+  }
+
+  function markHwDrop(word) {
+    var s = store();
+    var hw = readHw();
+    if (!s || !word) return false;
+    if (!hw.drop || typeof hw.drop !== "object") hw.drop = {};
+    hw.drop[word] = 1;
+    if (hw.words && Object.prototype.hasOwnProperty.call(hw.words, word)) delete hw.words[word];
+    try {
+      hw.v = 1;
+      s.setItem(HW_KEY, JSON.stringify(hw));
+      return true;
+    } catch (e) {
+      warnWrite();
+      return false;
+    }
+  }
+
+  function patchBakDrop(id, word) {
+    var s = store();
+    var bak, raw, ids, i, at;
+    if (!s) return;
+    try { bak = parseMaybe(s.getItem(BAK_KEY)); } catch (e0) { bak = null; }
+    if (!bak) return;
+    raw = bak.raw ? parseMaybe(bak.raw) : bak;
+    if (!raw || typeof raw !== "object" || !raw.marks || !raw.marks.length) return;
+    ids = raw.words && raw.words.length ? raw.words : null;
+    at = -1;
+    if (ids) {
+      for (i = 0; i < ids.length; i++) {
+        if (String(ids[i]) === String(word)) { at = i; break; }
+      }
+    }
+    if (at < 0 && id >= 0 && id < raw.marks.length) at = id;
+    if (at < 0 || at >= raw.marks.length) return;
+    if ((raw.marks[at] | 0) === 0) return;
+    raw.marks[at] = 0;
+    try {
+      if (bak.raw) {
+        bak.raw = JSON.stringify(raw);
+        s.setItem(BAK_KEY, JSON.stringify(bak));
+      } else {
+        s.setItem(BAK_KEY, JSON.stringify(raw));
+      }
+    } catch (e1) {}
+  }
+
+  function paintRetractMiss(id) {
+    var k, snap, i;
+    id = id | 0;
+    addMiss(id, state.batch.indexOf(id));
+    if (state.batch.indexOf(id) >= 0) setOutcome(id, "miss");
+    if (!state.areas || typeof state.areas !== "object") state.areas = {};
+    for (k in state.areas) {
+      if (!Object.prototype.hasOwnProperty.call(state.areas, k)) continue;
+      snap = state.areas[k];
+      if (!snap || typeof snap !== "object") continue;
+      if (!snap.outcomes || typeof snap.outcomes !== "object") snap.outcomes = {};
+      if (snap.batch && snap.batch.indexOf(id) >= 0) {
+        snap.outcomes[id] = "miss";
+        snap.outcomes[String(id)] = "miss";
+      }
+      if (snap.gapSeen && snap.gapSeen.length) {
+        snap.gapSeen = snap.gapSeen.filter(function (x) { return (x | 0) !== id; });
+      }
+    }
+    if (state.gapSeen && state.gapSeen.length) {
+      state.gapSeen = state.gapSeen.filter(function (x) { return (x | 0) !== id; });
+    }
+    if (state.batch.length && batchCleared() && state.round < 3) state.hold = true;
+    for (i = 0; i < state.batch.length; i++) {
+      if ((state.batch[i] | 0) === id) setOutcome(id, "miss");
+    }
+  }
+
+  function dropLockedTeam() {
+    var unlocked = unlockedList();
+    var next = [];
+    var i, p;
+    for (i = 0; i < (state.team || []).length; i++) {
+      p = state.team[i] | 0;
+      if (unlocked.indexOf(p) < 0) continue;
+      if (next.indexOf(p) >= 0) continue;
+      next.push(p);
+    }
+    state.team = next;
+  }
+
+  function retractMark(id) {
+    var word, ids, mem, disk, prevRound, ok;
+    id = Number(id);
+    if (!isFinite(id)) return false;
+    id = id | 0;
+    if (id < 0 || id >= state.marks.length) return false;
+    if ((state.marks[id] | 0) < 1) return false;
+    ids = wordIds();
+    word = ids[id] || "";
+    if (!word) return false;
+    mem = cloneStateSnap();
+    disk = storeSnap();
+    prevRound = state.round | 0;
+    state.marks[id] = 0;
+    paintRetractMiss(id);
+    syncRoundFromMarks();
+    if ((state.round | 0) !== prevRound) clearAreas();
+    dropLockedTeam();
+    if (state.round >= 3) {
+      state.batch = [];
+      state.hold = false;
+    } else if (regionCleared(state.level)) {
+      showRegionDone(state.level);
+      if (state.batch.indexOf(id) >= 0) setOutcome(id, "miss");
+    } else if (!state.batch.length || !batchValid() || (state.batch.indexOf(id) >= 0 && rawOutcome(id) !== "miss" && rawOutcome(id) !== "win")) {
+      if (state.batch.indexOf(id) >= 0) {
+        setOutcome(id, "miss");
+        if (batchCleared()) state.hold = true;
+      } else {
+        enterLevel(state.level, false);
+      }
+    }
+    if (state.batch.indexOf(id) >= 0) {
+      setOutcome(id, "miss");
+      if (batchCleared() && state.round < 3) state.hold = true;
+    }
+    saveArea(state.level);
+    if (!markHwDrop(word)) {
+      if (mem) state = mem;
+      restoreStoreSnap(disk);
+      return false;
+    }
+    persistExact = true;
+    ok = persist();
+    if (!ok) {
+      if (mem) state = mem;
+      restoreStoreSnap(disk);
+      return false;
+    }
+    patchBakDrop(id, word);
+    try {
+      if (root.World && typeof root.World.dropTempFollower === "function") root.World.dropTempFollower(id);
+    } catch (eW) {}
+    return true;
+  }
   boot();
   root.Trip = Trip;
 })(typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : this);
@@ -5543,6 +5749,9 @@
     for (i = 0; i < T.team.length && team.length < 3; i++) {
       p = T.team[i] | 0;
       if (p < 0 || p > PETS - 1 || seen[p] || p === hid) continue;
+      if (root.Care && typeof root.Care.has === "function") {
+        try { if (!root.Care.has(p)) continue; } catch (e) {}
+      }
       seen[p] = 1;
       team.push(p);
     }
@@ -7085,6 +7294,20 @@
     S.visFollow = [];
     S.paradeKey = paradeWaveKey();
   }
+  function dropTempFollower(id) {
+    var next = [];
+    var i;
+    id = id | 0;
+    if (!S.wonWave) S.wonWave = [];
+    for (i = 0; i < S.wonWave.length; i++) {
+      if ((S.wonWave[i].id | 0) !== id) next.push(S.wonWave[i]);
+    }
+    S.wonWave = next;
+    if (S.followPose) {
+      delete S.followPose["t" + id];
+    }
+    layoutFollowers();
+  }
   function syncParadeWave() {
     var k = paradeWaveKey();
     if (S.paradeKey !== k) clearTempFollowers();
@@ -7900,6 +8123,7 @@
     pause: pause,
     debug: debug,
     enlist: enlist,
+    dropTempFollower: dropTempFollower,
     kickViewport39: function () {
       if (typeof S.kickViewport39 === "function") S.kickViewport39();
       else fitCanvas();
@@ -7916,10 +8140,14 @@
   var PETS = 399;
   var TEAM_MAX = 3;
   var AUTO_ADOPT = 3;
-  var ENERGY_H = 39;
-  var HP_H = 26;
+  var ENERGY_H = 13;
+  var HP_H = 13;
   var FEED_ENERGY = 5;
   var FEED_HP = 50;
+  var CARE_V = 2;
+  var FLEE_MAX = 0.6;
+  var EPS_H = 1e-9;
+  var EPS_STAT = 1e-8;
   var DROP_EASY = 0.2;
   var DROP_HARD = 0.35;
   var SWAP_BASE = 20;
@@ -7949,7 +8177,9 @@
     pickItem: "",
     tradeFrom: -1,
     raf: 0,
-    canvases: []
+    canvases: [],
+    fillNeed: 0,
+    careHint: ""
   };
 
   function nowMs() {
@@ -8018,7 +8248,7 @@
   }
 
   function freshPet() {
-    return { alive: false, seen: false, energy: 0, hp: 0, badge: "" };
+    return { alive: false, seen: false, energy: 0, hp: 0, badge: "", gone: "", fleeRoll: null, hp0: null };
   }
 
   function freshState() {
@@ -8029,7 +8259,9 @@
       lastTick: nowMs(),
       seeded: false,
       heroId: -1,
-      swaps: 0
+      swaps: 0,
+      careV: CARE_V,
+      left: []
     };
   }
 
@@ -8071,13 +8303,22 @@
   }
 
   function loadPetRec(p) {
-    return {
+    var rec = {
       alive: !!p.alive,
       seen: !!p.seen || !!p.alive,
       energy: clampStat(p.energy),
       hp: clampStat(p.hp),
-      badge: itemById(p.badge) ? p.badge : ""
+      badge: itemById(p.badge) ? p.badge : "",
+      gone: "",
+      fleeRoll: null,
+      hp0: null
     };
+    if (p.gone === "fled" || p.gone === "starved") rec.gone = p.gone;
+    if (typeof p.fleeRoll === "number" && isFinite(p.fleeRoll) && p.fleeRoll >= 0 && p.fleeRoll < 1) {
+      rec.fleeRoll = p.fleeRoll;
+    }
+    if (p.hp0 != null && isFinite(Number(p.hp0))) rec.hp0 = clampStat(p.hp0);
+    return rec;
   }
 
   function parseHeroId(v) {
@@ -8117,6 +8358,20 @@
     st.seeded = !!raw.seeded;
     st.heroId = parseHeroId(raw.heroId);
     st.swaps = Math.max(0, raw.swaps | 0);
+    st.careV = raw.careV | 0;
+    st.left = [];
+    if (raw.left && raw.left.length) {
+      for (i = 0; i < raw.left.length; i++) {
+        it = raw.left[i];
+        if (!it || !validPet(it.pet)) continue;
+        if (it.cause !== "fled" && it.cause !== "starved") continue;
+        st.left.push({ pet: it.pet | 0, cause: it.cause });
+      }
+    }
+    if (st.careV < CARE_V) {
+      st.lastTick = nowMs();
+      st.careV = CARE_V;
+    }
     if (raw.pets && typeof raw.pets === "object") {
       if (Object.prototype.toString.call(raw.pets) === "[object Array]") {
         for (i = 0; i < raw.pets.length && i < PETS; i++) {
@@ -8127,6 +8382,8 @@
             rec.energy = 0;
             rec.hp = 0;
             rec.badge = "";
+            rec.fleeRoll = null;
+            rec.hp0 = null;
           }
           st.pets[i] = rec;
         }
@@ -8141,10 +8398,16 @@
             rec.energy = 0;
             rec.hp = 0;
             rec.badge = "";
+            rec.fleeRoll = null;
+            rec.hp0 = null;
           }
           st.pets[p] = rec;
         }
       }
+    }
+    if (st.heroId >= 0) {
+      rec = st.pets[st.heroId] || st.pets[String(st.heroId)];
+      if (!rec || !rec.alive) st.heroId = -1;
     }
     st.bag = [];
     if (raw.bag && raw.bag.length) {
@@ -8167,7 +8430,9 @@
         lastTick: state.lastTick,
         seeded: true,
         heroId: state.heroId,
-        swaps: state.swaps
+        swaps: state.swaps,
+        careV: CARE_V,
+        left: state.left || []
       }));
       return true;
     } catch (e) {
@@ -8213,8 +8478,11 @@
   }
 
   function currentHero() {
+    var h;
     if (!state) return -1;
-    return parseHeroId(state.heroId);
+    h = parseHeroId(state.heroId);
+    if (h >= 0 && !isHas(h)) return -1;
+    return h;
   }
 
   function tripTeam() {
@@ -8261,9 +8529,35 @@
     rec.energy = 100;
     rec.hp = 100;
     rec.badge = rec.badge || "";
+    rec.gone = "";
+    rec.fleeRoll = null;
+    rec.hp0 = null;
+    clearLeft(pet);
   }
 
-  function killPet(pet) {
+  function noteLeft(pet, cause) {
+    var i;
+    if (!state.left) state.left = [];
+    for (i = 0; i < state.left.length; i++) {
+      if ((state.left[i].pet | 0) === (pet | 0)) {
+        state.left[i].cause = cause;
+        return;
+      }
+    }
+    state.left.push({ pet: pet | 0, cause: cause });
+  }
+
+  function clearLeft(pet) {
+    var next = [];
+    var i;
+    if (!state || !state.left) return;
+    for (i = 0; i < state.left.length; i++) {
+      if ((state.left[i].pet | 0) !== (pet | 0)) next.push(state.left[i]);
+    }
+    state.left = next;
+  }
+
+  function leavePet(pet, cause) {
     var rec = recOf(pet);
     if (!rec) return;
     if (rec.badge) {
@@ -8273,34 +8567,112 @@
     rec.alive = false;
     rec.energy = 0;
     rec.hp = 0;
+    rec.gone = cause === "fled" ? "fled" : "starved";
+    rec.fleeRoll = null;
+    rec.hp0 = null;
+    noteLeft(pet, rec.gone);
+    if ((state.heroId | 0) === (pet | 0)) state.heroId = -1;
   }
 
-  function hoursLeftDrain(rec, hours) {
-    rec.hp = clampStat(rec.hp - hours * 100 / HP_H);
-    if (rec.hp <= 0) {
-      rec.hp = 0;
-      rec.alive = false;
+  function killPet(pet) {
+    var rec = recOf(pet);
+    if (!rec) return;
+    if (rec.alive) {
+      leavePet(pet, rec.gone || "starved");
+      return;
     }
+    if (rec.badge) {
+      state.bag.push(rec.badge);
+      rec.badge = "";
+    }
+    rec.energy = 0;
+    rec.hp = 0;
+    rec.fleeRoll = null;
+    rec.hp0 = null;
+    if (!rec.gone) rec.gone = "starved";
+    if ((state.heroId | 0) === (pet | 0)) state.heroId = -1;
+  }
+
+  function drainStat(cur, hours, spanH) {
+    var need, next;
+    cur = clampStat(cur);
+    if (cur <= 0) return 0;
+    if (!(hours > 0)) return cur;
+    need = cur * spanH / 100;
+    if (hours + EPS_H >= need) return 0;
+    next = cur - hours * 100 / spanH;
+    if (next <= EPS_STAT) return 0;
+    return clampStat(next);
+  }
+
+  function beginHunger(rec) {
+    if (!rec) return;
+    if (typeof rec.fleeRoll === "number" && isFinite(rec.fleeRoll) && rec.fleeRoll >= 0 && rec.fleeRoll < 1) {
+      if (rec.hp0 == null || !isFinite(Number(rec.hp0))) rec.hp0 = rec.hp;
+      return;
+    }
+    rec.fleeRoll = Math.random();
+    rec.hp0 = rec.hp;
+  }
+
+  function clearHunger(rec) {
+    if (!rec) return;
+    rec.fleeRoll = null;
+    rec.hp0 = null;
+  }
+
+  function fleeChance(rec) {
+    var lost, start;
+    if (!rec) return 0;
+    start = rec.hp0 != null && isFinite(Number(rec.hp0)) ? clampStat(rec.hp0) : rec.hp;
+    lost = start - rec.hp;
+    if (lost < 0) lost = 0;
+    if (lost > 100) lost = 100;
+    return FLEE_MAX * (lost / 100) * (lost / 100);
+  }
+
+  function checkHungerEnd(pet, rec) {
+    if (!rec || !rec.alive) return;
+    if (rec.energy > 0) return;
+    beginHunger(rec);
+    if (typeof rec.fleeRoll === "number" && rec.fleeRoll < fleeChance(rec)) {
+      leavePet(pet, "fled");
+      return;
+    }
+    if (rec.hp <= 0) leavePet(pet, "starved");
+  }
+
+  function hoursLeftDrain(pet, rec, hours) {
+    if (!rec || !rec.alive) return;
+    beginHunger(rec);
+    rec.hp = drainStat(rec.hp, hours, HP_H);
+    checkHungerEnd(pet, rec);
   }
 
   function applyHours(hours) {
     var ids = adoptedIds();
-    var i, rec, eNeed, used;
-    if (!(hours > 0)) return;
+    var i, rec, eNeed, left;
     for (i = 0; i < ids.length; i++) {
       rec = recOf(ids[i]);
       if (!rec || !rec.alive) continue;
+      left = hours;
       if (rec.energy > 0) {
         eNeed = rec.energy * ENERGY_H / 100;
-        if (hours <= eNeed) {
-          rec.energy = clampStat(rec.energy - hours * 100 / ENERGY_H);
-          continue;
+        if (left + EPS_H < eNeed) {
+          rec.energy = drainStat(rec.energy, left, ENERGY_H);
+          if (rec.energy > 0) continue;
+          left = 0;
+        } else {
+          left = left - eNeed;
+          if (left < 0) left = 0;
+          rec.energy = 0;
         }
-        used = eNeed;
+      }
+      if (!rec.alive) continue;
+      if (rec.energy <= 0) {
         rec.energy = 0;
-        hoursLeftDrain(rec, hours - used);
-      } else {
-        hoursLeftDrain(rec, hours);
+        if (left > EPS_H) hoursLeftDrain(ids[i], rec, left);
+        else beginHunger(rec);
       }
     }
   }
@@ -8360,7 +8732,8 @@
     if (t < state.lastTick) state.lastTick = t;
     ms = chargeableMs(state.lastTick, t);
     hours = ms / HOUR;
-    applyHours(hours);
+    if (hours > EPS_H) applyHours(hours);
+    else applyHours(0);
     pruneDead();
     state.lastTick = t;
     save();
@@ -8484,17 +8857,37 @@
     };
   }
 
+  function shownStat(v) {
+    return Math.round(clampStat(v));
+  }
+
+  function shownFull(rec) {
+    if (!rec || !rec.alive) return true;
+    return shownStat(rec.energy) >= 100 && shownStat(rec.hp) >= 100;
+  }
+
+  function hungryCount() {
+    var ids = adoptedIds();
+    var i, n = 0, rec;
+    for (i = 0; i < ids.length; i++) {
+      rec = recOf(ids[i]);
+      if (rec && rec.alive && !shownFull(rec)) n++;
+    }
+    return n;
+  }
+
   function feedOne(pet) {
     var rec;
     pet = pet | 0;
     if (!validPet(pet)) return false;
     rec = recOf(pet);
     if (!rec || !rec.alive) return false;
+    if (shownFull(rec)) return false;
     if (state.food < 1) return false;
-    if (rec.energy >= 100 && rec.hp >= 100) return false;
     state.food -= 1;
     rec.energy = clampStat(rec.energy + FEED_ENERGY);
     rec.hp = clampStat(rec.hp + FEED_HP);
+    if (rec.energy > 0) clearHunger(rec);
     save();
     return true;
   }
@@ -8506,6 +8899,57 @@
       if (feedOne(ids[i])) n++;
     }
     return n;
+  }
+
+  function feedsToFull(rec) {
+    var e, h, n;
+    if (!rec || !rec.alive) return 0;
+    e = clampStat(rec.energy);
+    h = clampStat(rec.hp);
+    n = 0;
+    while (!(Math.round(e) >= 100 && Math.round(h) >= 100) && n < 40) {
+      e = clampStat(e + FEED_ENERGY);
+      h = clampStat(h + FEED_HP);
+      n++;
+    }
+    return n;
+  }
+
+  function fillCost() {
+    var ids = adoptedIds();
+    var i, rec, n = 0;
+    for (i = 0; i < ids.length; i++) {
+      rec = recOf(ids[i]);
+      n += feedsToFull(rec);
+    }
+    return n;
+  }
+
+  function fillAllAdopted() {
+    var cost = fillCost();
+    var ids, i, rec, need;
+    var shown = ui && ui.open ? (ui.fillNeed | 0) : cost;
+    if (cost <= 0) return { ok: true, spent: 0, need: 0 };
+    if (cost > shown) return { ok: false, spent: 0, need: cost, rose: true };
+    if ((state.food | 0) < cost) return { ok: false, spent: 0, need: cost };
+    ids = adoptedIds();
+    for (i = 0; i < ids.length; i++) {
+      rec = recOf(ids[i]);
+      if (!rec || !rec.alive) continue;
+      need = feedsToFull(rec);
+      if (need <= 0) continue;
+      while (need > 0 && !(Math.round(rec.energy) >= 100 && Math.round(rec.hp) >= 100)) {
+        rec.energy = clampStat(rec.energy + FEED_ENERGY);
+        rec.hp = clampStat(rec.hp + FEED_HP);
+        need--;
+      }
+      rec.energy = 100;
+      rec.hp = 100;
+      clearHunger(rec);
+    }
+    state.food = (state.food | 0) - cost;
+    save();
+    return { ok: true, spent: cost, need: cost };
   }
 
   function sendHome(pet) {
@@ -8580,6 +9024,10 @@
 
   function hero() {
     if (!state) state = load();
+    if (currentHero() >= 0 && !isHas(currentHero())) {
+      state.heroId = -1;
+      save();
+    }
     return currentHero();
   }
 
@@ -8690,6 +9138,8 @@
       "#careModal .careBody{flex:1;overflow:auto;padding:14px 14px max(18px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}",
       "#careModal .careRules{background:#fffdf6cc;border-radius:18px;padding:12px 14px;margin-bottom:12px;line-height:1.55;font-size:16px;box-shadow:0 4px 0 #d8c48a}",
       "#careModal .careNight{display:inline-block;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#2b3d78;color:#fff;font-weight:700}",
+      "#careModal .careWarn{background:#fff4e8;border-radius:14px;padding:8px 12px;margin:0 0 10px;line-height:1.45;font-size:14px;color:#6a3b12}",
+      "#careModal .careNote{background:#eef7ff;border-radius:14px;padding:8px 12px;margin:0 0 10px;line-height:1.45;font-size:14px;color:#234}",
       "#careModal .careRow{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}",
       "#careModal .careBtn{min-height:48px;min-width:48px;border:0;border-radius:16px;padding:10px 16px;font-size:17px;font-weight:800;",
       "background:linear-gradient(#7ee08a,#3cb85a);color:#123;box-shadow:0 4px 0 #2a8a40}",
@@ -8823,7 +9273,7 @@
   }
 
   function renderPanel() {
-    var modal, top, body, i, rec, card, cv, team, night, rules, bag, btn, swap, title, ids, pet;
+    var modal, top, body, i, rec, card, cv, team, night, rules, bag, btn, swap, title, ids, pet, warn, note, left, fillNeed, fillRes;
     modal = document.getElementById("careModal");
     if (!modal) return;
     team = tripTeam();
@@ -8832,10 +9282,32 @@
     if (!top || !body) return;
     top.querySelector(".careFood").textContent = "飼料 " + state.food;
     body.innerHTML = "";
+    if (ui.careHint) {
+      body.appendChild(el("div", "careWarn", ui.careHint));
+      ui.careHint = "";
+    }
     night = isNight(nowMs());
     if (night) body.appendChild(el("div", "careNight", "而家係夜晚休息時間，寵物瞓覺，能量同心心都唔會減少。"));
+    warn = el("div", "careWarn");
+    warn.textContent = "飽肚之後，日間大約 1 日用完能量，再大約 1 日用心心。心心減少期間有機會提早離開。夜晚唔使擔心。";
+    body.appendChild(warn);
+    left = state.left || [];
+    if (left.length) {
+      note = el("div", "careNote");
+      for (i = 0; i < left.length; i++) {
+        note.appendChild(el("div", "", left[i].cause === "fled"
+          ? (nameOf(left[i].pet) + " 肚餓太耐，靜靜離開咗。圖鑑同進度都仲喺度，再讀啱就可以再遇見。")
+          : (nameOf(left[i].pet) + " 心心用完，暫時離開休息。圖鑑同進度都仲喺度，再讀啱就可以再遇見。")));
+      }
+      addBtn(note, "careBtn ghost", "知道了", function () {
+        state.left = [];
+        save();
+        renderPanel();
+      });
+      body.appendChild(note);
+    }
     rules = el("div", "careRules");
-    rules.textContent = "歡迎嚟寵物屋！圖鑑收藏唔會肚餓。只有真正收養、住喺寵物屋嘅夥伴先會用能量，留喺屋企都一樣要餵。日間（朝早 9 點到夜晚 10 點）會慢慢用能量；能量用完先會扣心心。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。最多 3 隻一齊出遊。頭 3 隻新朋友會自動加入；之後可以自己揀收養、換隊、留屋企或者暫時唔收養。心心用完會暫時離開，再讀啱同一種就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。";
+    rules.textContent = "歡迎嚟寵物屋！圖鑑收藏唔會肚餓。只有真正收養、住喺寵物屋嘅夥伴先會用能量，留喺屋企都一樣要餵。日間大約 1 日用完能量，再大約 1 日用心心；心心減少期間有機會提早離開。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。最多 3 隻一齊出遊。頭 3 隻新朋友會自動加入；之後可以自己揀收養、換隊、留屋企或者暫時唔收養。離開之後，再讀啱同一種就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。";
     body.appendChild(rules);
 
     renderAdoptBox(body, team);
@@ -8861,7 +9333,54 @@
     body.appendChild(el("div", "careMeta", "出遊隊伍 " + team.length + " / 3　已收養 " + aliveCount() + " 隻"));
     var row = el("div", "careRow");
     addBtn(row, "careBtn", "全部餵食", function () {
-      feedAll();
+      var shownNeed = ui.fillNeed | 0;
+      var hungry, n, foodNow;
+      tick();
+      if (fillCost() > shownNeed) {
+        ui.careHint = "時間過去咗，飼料要重新計。今次冇扣飼料。";
+        renderPanel();
+        return;
+      }
+      hungry = hungryCount();
+      foodNow = state.food | 0;
+      if (hungry <= 0) {
+        ui.careHint = "而家已經飽肚，唔使再餵。";
+        renderPanel();
+        return;
+      }
+      if (foodNow < 1) {
+        ui.careHint = "而家冇飼料，今次冇餵。答啱題目就可以得到飼料。";
+        renderPanel();
+        return;
+      }
+      n = feedAll();
+      if (n < hungry) {
+        ui.careHint = "飼料唔夠，已餵 " + n + " 隻，仲有 " + (hungry - n) + " 隻未餵。";
+      }
+      renderPanel();
+    });
+    fillNeed = fillCost();
+    ui.fillNeed = fillNeed;
+    addBtn(row, "careBtn alt", fillNeed ? ("一次餵飽（飼料 " + fillNeed + "）") : "一次餵飽", function () {
+      var shownNeed = ui.fillNeed | 0;
+      tick();
+      fillNeed = fillCost();
+      if (fillNeed > shownNeed) {
+        ui.careHint = "時間過去咗，而家一次餵飽要 " + fillNeed + " 份飼料。今次冇扣飼料。";
+        renderPanel();
+        return;
+      }
+      if (fillNeed <= 0) {
+        ui.careHint = "而家已經飽肚，唔使再餵。";
+        renderPanel();
+        return;
+      }
+      fillRes = fillAllAdopted();
+      if (fillRes && fillRes.rose) {
+        ui.careHint = "時間過去咗，而家一次餵飽要 " + fillRes.need + " 份飼料。今次冇扣飼料。";
+      } else if (fillRes && !fillRes.ok) {
+        ui.careHint = "飼料唔夠，今次冇扣飼料。要 " + fillRes.need + " 份先可以一次餵飽。";
+      }
       renderPanel();
     });
     body.appendChild(row);
@@ -8905,12 +9424,31 @@
       card.appendChild(el("div", "careMeta", "能量 " + Math.round(rec.energy) + "　心心 " + Math.round(rec.hp)));
       card.appendChild(meter("en", rec.energy));
       card.appendChild(meter("hp", rec.hp));
-      card.appendChild(el("div", "careMeta", fmtRemain(remainHours(rec))));
+      card.appendChild(el("div", "careMeta", fmtRemain(remainHours(rec)) + (rec.energy <= 0 ? "　心心減少期間可能提早離開" : "")));
       (function (p) {
         var onTeam = tripTeam().indexOf(p) >= 0;
         var feed = el("button", "careBtn alt", "餵食");
         feed.type = "button";
         feed.addEventListener("click", function () {
+          var recNow, shownNeed;
+          shownNeed = ui.fillNeed | 0;
+          tick();
+          recNow = recOf(p);
+          if (fillCost() > shownNeed) {
+            ui.careHint = "時間過去咗，飼料要重新計。今次冇扣飼料。";
+            renderPanel();
+            return;
+          }
+          if (shownFull(recNow)) {
+            ui.careHint = "而家已經飽肚，唔使再餵。";
+            renderPanel();
+            return;
+          }
+          if ((state.food | 0) < 1) {
+            ui.careHint = "而家冇飼料，今次冇餵。答啱題目就可以得到飼料。";
+            renderPanel();
+            return;
+          }
           feedOne(p);
           renderPanel();
         });
@@ -9020,6 +9558,219 @@
   state = load();
   tick();
 
+  var PARENT_VERIFIER_KEY = "family-adventure-parent-v1";
+  var PARENT_ITER = 120000;
+  var parentBusy = false;
+
+  function parentCrypto() {
+    var c;
+    try {
+      c = root.crypto || (typeof crypto !== "undefined" ? crypto : null);
+      if (!c || !c.subtle) return null;
+      if (typeof c.getRandomValues !== "function") return null;
+      if (typeof c.subtle.importKey !== "function") return null;
+      if (typeof c.subtle.deriveBits !== "function") return null;
+      return c;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function bytesToB64(u8) {
+    var bin = "";
+    var i;
+    var enc = root.btoa || (typeof btoa === "function" ? btoa : null);
+    if (!enc || !u8) return "";
+    for (i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    try { return enc(bin); } catch (e) { return ""; }
+  }
+
+  function b64ToBytes(s) {
+    var dec = root.atob || (typeof atob === "function" ? atob : null);
+    var bin, i, out;
+    if (!dec) return null;
+    try { bin = dec(String(s || "")); } catch (e) { return null; }
+    out = new Uint8Array(bin.length);
+    for (i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function sameBytes(a, b) {
+    var i, d = 0;
+    if (!a || !b || a.length !== b.length) return false;
+    for (i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+    return d === 0;
+  }
+
+  function passwordOk(pw) {
+    pw = String(pw == null ? "" : pw);
+    if (pw.length < 4) return false;
+    return /[0-9]/.test(pw);
+  }
+
+  function parseAmount(amount) {
+    var s, n;
+    if (typeof amount === "number") {
+      if (!isFinite(amount) || amount !== (amount | 0)) return null;
+      n = amount | 0;
+    } else {
+      s = String(amount == null ? "" : amount).replace(/^\s+|\s+$/g, "");
+      if (!/^[1-9][0-9]{0,3}$/.test(s)) return null;
+      n = Number(s);
+    }
+    if (!(n >= 1 && n <= 9999) || n !== (n | 0)) return null;
+    return n | 0;
+  }
+
+  function readVerifier() {
+    var s = store();
+    var raw, obj, salt, dk;
+    if (!s || typeof s.getItem !== "function") return { ok: false, error: "no-store", rec: null };
+    try { raw = s.getItem(PARENT_VERIFIER_KEY); } catch (e0) {
+      return { ok: false, error: "no-store", rec: null };
+    }
+    if (raw == null || raw === "") return { ok: true, error: "", rec: null };
+    try { obj = JSON.parse(raw); } catch (e1) {
+      return { ok: false, error: "corrupt", rec: null };
+    }
+    if (!obj || typeof obj !== "object") return { ok: false, error: "corrupt", rec: null };
+    if (obj.v !== 1 || obj.kdf !== "PBKDF2" || obj.hash !== "SHA-256") {
+      return { ok: false, error: "corrupt", rec: null };
+    }
+    if (!(obj.iter >= 100000) || obj.iter !== (obj.iter | 0)) {
+      return { ok: false, error: "corrupt", rec: null };
+    }
+    salt = b64ToBytes(obj.salt);
+    dk = b64ToBytes(obj.dk);
+    if (!salt || salt.length < 16 || !dk || dk.length < 32) {
+      return { ok: false, error: "corrupt", rec: null };
+    }
+    return { ok: true, error: "", rec: { iter: obj.iter | 0, salt: salt, dk: dk } };
+  }
+
+  function writeVerifier(iter, saltB64, dkB64) {
+    var s = store();
+    var payload;
+    if (!s || typeof s.setItem !== "function") return false;
+    payload = JSON.stringify({
+      v: 1,
+      kdf: "PBKDF2",
+      hash: "SHA-256",
+      iter: iter | 0,
+      salt: saltB64,
+      dk: dkB64
+    });
+    try {
+      s.setItem(PARENT_VERIFIER_KEY, payload);
+      return s.getItem(PARENT_VERIFIER_KEY) === payload;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function deriveDk(c, password, salt, iter) {
+    var Enc = root.TextEncoder || (typeof TextEncoder === "function" ? TextEncoder : null);
+    var enc, raw;
+    if (!Enc) return Promise.reject(new Error("no-text"));
+    enc = new Enc();
+    raw = enc.encode(String(password == null ? "" : password));
+    return c.subtle.importKey("raw", raw, { name: "PBKDF2" }, false, ["deriveBits"]).then(function (key) {
+      return c.subtle.deriveBits({
+        name: "PBKDF2",
+        salt: salt,
+        iterations: iter | 0,
+        hash: "SHA-256"
+      }, key, 256);
+    }).then(function (bits) {
+      return new Uint8Array(bits);
+    });
+  }
+
+  function needsParentSetup() {
+    var got;
+    if (!parentCrypto() || !store()) return false;
+    got = readVerifier();
+    if (!got.ok) return false;
+    return !got.rec;
+  }
+
+  function grantResult(ok, message, setupFlag) {
+    var food = 0;
+    try {
+      if (!state) state = load();
+      food = state && state.food != null ? (state.food | 0) : 0;
+    } catch (e) {
+      food = 0;
+    }
+    return { ok: !!ok, food: food, message: String(message || ""), setup: !!setupFlag };
+  }
+
+  function parentGrant(amount, password, confirmPassword) {
+    var c, got, n, prev, salt, pw, pw2;
+    pw = password;
+    pw2 = confirmPassword;
+    if (parentBusy) {
+      return Promise.resolve(grantResult(false, "請稍候，唔好重複撳。", needsParentSetup()));
+    }
+    parentBusy = true;
+    return Promise.resolve().then(function () {
+      if (!state) state = load();
+      tick();
+      c = parentCrypto();
+      if (!c) return grantResult(false, "未能核對家長密碼。", false);
+      if (!store()) return grantResult(false, "未能儲存。", false);
+      got = readVerifier();
+      if (!got.ok) {
+        return grantResult(false, got.error === "corrupt" ? "家長密碼資料損壞，未能繼續。" : "未能讀取家長密碼。", false);
+      }
+      if (!got.rec) {
+        if (!passwordOk(pw)) {
+          return grantResult(false, "密碼最少 4 個字，而且要有數字。", true);
+        }
+        if (String(pw) !== String(pw2 == null ? "" : pw2)) {
+          return grantResult(false, "兩次密碼唔相同。", true);
+        }
+        salt = new Uint8Array(16);
+        c.getRandomValues(salt);
+        return deriveDk(c, pw, salt, PARENT_ITER).then(function (dk) {
+          var saltB64 = bytesToB64(salt);
+          var dkB64 = bytesToB64(dk);
+          if (!saltB64 || !dkB64) return grantResult(false, "未能儲存家長密碼。", true);
+          if (!writeVerifier(PARENT_ITER, saltB64, dkB64)) {
+            return grantResult(false, "未能儲存家長密碼。", true);
+          }
+          return grantResult(true, "家長密碼已設定。今次唔會添加飼料。", true);
+        });
+      }
+      n = parseAmount(amount);
+      if (n == null) return grantResult(false, "請輸入 1 至 9999 嘅整數。", false);
+      if (pw2 != null && String(pw2) !== "" && String(pw) !== String(pw2)) {
+        return grantResult(false, "兩次密碼唔相同。", false);
+      }
+      return deriveDk(c, pw, got.rec.salt, got.rec.iter).then(function (dk) {
+        if (!sameBytes(dk, got.rec.dk)) return grantResult(false, "密碼不正確。", false);
+        prev = state.food | 0;
+        state.food = prev + n;
+        if (!save()) {
+          state.food = prev;
+          try { save(); } catch (eSave) {}
+          state.food = prev;
+          return grantResult(false, "未能儲存飼料，已還原。", false);
+        }
+        return grantResult(true, "已添加 " + n + " 飼料。", false);
+      });
+    }).catch(function () {
+      return grantResult(false, "未能完成。", false);
+    }).then(function (out) {
+      parentBusy = false;
+      pw = "";
+      pw2 = "";
+      password = "";
+      confirmPassword = "";
+      return out;
+    });
+  }
+
   root.Care = {
     win: function (id) { return reward(id); },
     train: function (id) { return reward(id); },
@@ -9030,7 +9781,9 @@
     has: has,
     hero: hero,
     price: price,
-    swap: swap
+    swap: swap,
+    needsParentSetup: needsParentSetup,
+    parentGrant: parentGrant
   };
 })(typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : this);
 </script>
@@ -9964,6 +10717,10 @@
       ".pz-stars{display:flex;align-items:center;gap:3px;}",
       ".pz-star{color:#c99212;font-size:20px;text-shadow:0 1px 0 #fff4c0;}",
       ".pz-star-lab{font-size:13px;font-weight:800;color:#3a2a12;margin-left:2px;}",
+      ".pz-tile-foot{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-height:44px;}",
+      ".pz-undo{appearance:none;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:2px solid #c45b5b;border-radius:12px;background:#fff1f1;color:#b42318;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}",
+      ".pz-undo svg{width:22px;height:22px;display:block;pointer-events:none;}",
+      ".pz-tile[role=button]{cursor:pointer;}",
       ".pz-detail{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative;z-index:1;}",
       ".pz-empty{position:relative;z-index:1;text-align:center;font-weight:800;padding:24px;color:#5a4630;}",
       "@media (max-width:420px){",
@@ -10001,6 +10758,105 @@
     injectStyle();
   }
 
+  var undo41Pending = -1;
+  var undo41Busy = false;
+  function undo41Svg() {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 3h6l1 2h5v2H3V5h5l1-2zm1 6h2v9h-2V9zm4 0h2v9h-2V9zM6 7h12l-1 14H7L6 7z"/></svg>';
+  }
+  function undo41Name(id) {
+    var name = wordOf(id);
+    if (root.AlphaHum && typeof root.AlphaHum.titleOf === "function") {
+      try { name = root.AlphaHum.titleOf(id) || name; } catch (e) {}
+    }
+    return String(name || ("第" + padNo(id) + "號"));
+  }
+  function undo41BtnHtml(id) {
+    var name = undo41Name(id);
+    return '<button type="button" class="pz-undo" data-pz-undo="' + id + '" aria-label="撤回「' + esc(name) + '」" title="撤回「' + esc(name) + '」">' + undo41Svg() + "</button>";
+  }
+  function undo41Mask() {
+    return typeof document !== "undefined" ? document.getElementById("undo41Mask") : null;
+  }
+  function undo41IsOpen() {
+    var mask = undo41Mask();
+    return !!(mask && mask.classList && mask.classList.contains("show"));
+  }
+  function closeUndo41() {
+    var mask = undo41Mask();
+    undo41Pending = -1;
+    if (!mask) return;
+    mask.classList.remove("show");
+    mask.setAttribute("hidden", "");
+  }
+  function refreshAfterRetract() {
+    try {
+      if (root.World && typeof root.World.refresh === "function") {
+        root.World.refresh();
+        if (state.open && typeof root.World.pause === "function") root.World.pause(true);
+      }
+    } catch (e) {}
+  }
+  function applyAlbumRetract(id) {
+    var ok = false;
+    if (undo41Busy) return false;
+    if (!root.Trip || typeof root.Trip.retract !== "function") return false;
+    undo41Busy = true;
+    try { ok = !!root.Trip.retract(id); } catch (e) { ok = false; }
+    undo41Busy = false;
+    if (!ok) return false;
+    closeUndo41();
+    renderAlbum();
+    refreshAfterRetract();
+    return true;
+  }
+  function openUndo41(id) {
+    var mask = undo41Mask();
+    var body = typeof document !== "undefined" ? document.getElementById("undo41Body") : null;
+    var name = undo41Name(id);
+    undo41Pending = id;
+    if (body) {
+      body.textContent = "要撤回「" + name + "」嗎？撤回之後會當今次未完成，呢張卡會變返未儲到。其他卡會保持不變。";
+    }
+    if (!mask) {
+      applyAlbumRetract(id);
+      return;
+    }
+    mask.removeAttribute("hidden");
+    mask.classList.add("show");
+    var cancelBtn = document.getElementById("undo41Cancel");
+    if (cancelBtn && typeof cancelBtn.focus === "function") cancelBtn.focus();
+  }
+  function bindUndo41() {
+    if (typeof document === "undefined" || document.getElementById("undo41Mask") && document.getElementById("undo41Mask").getAttribute("data-undo41-bound") === "1") return;
+    var mask = undo41Mask();
+    if (!mask) return;
+    mask.setAttribute("data-undo41-bound", "1");
+    function cancel(ev) {
+      if (ev) {
+        if (typeof ev.preventDefault === "function") ev.preventDefault();
+        if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+      }
+      closeUndo41();
+    }
+    function go(ev) {
+      var id = undo41Pending;
+      if (ev) {
+        if (typeof ev.preventDefault === "function") ev.preventDefault();
+        if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+      }
+      if (id < 0) { closeUndo41(); return; }
+      applyAlbumRetract(id);
+    }
+    var cancelBtn = document.getElementById("undo41Cancel");
+    var goBtn = document.getElementById("undo41Go");
+    var closeBtn = document.getElementById("undo41Close");
+    if (cancelBtn) cancelBtn.onclick = cancel;
+    if (closeBtn) closeBtn.onclick = cancel;
+    if (goBtn) goBtn.onclick = go;
+    mask.onclick = function (ev) {
+      if (ev && ev.target === mask) cancel(ev);
+    };
+  }
   function starHtml(rank) {
     rank = clampRank(rank);
     if (!rank) return "";
@@ -10155,6 +11011,13 @@
   function onKey(ev) {
     if (!state.open) return;
     if (careOpen()) return;
+    if (undo41IsOpen()) {
+      if (ev.key === "Escape" || ev.keyCode === 27) {
+        ev.preventDefault();
+        closeUndo41();
+      }
+      return;
+    }
     if (ev.key === "Escape" || ev.keyCode === 27) {
       ev.preventDefault();
       if (state.detailId >= 0) {
@@ -10191,13 +11054,13 @@
       );
     }
     return (
-      '<button type="button" class="pz-tile" data-pz-tile="' + id + '" data-pz-rank="' + rank +
+      '<div class="pz-tile" role="button" tabindex="0" data-pz-tile="' + id + '" data-pz-rank="' + rank +
         '" data-pz-topics="' + esc(tops) + '" aria-label="打開第' + padNo(id) + "號 " + esc(wordOf(id)) + '">' +
         artHtml(pet, true) +
         '<p class="pz-tile-no">第' + padNo(id) + "號</p>" +
         '<p class="pz-tile-word">' + esc(wordOf(id)) + "</p>" +
-        starHtml(rank) +
-      "</button>"
+        '<div class="pz-tile-foot">' + starHtml(rank) + undo41BtnHtml(id) + "</div>" +
+      "</div>"
     );
   }
 
@@ -10241,6 +11104,7 @@
   function renderAlbum() {
     state.detailId = -1;
     var modal = ensureModal();
+    var keepScroll = modal.scrollTop || 0;
     var c = counts();
     var tiles = "";
     var i;
@@ -10260,6 +11124,7 @@
       "</div></div>";
     applyFilter(modal);
     watchLazy(modal);
+    modal.scrollTop = keepScroll;
   }
 
   function renderDetail(id) {
@@ -10337,8 +11202,28 @@
         renderAlbum();
         return;
       }
+      var undoBtn = t.closest("[data-pz-undo]");
+      if (undoBtn && modal.contains(undoBtn)) {
+        ev.preventDefault();
+        if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+        bindUndo41();
+        openUndo41(Number(undoBtn.getAttribute("data-pz-undo")));
+        return;
+      }
       var tile = t.closest("[data-pz-tile]");
       if (tile && modal.contains(tile) && !tile.classList.contains("pz-lock")) {
+        ev.preventDefault();
+        renderDetail(Number(tile.getAttribute("data-pz-tile")));
+      }
+    };
+    modal.onkeydown = function (ev) {
+      var t = ev.target;
+      var tile;
+      if (!t || !t.closest) return;
+      if (t.closest("[data-pz-undo]")) return;
+      if (ev.key !== "Enter" && ev.key !== " " && ev.keyCode !== 13 && ev.keyCode !== 32) return;
+      tile = t.closest("[data-pz-tile]");
+      if (tile && modal.contains(tile) && tile.getAttribute("role") === "button" && !tile.classList.contains("pz-lock")) {
         ev.preventDefault();
         renderDetail(Number(tile.getAttribute("data-pz-tile")));
       }
@@ -10361,6 +11246,7 @@
       var modal = ensureModal();
       modal.classList.add("pz-on");
       bindModal(modal);
+      bindUndo41();
       document.addEventListener("keydown", onKey);
       renderAlbum();
     });
@@ -10414,6 +11300,64 @@
     var lastRare = 0;
     var lastPet = -1;
     var rolled = false;
+    var lastWinId = -1;
+    var winUndoOk = false;
+    var winUndoBusy = false;
+    function paintWinUndo() {
+      var btn = $("winUndoBtn");
+      if (!btn) return;
+      if (winUndoOk && lastWinId >= 0) {
+        btn.classList.add("show");
+        btn.disabled = false;
+        btn.setAttribute("aria-disabled", "false");
+      } else {
+        btn.classList.remove("show");
+        btn.disabled = true;
+        btn.setAttribute("aria-disabled", "true");
+      }
+    }
+    function showMissAfterRetract(id) {
+      if (window.AlphaHum && typeof window.AlphaHum.paintMiss === "function") {
+        window.AlphaHum.paintMiss(id);
+      } else {
+        $("missWord").textContent = wordOf(id);
+        say(id);
+      }
+      show("missMask");
+      if (missTimer) clearTimeout(missTimer);
+      missTimer = setTimeout(afterMiss, 3000);
+    }
+    function retractWonCard() {
+      var id = lastWinId;
+      var T = window.Trip;
+      var ok = false;
+      if (winUndoBusy || !winUndoOk || id < 0) return;
+      if (!T || typeof T.retract !== "function") {
+        toast("而家未能撤回");
+        return;
+      }
+      winUndoBusy = true;
+      if ($("winUndoBtn")) {
+        $("winUndoBtn").disabled = true;
+        $("winUndoBtn").setAttribute("aria-disabled", "true");
+      }
+      try { ok = !!T.retract(id); } catch (e) { ok = false; }
+      if (!ok) {
+        winUndoBusy = false;
+        paintWinUndo();
+        toast("未能撤回呢張卡");
+        return;
+      }
+      hide("winMask");
+      hideWinExtras();
+      $("loot").textContent = "";
+      $("cardHost").innerHTML = "";
+      if (window.World && window.World.result) window.World.result(id, false);
+      showMissAfterRetract(id);
+      paintHud();
+      if (window.World && typeof window.World.refresh === "function") window.World.refresh();
+      winUndoBusy = false;
+    }
 
     function $(id) { return document.getElementById(id); }
     function lands() { return (window.LANDS && window.LANDS.length) ? window.LANDS : LANDS; }
@@ -10487,6 +11431,9 @@
       $("inviteBtn").classList.remove("show");
       lastRare = 0;
       lastPet = -1;
+      lastWinId = -1;
+      winUndoOk = false;
+      paintWinUndo();
     }
     function paintHud() {
       var T = window.Trip;
@@ -10888,6 +11835,9 @@
       else $("inviteBtn").classList.remove("show");
       $("winFx").classList.add("show");
       setTimeout(function () { $("winFx").classList.remove("show"); }, 700);
+      lastWinId = id | 0;
+      winUndoOk = !practice && !!cardHtml;
+      paintWinUndo();
       show("winMask");
       say(id);
     }
@@ -10936,6 +11886,7 @@
           try { care = window.Care.train(id); } catch (e) { care = null; }
           if (window.World && window.World.result) window.World.result(id, true);
           lastPet = petOf(id, care);
+          winUndoOk = false;
           showWin(id, "練習成功", care, "", 0, false);
           $("loot").textContent = care ? ("食物 +" + (care.food | 0) + (care.drop ? " · " + care.drop : "")) : "";
           $("goBtn").onclick = $("winClose").onclick = function () {
@@ -11029,6 +11980,8 @@
       }, function () { pauseOff(); });
     }
     function tickCare() {
+      var mask = $("reset37Mask");
+      if (mask && mask.classList && mask.classList.contains("show")) return;
       var before = window.Trip && window.Trip.team ? window.Trip.team.join(".") : "";
       if (window.Care && typeof window.Care.tick === "function") {
         try { window.Care.tick(); } catch (e) {}
@@ -11071,6 +12024,7 @@
       $("rareBtn").onclick = function () { openRare(null); };
       $("careBtn").onclick = openCare;
       $("rareFindBtn").onclick = function () { if (lastRare > 0) openRare(lastRare); };
+      if ($("winUndoBtn")) $("winUndoBtn").onclick = function () { retractWonCard(); };
       $("inviteBtn").onclick = function () {
         if (lastPet < 0 || !window.Prize || typeof window.Prize.team !== "function") return;
         pauseOn();
@@ -11474,6 +12428,151 @@
   var lastFocus = null;
   var mounted = false;
   var wiping = false;
+  var foodMode = false;
+  var foodBusy = false;
+
+  function foodEl(id) { return $(id); }
+
+  function clearFoodSecrets() {
+    var a = foodEl("parentFood41Pw");
+    var b = foodEl("parentFood41Pw2");
+    if (a) a.value = "";
+    if (b) b.value = "";
+  }
+
+  function currentFood() {
+    var info = { food: 0, low: 0 };
+    try {
+      if (root.Care && typeof root.Care.info === "function") info = root.Care.info() || info;
+    } catch (e) {}
+    return info;
+  }
+
+  function refreshFoodHud() {
+    var info = currentFood();
+    var btn = $("careBtn");
+    var foodNode, bal;
+    if (btn) {
+      btn.innerHTML = "夥伴 🍎" + (info.food | 0) + (info.low ? ' <span class="low">低' + (info.low | 0) + "</span>" : "");
+    }
+    try {
+      foodNode = root.document && root.document.querySelector ? root.document.querySelector("#careModal .careFood") : null;
+    } catch (e2) { foodNode = null; }
+    if (foodNode) foodNode.textContent = "飼料 " + (info.food | 0);
+    bal = foodEl("parentFood41Bal");
+    if (bal) bal.textContent = "而家飼料：" + (info.food | 0);
+  }
+
+  function setFoodStatus(msg) {
+    var el = foodEl("parentFood41Status");
+    if (el) el.textContent = msg || "";
+    setStatus(msg || "");
+  }
+
+  function fitFoodKeyboard() {
+    var sheet = $("reset37Sheet");
+    var active;
+    try { active = root.document && root.document.activeElement; } catch (e) { active = null; }
+    if (!sheet || !active || !sheet.contains || !sheet.contains(active)) return;
+    try {
+      if (typeof active.scrollIntoView === "function") active.scrollIntoView({ block: "nearest", inline: "nearest" });
+    } catch (e2) {
+      try { active.scrollIntoView(false); } catch (e3) {}
+    }
+  }
+
+  function paintFoodMode() {
+    var title = $("reset37Title");
+    var body = $("reset37Body");
+    var cancelBtn = $("reset37Cancel");
+    var goBtn = $("reset37Go");
+    var warn = $("reset37Warn");
+    var foodBtn = foodEl("reset37Food");
+    var panel = foodEl("parentFood41");
+    var bak = foodEl("cardBak38Panel");
+    var setup = false;
+    var pw2wrap, submit;
+    try {
+      if (root.Care && typeof root.Care.needsParentSetup === "function") setup = !!root.Care.needsParentSetup();
+    } catch (e) { setup = false; }
+    if (title) title.textContent = setup ? "設定家長密碼" : "添加糧食";
+    if (body) body.textContent = setup
+      ? "第一次請設定家長密碼，要打兩次。最少 4 個字，而且要有數字。設定完成唔會添加飼料。"
+      : "每次添加都要再輸入家長密碼。飼料只會加入呢個遊戲。";
+    if (warn) warn.hidden = true;
+    if (foodBtn) foodBtn.hidden = true;
+    if (goBtn) goBtn.hidden = true;
+    if (cancelBtn) {
+      cancelBtn.hidden = false;
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = "返回";
+    }
+    if (bak) bak.hidden = true;
+    if (panel) panel.hidden = false;
+    pw2wrap = foodEl("parentFood41Pw2Wrap");
+    if (pw2wrap) pw2wrap.hidden = !setup;
+    submit = foodEl("parentFood41Go");
+    if (submit) {
+      submit.disabled = !!foodBusy;
+      submit.textContent = setup ? "設定密碼" : "確認添加";
+    }
+    refreshFoodHud();
+    fitFoodKeyboard();
+  }
+
+  function openFoodMode() {
+    foodMode = true;
+    foodBusy = false;
+    clearFoodSecrets();
+    setFoodStatus("");
+    paintFoodMode();
+    focusSafe(foodEl("parentFood41Qty") || foodEl("parentFood41Pw"));
+  }
+
+  function closeFoodMode() {
+    foodMode = false;
+    foodBusy = false;
+    clearFoodSecrets();
+    setFoodStatus("");
+    var panel = foodEl("parentFood41");
+    if (panel) panel.hidden = true;
+    paint();
+  }
+
+  function submitFood() {
+    var qty = foodEl("parentFood41Qty");
+    var pw = foodEl("parentFood41Pw");
+    var pw2 = foodEl("parentFood41Pw2");
+    var submit = foodEl("parentFood41Go");
+    var amount, password, confirmPassword;
+    if (!foodMode || foodBusy) return;
+    if (!root.Care || typeof root.Care.parentGrant !== "function") {
+      setFoodStatus("未能添加飼料。");
+      clearFoodSecrets();
+      return;
+    }
+    amount = qty ? qty.value : "";
+    password = pw ? pw.value : "";
+    confirmPassword = pw2 ? pw2.value : "";
+    foodBusy = true;
+    if (submit) submit.disabled = true;
+    Promise.resolve(root.Care.parentGrant(amount, password, confirmPassword)).then(function (res) {
+      res = res || {};
+      clearFoodSecrets();
+      foodBusy = false;
+      if (submit) submit.disabled = false;
+      setFoodStatus(res.message || (res.ok ? "完成。" : "未能完成。"));
+      refreshFoodHud();
+      if (res.ok && res.setup) paintFoodMode();
+      else paintFoodMode();
+      setFoodStatus(res.message || (res.ok ? "完成。" : "未能完成。"));
+    }, function () {
+      clearFoodSecrets();
+      foodBusy = false;
+      if (submit) submit.disabled = false;
+      setFoodStatus("未能完成。");
+    });
+  }
 
   function now() {
     try {
@@ -11647,17 +12746,28 @@
     goBtn.disabled = false;
     goBtn.setAttribute("aria-disabled", "false");
 
+    if (foodMode) {
+      paintFoodMode();
+      return;
+    }
+
     if (step === 0) {
       title.textContent = "家長設定";
       body.textContent = "呢度只畀家長用。小朋友進度會保留，除非你之後確認重設。";
       if (warn) warn.hidden = true;
       goBtn.textContent = "重設遊戲";
       goBtn.className = "reset37-go";
+      goBtn.hidden = false;
       cancelBtn.textContent = "取消";
+      if ($("reset37Food")) $("reset37Food").hidden = false;
+      if ($("parentFood41")) $("parentFood41").hidden = true;
+      if ($("cardBak38Panel")) $("cardBak38Panel").hidden = false;
       setStatus("");
       focusSafe(cancelBtn);
       return;
     }
+    if ($("reset37Food")) $("reset37Food").hidden = true;
+    if ($("parentFood41")) $("parentFood41").hidden = true;
 
     if (warn) warn.hidden = false;
 
@@ -11695,6 +12805,9 @@
     }
     step = 0;
     wiping = false;
+    foodMode = false;
+    foodBusy = false;
+    clearFoodSecrets();
     mask.classList.add("show");
     mask.setAttribute("aria-hidden", "false");
     paint();
@@ -11705,6 +12818,10 @@
     clearArm();
     step = 0;
     wiping = false;
+    foodMode = false;
+    foodBusy = false;
+    clearFoodSecrets();
+    if ($("parentFood41")) $("parentFood41").hidden = true;
     if (mask) {
       mask.classList.remove("show");
       mask.setAttribute("aria-hidden", "true");
@@ -11715,6 +12832,10 @@
   }
 
   function cancelConfirm() {
+    if (foodMode) {
+      closeFoodMode();
+      return;
+    }
     closeDialog();
   }
 
@@ -11740,6 +12861,7 @@
 
   function onGo() {
     var goBtn = $("reset37Go");
+    if (foodMode) return;
     if (step === 0) {
       step = 1;
       paint();
@@ -11768,6 +12890,11 @@
     if (ev.key === "Escape" || ev.key === "Esc") {
       if (typeof ev.preventDefault === "function") ev.preventDefault();
       cancelConfirm();
+      return;
+    }
+    if (ev.key === "Enter") {
+      if (typeof ev.preventDefault === "function") ev.preventDefault();
+      if (foodMode) submitFood();
     }
   }
 
@@ -11798,7 +12925,19 @@
       "#reset37Go.reset37-final{background:linear-gradient(180deg,#ff6b5a,#9d1f1f)}",
       "#reset37Go:disabled{opacity:.55;filter:grayscale(.2)}",
       "#reset37Cancel:active,#reset37Go:active{transform:translateY(2px);box-shadow:0 2px 0 #0c2344}",
-      "@media (max-width:420px){#reset37Title{font-size:20px}#reset37Cancel,#reset37Go{font-size:16px}}"
+      "@media (max-width:420px){#reset37Title{font-size:20px}#reset37Cancel,#reset37Go,#reset37Food,#parentFood41Go,#parentFood41Back{font-size:16px}}",
+      "#reset37Food{flex:1 1 140px;min-height:52px;min-width:0;max-width:100%;box-sizing:border-box;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;padding:8px 12px;box-shadow:0 4px 0 #0c2344;background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
+      "#reset37Food[hidden],#parentFood41[hidden],#parentFood41Pw2Wrap[hidden]{display:none}",
+      "#parentFood41{margin:0 0 10px;padding:10px;border:2px solid #c4a484;border-radius:16px;background:#fffaf0;box-sizing:border-box;max-width:100%}",
+      "#parentFood41Bal{font-size:18px;font-weight:900;color:#0c2344;margin:0 0 8px}",
+      "#parentFood41Qty,#parentFood41Pw,#parentFood41Pw2{display:block;width:100%;max-width:100%;min-height:48px;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;padding:8px 12px;font:inherit;font-size:16px;margin:0 0 8px;background:#fff;color:#102044}",
+      "#parentFood41Quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}",
+      "#parentFood41Quick button{flex:1 1 72px;min-height:44px;border:2px solid #0c2344;border-radius:14px;font:inherit;font-weight:900;background:linear-gradient(180deg,#fff,#efe4c8);color:#0c2344}",
+      "#parentFood41Go,#parentFood41Back{display:block;width:100%;min-height:48px;margin:0 0 8px;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;box-shadow:0 4px 0 #0c2344}",
+      "#parentFood41Go{background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
+      "#parentFood41Back{background:linear-gradient(180deg,#fff,#d7ecff);color:#0c2344}",
+      "#parentFood41Status{min-height:1.3em;font-size:14px;color:#8a1f12;margin:0 0 8px}",
+      "#parentFood41 label{display:block;font-size:14px;font-weight:800;color:#24548c;margin:0 0 4px}"
     ].join("");
     head = doc.head || (doc.getElementsByTagName && doc.getElementsByTagName("head")[0]) || doc.body;
     if (head && head.appendChild) head.appendChild(style);
@@ -11848,12 +12987,32 @@
     goBtn.id = "reset37Go";
     goBtn.textContent = "重設遊戲";
 
+    var foodBtn = doc.createElement("button");
+    foodBtn.type = "button";
+    foodBtn.id = "reset37Food";
+    foodBtn.textContent = "添加糧食";
+    var foodPanel = doc.createElement("div");
+    foodPanel.id = "parentFood41";
+    foodPanel.hidden = true;
+    foodPanel.innerHTML = '<p id="parentFood41Bal">而家飼料：0</p>' +
+      '<label for="parentFood41Qty">數量</label>' +
+      '<input id="parentFood41Qty" inputmode="numeric" maxlength="4" autocomplete="off">' +
+      '<div id="parentFood41Quick"><button type="button" data-food-qty="10">10</button><button type="button" data-food-qty="30">30</button><button type="button" data-food-qty="60">60</button></div>' +
+      '<label for="parentFood41Pw">家長密碼</label>' +
+      '<input id="parentFood41Pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<div id="parentFood41Pw2Wrap" hidden><label for="parentFood41Pw2">再輸入一次</label>' +
+      '<input id="parentFood41Pw2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<p id="parentFood41Status" aria-live="polite"></p>' +
+      '<button type="button" id="parentFood41Go">確認添加</button>' +
+      '<button type="button" id="parentFood41Back">返回</button>';
+    actions.appendChild(foodBtn);
     actions.appendChild(cancelBtn);
     actions.appendChild(goBtn);
     sheet.appendChild(title);
     sheet.appendChild(body);
     sheet.appendChild(warn);
     sheet.appendChild(status);
+    sheet.appendChild(foodPanel);
     sheet.appendChild(actions);
     mask.appendChild(sheet);
     (doc.body || doc.documentElement).appendChild(mask);
@@ -11866,7 +13025,34 @@
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       onGo();
     });
+    foodBtn.addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (step !== 0 || wiping) return;
+      openFoodMode();
+    });
+    foodPanel.addEventListener("click", function (ev) {
+      var t = ev && ev.target;
+      var q;
+      if (!t) return;
+      q = t.getAttribute && t.getAttribute("data-food-qty");
+      if (q && $("parentFood41Qty")) $("parentFood41Qty").value = q;
+    });
+    foodPanel.addEventListener("focusin", function () { later(fitFoodKeyboard, 50); });
+    if ($("parentFood41Go")) $("parentFood41Go").addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      submitFood();
+    });
+    if ($("parentFood41Back")) $("parentFood41Back").addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      closeFoodMode();
+    });
     mask.addEventListener("click", onMaskClick);
+    try {
+      if (root.visualViewport && root.visualViewport.addEventListener) {
+        root.visualViewport.addEventListener("resize", fitFoodKeyboard);
+        root.visualViewport.addEventListener("scroll", fitFoodKeyboard);
+      }
+    } catch (eVp) {}
   }
 
   function attachButton() {
@@ -11931,8 +13117,11 @@
     cancel: cancelConfirm,
     step: function () { return step; },
     requestReset: function () {
+      if (foodMode) return;
       if (step === 0) onGo();
     },
+    foodMode: function () { return !!foodMode; },
+    openFood: function () { if (step === 0) openFoodMode(); },
     confirm: function () { onGo(); },
     isGoDisabled: function () {
       var btn = $("reset37Go");
@@ -15524,7 +16713,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">4.0</span>
+<span id="relBadge" aria-hidden="true">4.1</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

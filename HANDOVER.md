@@ -24,6 +24,14 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-27 屋企電腦
 
+- 兩個大冒險最終出街 Karson Learn **4.1**、Alpha Learn **5.18**。照顧／撤回：能量同 HP 13 小時（日間 09–22，夜間停）；飢餓逃走同一條 `fleeRoll`。家長密碼共用 `family-adventure-parent-v1`，飼料分遊戲存；第一次設定唔加飼料。贏卡「撤回」同卡冊垃圾桶確認後當鎖定答錯。顯示 100/100 時餵食／全部餵食／一次餵飽唔扣飼料（即使仍有小數）；一次餵飽顯示實際份數。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。本機 pet-care、undo-retract、word-adventure-return、spot-rings、spot-distribution、`TEMP\care41\screen.cjs` 通過。穩定入口仍係 `./word-adventure/index.html?from=karson` 同 `./alpha-humanities/index.html`。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
+- 兩個大冒險照顧／撤回：能量同 HP 改 13 小時（日間 09–22，夜間停）；飢餓逃走用同一條 `fleeRoll`，刷新唔重骰。家長密碼共用 `family-adventure-parent-v1`，每次加飼料都要密碼；飼料仍分遊戲存。贏卡紅掣「撤回」、卡冊垃圾桶確認後當鎖定答錯，高水位唔會喺刷新後救返。Alpha 得一題撤回後走試玩再試，唔會空批卡住。Karson Learn **4.1**，Alpha Learn **5.18**。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。假設：密碼最少 4 字兼有數字；第一次設定唔加飼料。本機 `tests/pet-care.cjs`、`tests/undo-retract.cjs`、`tests/word-adventure-return.cjs`、`tests/spot-rings.cjs`、`tests/spot-distribution.cjs`、`TEMP\care41\screen.cjs`、`tests/adventure-shared.cjs --out TEMP\care41\final` 通過。其後同一日最終出街見上面一則。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
 - 兩個大冒險：挑戰怪圓環（未答虛線白、答對綠、答錯紅）加 `scatterSpots` 自然散開（近主角、中央、角落；同一關同一批回訪位置不變）。圓環唔俾主角／路牌遮住。鎖、儲存、Karson 7 秒同 Alpha 填充不變。Karson Learn **4.0**，Alpha Learn **5.17**。穩定入口仍係 `./word-adventure/index.html?from=karson` 同 `./alpha-humanities/index.html`。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。本機 `node tests/spot-distribution.cjs`、`node tests/spot-rings.cjs`、ring QA、`node tests/word-adventure-return.cjs`、`node tests/adventure-shared.cjs --out TEMP\adv39\scatter-final` 通過。GitHub `danson117/home` → Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-27 屋企電腦

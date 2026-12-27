@@ -24,6 +24,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-27 屋企電腦
 
+- Alpha Learn **5.23**：填充每個答對空格各計飼料。每次完成批改，每個「啱」+1；部分正確同錯唔加。取代先前整題贏先加飼料。混合仍有，例如 2/3 → +2。全對先發卡／星，同以前一樣。一次過只限該題同今次批改；練習同 gap 都適用。唔追溯補發、唔改存檔鍵、唔改 Karson **4.3**。之後只喺評分／飼料規則再改先重審。穩定入口路徑不變：`Alpha_Learn.html` → `alpha-humanities/index.html`；來源 generator／`game.js`。本機 `node tests/alpha-p5-cloze.cjs --require-official` **563** 項通過，包括 2/3、3/3、唔重複加同 reload。隔離 headless Edge，唔係真 iPad。今輪未 commit／push，未上 GitHub／Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
 - 兩個大冒險合併出街 Karson Learn **4.3**、Alpha Learn **5.22**。家長扣減能量決定：入口同 **添加糧食** 一樣，**地區** → **家長設定** → **扣減能量**。只扣而家 `Trip.team` 一隻或多隻；每隻數量 1 至 100，扣完最低 0。到 0 之後跟正常飢餓，唔即時扣 HP。沿用現有家長保護同 **添加糧食**。存檔鍵全部保留：Karson `xiaolong-v36*`，Alpha `alpha-hum-v36*`。今次出街冇改真實玩家進度，亦冇對真實存檔做扣減；隔離測試只用假 localStorage。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`；重建後 `alpha-humanities/index.html` SHA256 相同。本機 `node tests/parent-energy.cjs`、`node tests/parent-energy-flow.cjs --suite all --out %TEMP%\energy43-release` 兩邊通過，扣減後 status 顯示「已扣減能量」。`tests/team-only.cjs`、`pet-care.cjs`、`undo-retract.cjs`、`spot-rings.cjs` 通過。隔離 headless Edge，唔係真 iPad。冇改 Supabase。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-27 屋企電腦

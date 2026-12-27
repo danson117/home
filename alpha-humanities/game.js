@@ -455,6 +455,32 @@
 
   var quizOpen = false;
   var gradedOnce = false;
+  var pendingAnswerFood = null;
+
+  function validGradeToken(g) {
+    return g === "right" || g === "partial" || g === "wrong";
+  }
+
+  function countRightBlanks(grades, need) {
+    var i;
+    var n = 0;
+    need = need | 0;
+    if (!grades || !(need > 0) || grades.length !== need) return 0;
+    for (i = 0; i < need; i++) {
+      if (!validGradeToken(grades[i])) return 0;
+      if (grades[i] === "right") n += 1;
+    }
+    return n;
+  }
+
+  function takeAnswerFood(id) {
+    var n = 0;
+    if (pendingAnswerFood && (pendingAnswerFood.id | 0) === (id | 0)) {
+      n = pendingAnswerFood.count | 0;
+      pendingAnswerFood = null;
+    }
+    return n > 0 ? n : 0;
+  }
 
   function openQuiz(opts) {
     var options = opts && typeof opts === "object" ? opts : {};
@@ -493,7 +519,12 @@
         quizOpen = false;
         pendClear();
         ok = allRight(allCorrect, list, q.answers.length);
-        if (typeof options.onGrade === "function") options.onGrade(ok, list);
+        pendingAnswerFood = { id: id, count: countRightBlanks(list, q.answers.length) };
+        try {
+          if (typeof options.onGrade === "function") options.onGrade(ok, list);
+        } finally {
+          pendingAnswerFood = null;
+        }
       }
     });
   }
@@ -602,7 +633,8 @@
     paintWin: paintWin,
     parseClozeFillCss: parseClozeFillCss,
     fillTones: function () { return fillTones.slice(); },
-    quizOpen: function () { return quizOpen; }
+    quizOpen: function () { return quizOpen; },
+    takeAnswerFood: takeAnswerFood
   };
 
   root.say = function () {};

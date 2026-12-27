@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Alpha P5 combined humanities + science bank regression (deck 5.22).
+ * Alpha P5 combined humanities + science bank regression (deck 5.23).
  * Node VM only. No browser. No repo writes. No real player saves.
  *
  *   node tests/alpha-science-bank.cjs
@@ -19,7 +19,7 @@ const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
-const ALPHA_VER = "5.22";
+const ALPHA_VER = "5.23";
 const ORIGIN = "c4e1ae5";
 const DECK_ID = "p5-hum";
 const DECK_LABEL = "小五人文科及科學";

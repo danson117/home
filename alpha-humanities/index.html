@@ -8,10 +8,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Pokémon 大冒險">
   <title>Pokémon 大冒險</title>
-  <link rel="stylesheet" href="cloze.css?v=5.22">
-  <script src="questions.js?v=5.22"></script>
-  <script src="game.js?v=5.22"></script>
-  <script src="cloze.js?v=5.22"></script>
+  <link rel="stylesheet" href="cloze.css?v=5.23">
+  <script src="questions.js?v=5.23"></script>
+  <script src="game.js?v=5.23"></script>
+  <script src="cloze.js?v=5.23"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f6f86'/></svg>">
   <!-- AlphaCloze overlay -->
   <style>
@@ -476,6 +476,7 @@
       </div>
       <p class="hint">正確答案係</p>
       <div id="missWord">字</div>
+      <div id="missLoot"></div>
       <button type="button" id="missReplay" hidden>再睇一次</button>
     </div>
   </div>
@@ -8902,9 +8903,12 @@
     return teamChargeIds().length;
   }
 
-  function foodGain() {
-    var n = aliveCount();
-    return Math.max(1, Math.ceil(n / 12));
+  function foodGain(id) {
+    var n = 0;
+    if (root.AlphaHum && typeof root.AlphaHum.takeAnswerFood === "function") {
+      try { n = root.AlphaHum.takeAnswerFood(id) | 0; } catch (eGain) { n = 0; }
+    }
+    return n > 0 ? n : 0;
   }
 
   function lowCount() {
@@ -9016,7 +9020,7 @@
     tick();
     pet = petOfWord(id);
     if (!wasHas) unlockPet(pet);
-    gain = foodGain();
+    gain = foodGain(id);
     state.food += gain;
     drop = maybeDrop();
     save();
@@ -9031,6 +9035,16 @@
       offerAdopt: false,
       autoAdopt: false
     };
+  }
+
+  function answerFood(id) {
+    var gain;
+    if (!state) state = load();
+    gain = foodGain(id);
+    if (!(gain > 0)) return 0;
+    state.food += gain;
+    save();
+    return gain;
   }
 
   function shownStat(v) {
@@ -10194,6 +10208,7 @@
   root.Care = {
     win: function (id) { return reward(id); },
     train: function (id) { return reward(id); },
+    answerFood: function (id) { return answerFood(id); },
     panel: panel,
     tick: tick,
     info: info,
@@ -12226,7 +12241,7 @@
         id: encId,
         practice: practice,
         revealed: keepRevealed === true,
-        onGrade: function (ok) { onJudge(!!ok); }
+        onGrade: function (ok, grades) { onJudge(!!ok, grades); }
       }))) {
         pauseOff();
         busy = false;
@@ -12296,6 +12311,7 @@
         missTimer = 0;
       }
       hide("missMask");
+      if ($("missLoot")) $("missLoot").textContent = "";
       pauseOff();
       busy = false;
       judged = false;
@@ -12376,15 +12392,27 @@
       show("winMask");
       say(id);
     }
+    function blankFood(id) {
+      var n = 0;
+      if (window.Care && typeof window.Care.answerFood === "function") {
+        try { n = window.Care.answerFood(id) | 0; } catch (eFood) { n = 0; }
+      }
+      return n > 0 ? n : 0;
+    }
+    function showMissFood(n) {
+      if ($("missLoot")) $("missLoot").textContent = n > 0 ? ("食物 +" + n) : "";
+    }
     function onJudge(ok) {
       var T = window.Trip;
       var id = encId;
       var res, care, pet, rareN, cardHtml;
       var gapNow = !!(T && T.gap);
+      var foodN = 0;
       cancelAskClock();
       if (judged || id < 0 || !T) return;
       judged = true;
       askPendClear();
+      if (gapNow || ((practice || T.round >= 3 || T.done(id)) && !ok)) foodN = blankFood(id);
       if (practice || T.round >= 3 || T.done(id) || gapNow) {
         hide("askMask"); if(window.Encounter)window.Encounter.hide();
         if (gapNow && typeof T.see === "function") {
@@ -12393,7 +12421,9 @@
               if (window.World && window.World.result) window.World.result(id, false);
               if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);
               else $("missWord").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);
+              showMissFood(foodN);
               show("missMask");
+              paintHud();
               if (missTimer) clearTimeout(missTimer);
               missTimer = setTimeout(afterMiss, 3000);
               return;
@@ -12403,7 +12433,9 @@
             if (window.World && window.World.result) window.World.result(id, false);
             if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);
             else $("missWord").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);
+            showMissFood(foodN);
             show("missMask");
+            paintHud();
             if (missTimer) clearTimeout(missTimer);
             missTimer = setTimeout(afterMiss, 3000);
             return;
@@ -12412,6 +12444,7 @@
           busy = false;
           judged = false;
           encId = -1;
+          if (foodN > 0) toast("食物 +" + foodN);
           paintHud();
           refreshIfChanged();
           return;
@@ -12423,6 +12456,7 @@
           winUndoOk = false;
           showWin(id, "練習成功", care, "", 0, canJoinPet(lastPet));
           $("loot").textContent = care ? ("食物 +" + (care.food | 0) + (care.drop ? " · " + care.drop : "")) : "";
+          paintHud();
           $("goBtn").onclick = $("winClose").onclick = function () {
             hide("winMask");
             hideWinExtras();
@@ -12437,6 +12471,7 @@
           busy = false;
           judged = false;
           encId = -1;
+          if (!ok && foodN > 0) toast("食物 +" + foodN);
           paintHud();
           refreshIfChanged();
         }
@@ -12451,10 +12486,13 @@
         return;
       }
       if (!ok) {
+        foodN = blankFood(id);
         if (window.World && window.World.result) window.World.result(id, false);
         if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);
         else $("missWord").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);
+        showMissFood(foodN);
         show("missMask");
+        paintHud();
         if (missTimer) clearTimeout(missTimer);
         missTimer = setTimeout(afterMiss, 3000);
         return;
@@ -12474,6 +12512,7 @@
       }
       cardHtml = (window.Prize && window.Prize.card) ? window.Prize.card(id, res.rank) : "";
       showWin(id, (care.newPet ? "遇見新朋友" : "答啱喇"), care, cardHtml, rareN, canJoinPet(pet));
+      paintHud();
       $("goBtn").onclick = function () { finishWin(res, care); };
       $("winClose").onclick = function () { finishWin(res, care); };
     }
@@ -17584,7 +17623,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">5.22</span>
+<span id="relBadge" aria-hidden="true">5.23</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;
@@ -17610,7 +17649,7 @@ button,
 (function () {
   var badge = document.getElementById("relBadge");
   function paint() {
-    if (badge) badge.textContent = "5.22";
+    if (badge) badge.textContent = "5.23";
   }
   paint();
   window.addEventListener("resize", paint);

@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Alpha P5 humanities + science cloze regression (deck 5.22).
+ * Alpha P5 humanities + science cloze regression (deck 5.23).
  * Isolated headless Edge. Fresh profile. No repo writes. No real player saves.
  *
  *   set PLAYWRIGHT_MODULE=C:\Users\Yanson\Documents\Codex\2026-12-23\skydive\work\node_modules\playwright
@@ -24,7 +24,8 @@ const vm = require("vm");
 const os = require("os");
 
 const ROOT = path.resolve(__dirname, "..");
-const ALPHA_VER = "5.22";
+const ALPHA_VER = "5.23";
+const CARE_KEY = "alpha-hum-v36-care";
 const PLAYWRIGHT_CANDIDATES = [process.env.PLAYWRIGHT_MODULE, "playwright"].filter(Boolean);
 const EDGE_CANDIDATES = [
   process.env.EDGE_PATH,
@@ -691,6 +692,329 @@ async function openLandQuiz(page, land) {
   });
   return { spot, q, locName: st.locName };
 }
+function parseHudFood(text) {
+  const m = String(text || "").match(/🍎\s*(\d+)/);
+  return m ? m[1] | 0 : null;
+}
+function parseEarnedFood(text) {
+  const s = String(text || "");
+  const patterns = [
+    /食物\s*\+\s*(\d+)/,
+    /糧食\s*\+\s*(\d+)/,
+    /飼料\s*\+\s*(\d+)/,
+    /\+(\d+)\s*(?:份)?(?:食物|糧食|飼料)/,
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const m = s.match(patterns[i]);
+    if (m) return m[1] | 0;
+  }
+  return null;
+}
+function rightCount(grades) {
+  return (grades || []).filter((g) => g === "right").length;
+}
+async function readFoodSnap(page) {
+  return page.evaluate((careKey) => {
+    let saved = 0;
+    try {
+      const raw = localStorage.getItem(careKey);
+      if (raw) saved = JSON.parse(raw).food | 0;
+    } catch (e) {}
+    let live = saved;
+    try {
+      if (window.Care && typeof window.Care.info === "function") live = window.Care.info().food | 0;
+    } catch (e) {}
+    const hudEl = document.getElementById("careBtn");
+    const lootEl = document.getElementById("loot");
+    const win = document.getElementById("winMask");
+    const miss = document.getElementById("missMask");
+    const winOn = !!(win && win.classList.contains("show"));
+    const missOn = !!(miss && miss.classList.contains("show"));
+    const cardHost = document.getElementById("cardHost");
+    return {
+      saved,
+      live,
+      hud: hudEl ? String(hudEl.textContent || "") : "",
+      loot: lootEl ? String(lootEl.textContent || "") : "",
+      lootShown: !!(lootEl && lootEl.offsetParent !== null && String(lootEl.textContent || "").trim()),
+      win: winOn,
+      miss: missOn,
+      winText: winOn ? String(win.innerText || "") : "",
+      missText: missOn ? String(miss.innerText || "") : "",
+      cardHtml: cardHost ? String(cardHost.innerHTML || "") : "",
+      toast: Array.from(document.querySelectorAll(".toast, #toast, .hint"))
+        .map((n) => String(n.textContent || ""))
+        .join(" "),
+    };
+  }, CARE_KEY);
+}
+async function readProgress(page, id) {
+  return page.evaluate((qid) => {
+    const T = window.Trip || {};
+    const W = window.WORDS || [];
+    const word = W[qid] || {};
+    const pet = word.pet | 0;
+    let has = false;
+    try {
+      has = !!(window.Care && window.Care.has && window.Care.has(pet));
+    } catch (e) {}
+    return {
+      id: qid | 0,
+      pet,
+      mark: T.marks ? T.marks[qid] | 0 : 0,
+      outcome: T.outcome ? String(T.outcome(qid) || "") : "",
+      has,
+    };
+  }, id);
+}
+async function waitWinOrMiss(page) {
+  await page.waitForFunction(
+    () => {
+      const win = document.getElementById("winMask");
+      const miss = document.getElementById("missMask");
+      return (win && win.classList.contains("show")) || (miss && miss.classList.contains("show"));
+    },
+    null,
+    { timeout: 4000 }
+  );
+}
+async function findOpenSpotByBlanks(page, blanks, used) {
+  for (let land = 0; land < 10; land++) {
+    await closeGameOverlays(page);
+    await page.evaluate((lv) => {
+      window.Trip.move(lv);
+      if (window.World && typeof window.World.refresh === "function") window.World.refresh();
+    }, land);
+    await page.waitForTimeout(240);
+    const st = await dumpWorld(page);
+    const spots = (st.spots || []).filter((s) => !s.outcome);
+    for (let i = 0; i < spots.length; i++) {
+      const spot = spots[i];
+      if (used && used[spot.id]) continue;
+      const q = await page.evaluate((id) => window.AlphaHum.questionOf(id), spot.id);
+      if (q && Array.isArray(q.answers) && q.answers.length === blanks) {
+        return { land, spot, q, locName: st.locName };
+      }
+    }
+  }
+  return null;
+}
+async function openFoundQuiz(page, found) {
+  await closeGameOverlays(page);
+  await page.evaluate((lv) => {
+    window.Trip.move(lv);
+    if (window.World && typeof window.World.refresh === "function") window.World.refresh();
+  }, found.land);
+  await page.waitForTimeout(240);
+  const st = await dumpWorld(page);
+  const spot = (st.spots || []).find((s) => s.id === found.spot.id && !s.outcome) || found.spot;
+  await tapCanvas(page, spot);
+  await page.waitForSelector("#acloze-root", { timeout: WALK_MS });
+  const q = await page.evaluate((id) => window.AlphaHum.questionOf(id), found.spot.id);
+  return { spot, q: q || found.q, locName: st.locName };
+}
+function feedbackBlob(snap) {
+  if (snap && snap.win) return [snap.loot, snap.winText].join(" \n ");
+  if (snap && snap.miss) return [snap.missText, snap.toast].join(" \n ");
+  return [snap && snap.loot, snap && snap.winText, snap && snap.missText, snap && snap.toast].join(" \n ");
+}
+async function runFoodCase(page, origin, outDir, results, spec, used) {
+  const found = await findOpenSpotByBlanks(page, spec.blanks, used);
+  if (!found) {
+    if (spec.optional) {
+      results.remaining.push("no open " + spec.blanks + "-blank spot for " + spec.id);
+      return null;
+    }
+    failCheck(results, spec.id + "-spot", { blanks: spec.blanks });
+    return null;
+  }
+  used[found.spot.id] = 1;
+  const before = await readFoodSnap(page);
+  const beforeProg = await readProgress(page, found.spot.id);
+  const opened = await openFoundQuiz(page, found);
+  const q = opened.q;
+  if (!q || !q.answers || q.answers.length !== spec.blanks) {
+    failCheck(results, spec.id + "-open", { q, want: spec.blanks });
+    return found;
+  }
+  if (spec.revealOnly) {
+    await tapSel(page, "#acloze-root .acloze-reveal");
+    await waitGrade(page);
+    const revealed = await readFoodSnap(page);
+    if ((revealed.saved | 0) === (before.saved | 0) && (revealed.live | 0) === (before.live | 0)) {
+      passCheck(results, spec.id, { before: before.saved, after: revealed.saved, q: q.id });
+    } else failCheck(results, spec.id, { before, revealed, q: q.id });
+    for (let i = 0; i < spec.grades.length; i++) await rateBlank(page, i, spec.grades[i]);
+    await waitWinOrMiss(page);
+    await page.waitForTimeout(80);
+  } else {
+    await tapSel(page, "#acloze-root .acloze-reveal");
+    await waitGrade(page);
+    const revealed = await readFoodSnap(page);
+    if ((revealed.saved | 0) !== (before.saved | 0) || (revealed.live | 0) !== (before.live | 0)) {
+      failCheck(results, spec.id + "-reveal-no-grant", { before, revealed });
+    } else passCheck(results, spec.id + "-reveal-no-grant", { food: revealed.saved });
+    for (let i = 0; i < spec.grades.length; i++) await rateBlank(page, i, spec.grades[i]);
+    await waitWinOrMiss(page);
+    await page.waitForTimeout(80);
+  }
+
+  const after = await readFoodSnap(page);
+  const afterProg = await readProgress(page, found.spot.id);
+  const want = rightCount(spec.grades);
+  const deltaSaved = (after.saved | 0) - (before.saved | 0);
+  const deltaLive = (after.live | 0) - (before.live | 0);
+  await shot(page, outDir, spec.id + ".jpg", results);
+
+  if (deltaSaved === want && deltaLive === want) {
+    passCheck(results, spec.id + "-delta", { want, deltaSaved, deltaLive, before: before.saved, after: after.saved, grades: spec.grades });
+  } else {
+    failCheck(results, spec.id + "-delta", { want, deltaSaved, deltaLive, before, after, grades: spec.grades, q: q.id });
+  }
+
+  const earned = parseEarnedFood(feedbackBlob(after));
+  if (want > 0) {
+    if (earned === want) passCheck(results, spec.id + "-feedback", { earned, loot: after.loot, miss: after.miss, win: after.win });
+    else failCheck(results, spec.id + "-feedback", { earned, want, loot: after.loot, winText: after.winText, missText: after.missText, toast: after.toast });
+  } else if (earned == null || earned === 0) {
+    passCheck(results, spec.id + "-feedback", { earned, want });
+  } else failCheck(results, spec.id + "-feedback", { earned, want, loot: after.loot, missText: after.missText, winText: after.winText });
+
+  const hudFood = parseHudFood(after.hud);
+  if (hudFood === (after.saved | 0) && hudFood === (after.live | 0)) {
+    passCheck(results, spec.id + "-hud", { hud: after.hud, food: after.saved });
+  } else failCheck(results, spec.id + "-hud", { hud: after.hud, hudFood, saved: after.saved, live: after.live });
+
+  const allRight = want === spec.blanks && spec.grades.every((g) => g === "right");
+  if (allRight) {
+    const starOk = after.win && !after.miss && afterProg.mark === (beforeProg.mark | 0) + 1 && afterProg.has && String(after.cardHtml || "").trim();
+    if (starOk) passCheck(results, spec.id + "-card-star", afterProg);
+    else failCheck(results, spec.id + "-card-star", { after, afterProg, beforeProg });
+  } else {
+    const keptUnlock = beforeProg.has ? afterProg.has : !afterProg.has;
+    const noPrize = after.miss && !after.win && (afterProg.mark | 0) === (beforeProg.mark | 0) && keptUnlock;
+    if (noPrize) passCheck(results, spec.id + "-no-card-star", afterProg);
+    else failCheck(results, spec.id + "-no-card-star", { after, afterProg, beforeProg });
+  }
+
+  const lockedFood = after.saved | 0;
+  await closeGameOverlays(page);
+  const locked = await dumpWorld(page);
+  const again = (locked.spots || []).find((s) => s.id === found.spot.id);
+  if (again) {
+    await tapCanvas(page, again);
+    await page.waitForTimeout(280);
+  }
+  const reopen = await page.evaluate(() => !!document.getElementById("acloze-root"));
+  const afterRepeat = await readFoodSnap(page);
+  if (!reopen && (afterRepeat.saved | 0) === lockedFood) {
+    passCheck(results, spec.id + "-repeat-no-extra", { food: afterRepeat.saved, outcome: again && again.outcome });
+  } else failCheck(results, spec.id + "-repeat-no-extra", { reopen, afterRepeat, lockedFood, again });
+
+  return { found, q, after, want };
+}
+async function runFoodDelta(page, origin, outDir, results) {
+  const url = origin + "/alpha-humanities/index.html";
+  await page.setViewportSize(IPAD_LAND);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await waitReady(page);
+  await page.evaluate((careKey) => {
+    try {
+      localStorage.removeItem(careKey);
+    } catch (e) {}
+  }, CARE_KEY);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await waitReady(page);
+
+  const start = await readFoodSnap(page);
+  if ((start.saved | 0) === 0 && (start.live | 0) === 0) passCheck(results, "food-start-zero", start);
+  else failCheck(results, "food-start-zero", start);
+
+  const used = {};
+  const threePartial = await runFoodCase(page, origin, outDir, results, {
+    id: "food-3-two-right",
+    blanks: 3,
+    grades: ["right", "right", "wrong"],
+  }, used);
+  await runFoodCase(page, origin, outDir, results, {
+    id: "food-3-all-right",
+    blanks: 3,
+    grades: ["right", "right", "right"],
+  }, used);
+  await runFoodCase(page, origin, outDir, results, {
+    id: "food-3-none-right",
+    blanks: 3,
+    grades: ["wrong", "wrong", "wrong"],
+  }, used);
+  await runFoodCase(page, origin, outDir, results, {
+    id: "food-3-all-partial",
+    blanks: 3,
+    grades: ["partial", "partial", "partial"],
+  }, used);
+  await runFoodCase(page, origin, outDir, results, {
+    id: "food-3-partial-plus-right",
+    blanks: 3,
+    grades: ["partial", "right", "wrong"],
+  }, used);
+  const two = await runFoodCase(page, origin, outDir, results, {
+    id: "food-2-one-right",
+    blanks: 2,
+    grades: ["right", "wrong"],
+  }, used);
+  if (two) {
+    await runFoodCase(page, origin, outDir, results, {
+      id: "food-2-all-right",
+      blanks: 2,
+      grades: ["right", "right"],
+    }, used);
+    await runFoodCase(page, origin, outDir, results, {
+      id: "food-2-partial-right",
+      blanks: 2,
+      grades: ["partial", "right"],
+      optional: true,
+    }, used);
+  } else {
+    results.remaining.push("official lands had no open 2-blank cloze for food delta");
+  }
+
+  const revealFound = await findOpenSpotByBlanks(page, 3, used);
+  if (revealFound) {
+    await runFoodCase(page, origin, outDir, results, {
+      id: "food-reveal-then-grade",
+      blanks: 3,
+      grades: ["right", "wrong", "wrong"],
+      revealOnly: true,
+    }, used);
+  }
+
+  const beforeReload = await readFoodSnap(page);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await waitReady(page);
+  const afterReload = await readFoodSnap(page);
+  const hudReload = parseHudFood(afterReload.hud);
+  if ((afterReload.saved | 0) === (beforeReload.saved | 0) && (afterReload.live | 0) === (beforeReload.saved | 0) && hudReload === (beforeReload.saved | 0)) {
+    passCheck(results, "food-reload-persist", { before: beforeReload.saved, after: afterReload.saved, hud: afterReload.hud });
+  } else failCheck(results, "food-reload-persist", { beforeReload, afterReload, hudReload });
+
+  if (threePartial && threePartial.found) {
+    await page.evaluate((lv) => {
+      window.Trip.move(lv);
+      if (window.World && typeof window.World.refresh === "function") window.World.refresh();
+    }, threePartial.found.land);
+    await page.waitForTimeout(240);
+    const st = await dumpWorld(page);
+    const again = (st.spots || []).find((s) => s.id === threePartial.found.spot.id);
+    if (again) {
+      await tapCanvas(page, again);
+      await page.waitForTimeout(280);
+    }
+    const reopen = await page.evaluate(() => !!document.getElementById("acloze-root"));
+    const afterLock = await readFoodSnap(page);
+    if (!reopen && (afterLock.saved | 0) === (afterReload.saved | 0)) {
+      passCheck(results, "food-reload-repeat-no-extra", { food: afterLock.saved, reopen });
+    } else failCheck(results, "food-reload-repeat-no-extra", { reopen, afterLock, afterReload, again });
+  }
+}
 function gameReady(workspace) {
   const html = fs.readFileSync(path.join(workspace, "alpha-humanities", "index.html"), "utf8");
   const loaded = loadQuestionsJs(path.join(workspace, "alpha-humanities", "questions.js"));
@@ -1013,6 +1337,7 @@ async function main() {
   const origin = "http://127.0.0.1:" + port;
   results.origin = origin;
   let ctx = null;
+  let foodCtx = null;
   try {
     const launched = await launchProfile(path.join(out, "profile-cloze"), IPAD_LAND);
     ctx = launched.context;
@@ -1043,6 +1368,20 @@ async function main() {
     failCheck(results, "suite-exception", clip(e && e.stack ? e.stack : e, 400));
   } finally {
     if (ctx) await ctx.close().catch(() => {});
+  }
+
+  try {
+    if (ready.officialQ && ready.versionOk) {
+      const foodLaunch = await launchProfile(path.join(out, "profile-food"), IPAD_LAND);
+      foodCtx = foodLaunch.context;
+      await runFoodDelta(foodLaunch.page, origin, out, results);
+    } else {
+      results.remaining.push("skipped food-delta gameplay until official questions.js and " + ALPHA_VER + " index.html");
+    }
+  } catch (e) {
+    failCheck(results, "food-suite-exception", clip(e && e.stack ? e.stack : e, 400));
+  } finally {
+    if (foodCtx) await foodCtx.close().catch(() => {});
     server.close();
   }
 

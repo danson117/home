@@ -271,7 +271,7 @@ function htmlHasUi(game) {
   if (game.id === "karson") {
     check("karson html is 4.3", html.indexOf('data-karson-release="4.3"') >= 0 && html.indexOf(">4.3</span>") >= 0);
   } else {
-    check("alpha html is 5.22", html.indexOf("?v=5.22") >= 0 && html.indexOf(">5.22</span>") >= 0);
+    check("alpha html is 5.23", html.indexOf("?v=5.23") >= 0 && html.indexOf(">5.23</span>") >= 0);
   }
   const ids = [
     "reset37Energy",

@@ -118,7 +118,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.22",
+    version: "5.23",
     extraWait: "alpha",
     htmlRel: "alpha-humanities/index.html",
     knownKeys: ALPHA_KEYS.concat(ALPHA_HUB_KEYS),

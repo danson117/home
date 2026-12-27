@@ -8,7 +8,7 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.22";
+const VERSION = "5.23";
 const KARSON_RELEASE = "4.3";
 const TITLE = "Pokémon 大冒險";
 const DECK_LABEL = "小五人文科及科學";
@@ -519,7 +519,7 @@ function rewriteQuiz(html, trial) {
   html = replaceOnce(
     html,
     "    function openAsk(id, isPractice, keepDeadline) {\n      if (busy) return;\n      busy = true;\n      judged = false;\n      rolled = false;\n      practice = !!isPractice;\n      encId = id | 0;\n      pauseOn();\n      $(\"askTitle\").textContent = practice ? \"練習讀字\" : \"請讀出嚟\";\n      $(\"askWord\").textContent = wordOf(encId);\n      $(\"askHint\").textContent = \"試吓自己讀，再聽讀音對一對。\";\n      $(\"judgeRow\").style.display = \"flex\";\n      show(\"askMask\"); if(window.Encounter)window.Encounter.show(encId);\n      startAskClock(keepDeadline);\n      if (askClock.on && (!practice || (window.Trip && window.Trip.gap))) askPendSave(encId, askClock.deadline);\n    }",
-    "    function openAsk(id, isPractice, keepRevealed) {\n      if (busy) return;\n      busy = true;\n      judged = false;\n      rolled = false;\n      practice = !!isPractice;\n      encId = id | 0;\n      pauseOn();\n      hide(\"askMask\");\n      if (!(window.AlphaHum && window.AlphaHum.openQuiz && window.AlphaHum.openQuiz({\n        id: encId,\n        practice: practice,\n        revealed: keepRevealed === true,\n        onGrade: function (ok) { onJudge(!!ok); }\n      }))) {\n        pauseOff();\n        busy = false;\n        judged = false;\n        encId = -1;\n        toast(\"填充題未能打開\");\n      }\n    }",
+    "    function openAsk(id, isPractice, keepRevealed) {\n      if (busy) return;\n      busy = true;\n      judged = false;\n      rolled = false;\n      practice = !!isPractice;\n      encId = id | 0;\n      pauseOn();\n      hide(\"askMask\");\n      if (!(window.AlphaHum && window.AlphaHum.openQuiz && window.AlphaHum.openQuiz({\n        id: encId,\n        practice: practice,\n        revealed: keepRevealed === true,\n        onGrade: function (ok, grades) { onJudge(!!ok, grades); }\n      }))) {\n        pauseOff();\n        busy = false;\n        judged = false;\n        encId = -1;\n        toast(\"填充題未能打開\");\n      }\n    }",
     "openAsk"
   );
   html = replaceOnce(
@@ -705,6 +705,94 @@ function rewriteSaveCompat(html, trial) {
   return html;
 }
 
+function rewriteAnswerFood(html) {
+  html = replaceOnce(
+    html,
+    "  function foodGain() {\n    var n = aliveCount();\n    return Math.max(1, Math.ceil(n / 12));\n  }",
+    "  function foodGain(id) {\n    var n = 0;\n    if (root.AlphaHum && typeof root.AlphaHum.takeAnswerFood === \"function\") {\n      try { n = root.AlphaHum.takeAnswerFood(id) | 0; } catch (eGain) { n = 0; }\n    }\n    return n > 0 ? n : 0;\n  }",
+    "blank foodGain"
+  );
+  html = replaceOnce(
+    html,
+    "    gain = foodGain();\n    state.food += gain;",
+    "    gain = foodGain(id);\n    state.food += gain;",
+    "reward consume food"
+  );
+  html = replaceOnce(
+    html,
+    "      autoAdopt: false\n    };\n  }\n\n  function shownStat(v) {",
+    "      autoAdopt: false\n    };\n  }\n\n  function answerFood(id) {\n    var gain;\n    if (!state) state = load();\n    gain = foodGain(id);\n    if (!(gain > 0)) return 0;\n    state.food += gain;\n    save();\n    return gain;\n  }\n\n  function shownStat(v) {",
+    "answer food helper"
+  );
+  html = replaceOnce(
+    html,
+    "    win: function (id) { return reward(id); },\n    train: function (id) { return reward(id); },",
+    "    win: function (id) { return reward(id); },\n    train: function (id) { return reward(id); },\n    answerFood: function (id) { return answerFood(id); },",
+    "care answer food"
+  );
+  html = replaceOnce(
+    html,
+    "      <div id=\"missWord\">字</div>\n      <button type=\"button\" id=\"missReplay\" hidden>再睇一次</button>",
+    "      <div id=\"missWord\">字</div>\n      <div id=\"missLoot\"></div>\n      <button type=\"button\" id=\"missReplay\" hidden>再睇一次</button>",
+    "miss loot"
+  );
+  html = replaceOnce(
+    html,
+    "    function onJudge(ok) {\n      var T = window.Trip;\n      var id = encId;\n      var res, care, pet, rareN, cardHtml;\n      var gapNow = !!(T && T.gap);",
+    "    function blankFood(id) {\n      var n = 0;\n      if (window.Care && typeof window.Care.answerFood === \"function\") {\n        try { n = window.Care.answerFood(id) | 0; } catch (eFood) { n = 0; }\n      }\n      return n > 0 ? n : 0;\n    }\n    function showMissFood(n) {\n      if ($(\"missLoot\")) $(\"missLoot\").textContent = n > 0 ? (\"食物 +\" + n) : \"\";\n    }\n    function onJudge(ok) {\n      var T = window.Trip;\n      var id = encId;\n      var res, care, pet, rareN, cardHtml;\n      var gapNow = !!(T && T.gap);\n      var foodN = 0;",
+    "onJudge food helpers"
+  );
+  html = replaceOnce(
+    html,
+    "      judged = true;\n      askPendClear();\n      if (practice || T.round >= 3 || T.done(id) || gapNow) {",
+    "      judged = true;\n      askPendClear();\n      if (gapNow || ((practice || T.round >= 3 || T.done(id)) && !ok)) foodN = blankFood(id);\n      if (practice || T.round >= 3 || T.done(id) || gapNow) {",
+    "gap practice food lock"
+  );
+  html = replaceOnce(
+    html,
+    "              show(\"missMask\");\n              if (missTimer) clearTimeout(missTimer);\n              missTimer = setTimeout(afterMiss, 3000);\n              return;\n            }\n            T.advance();",
+    "              showMissFood(foodN);\n              show(\"missMask\");\n              paintHud();\n              if (missTimer) clearTimeout(missTimer);\n              missTimer = setTimeout(afterMiss, 3000);\n              return;\n            }\n            T.advance();",
+    "gap miss loot 1"
+  );
+  html = replaceOnce(
+    html,
+    "            show(\"missMask\");\n            if (missTimer) clearTimeout(missTimer);\n            missTimer = setTimeout(afterMiss, 3000);\n            return;\n          }\n          pauseOff();\n          busy = false;\n          judged = false;\n          encId = -1;\n          paintHud();\n          refreshIfChanged();\n          return;",
+    "            showMissFood(foodN);\n            show(\"missMask\");\n            paintHud();\n            if (missTimer) clearTimeout(missTimer);\n            missTimer = setTimeout(afterMiss, 3000);\n            return;\n          }\n          pauseOff();\n          busy = false;\n          judged = false;\n          encId = -1;\n          if (foodN > 0) toast(\"食物 +\" + foodN);\n          paintHud();\n          refreshIfChanged();\n          return;",
+    "gap miss loot 2"
+  );
+  html = replaceOnce(
+    html,
+    "          $(\"loot\").textContent = care ? (\"食物 +\" + (care.food | 0) + (care.drop ? \" · \" + care.drop : \"\")) : \"\";\n          $(\"goBtn\").onclick = $(\"winClose\").onclick = function () {",
+    "          $(\"loot\").textContent = care ? (\"食物 +\" + (care.food | 0) + (care.drop ? \" · \" + care.drop : \"\")) : \"\";\n          paintHud();\n          $(\"goBtn\").onclick = $(\"winClose\").onclick = function () {",
+    "practice win hud"
+  );
+  html = replaceOnce(
+    html,
+    "        } else {\n          pauseOff();\n          busy = false;\n          judged = false;\n          encId = -1;\n          paintHud();\n          refreshIfChanged();\n        }\n        return;\n      }\n      res = T.judge(id, !!ok);",
+    "        } else {\n          pauseOff();\n          busy = false;\n          judged = false;\n          encId = -1;\n          if (!ok && foodN > 0) toast(\"食物 +\" + foodN);\n          paintHud();\n          refreshIfChanged();\n        }\n        return;\n      }\n      res = T.judge(id, !!ok);",
+    "practice miss toast"
+  );
+  html = replaceOnce(
+    html,
+    "      if (!ok) {\n        if (window.World && window.World.result) window.World.result(id, false);\n        if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);\n        else $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n        show(\"missMask\");\n        if (missTimer) clearTimeout(missTimer);\n        missTimer = setTimeout(afterMiss, 3000);\n        return;\n      }",
+    "      if (!ok) {\n        foodN = blankFood(id);\n        if (window.World && window.World.result) window.World.result(id, false);\n        if (window.AlphaHum && window.AlphaHum.paintMiss) window.AlphaHum.paintMiss(id);\n        else $(\"missWord\").textContent = (window.AlphaHum && window.AlphaHum.fullSentence(window.AlphaHum.questionOf(id))) || wordOf(id);\n        showMissFood(foodN);\n        show(\"missMask\");\n        paintHud();\n        if (missTimer) clearTimeout(missTimer);\n        missTimer = setTimeout(afterMiss, 3000);\n        return;\n      }",
+    "ordinary miss food"
+  );
+  html = replaceOnce(
+    html,
+    "      showWin(id, (care.newPet ? \"遇見新朋友\" : \"答啱喇\"), care, cardHtml, rareN, canJoinPet(pet));\n      $(\"goBtn\").onclick = function () { finishWin(res, care); };",
+    "      showWin(id, (care.newPet ? \"遇見新朋友\" : \"答啱喇\"), care, cardHtml, rareN, canJoinPet(pet));\n      paintHud();\n      $(\"goBtn\").onclick = function () { finishWin(res, care); };",
+    "ordinary win hud"
+  );
+  html = replaceOnce(
+    html,
+    "      hide(\"missMask\");\n      pauseOff();\n      busy = false;\n      judged = false;\n      encId = -1;\n      if (T && T.round < 3 && T.hold && typeof T.advance === \"function\") T.advance();",
+    "      hide(\"missMask\");\n      if ($(\"missLoot\")) $(\"missLoot\").textContent = \"\";\n      pauseOff();\n      busy = false;\n      judged = false;\n      encId = -1;\n      if (T && T.round < 3 && T.hold && typeof T.advance === \"function\") T.advance();",
+    "clear miss loot"
+  );
+  return html;
+}
+
 function assertOutput(html, K, trial) {
   mustHave(html, TITLE, "title");
   mustHave(html, "../Alpha_Learn.html", "return link");
@@ -720,6 +808,20 @@ function assertOutput(html, K, trial) {
   mustHave(html, "var PETS = 399;", "pet limit");
   mustHave(html, "var CLIPS = [];", "clips stripped");
   mustHave(html, "AlphaHum.openQuiz", "cloze integration");
+  mustHave(html, "onJudge(!!ok, grades)", "grade blanks to judge");
+  mustHave(html, "AlphaHum.takeAnswerFood(id)", "blank food gain");
+  mustHave(html, "function answerFood(id)", "food-only helper");
+  mustHave(html, "Care.answerFood", "care answer food");
+  mustHave(html, "id=\"missLoot\"", "miss food feedback");
+  mustHave(html, "function onJudge(ok)", "judge keeps ok");
+  mustHave(html, "function showMissFood(n)", "shared miss loot");
+  if (html.indexOf("armAnswerFood") >= 0) fail("armAnswerFood leftover");
+  if (html.indexOf("setFoodOnly") >= 0) fail("setFoodOnly leftover");
+  if (html.indexOf("foodOnlyReward") >= 0) fail("foodOnlyReward leftover");
+  if (html.indexOf("rightBlanks") >= 0) fail("rightBlanks leftover");
+  if (html.indexOf("function onJudge(ok, grades)") >= 0) fail("onJudge grades leftover");
+  if ((html.match(/function onJudge\(/g) || []).length !== 1) fail("duplicate onJudge");
+  if ((html.match(/function reward\(id\)/g) || []).length !== 1) fail("duplicate reward");
   mustHave(html, "revealed: keepRevealed === true", "revealed restore");
   mustHave(html, "AlphaHum.paintMiss", "miss highlight");
   mustHave(html, "AlphaCloze", "AlphaCloze marker");
@@ -823,6 +925,7 @@ function main() {
   html = rewriteCopy(html, q.trial);
   html = rewriteQuiz(html, q.trial);
   html = rewriteSaveCompat(html, q.trial);
+  html = rewriteAnswerFood(html);
   assertOutput(html, K, q.trial);
 
   const destDir = args.outDir

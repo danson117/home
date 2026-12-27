@@ -172,14 +172,15 @@ function startServer(root) {
   });
 }
 
-function loadDemoQuestion(workspace) {
+function loadAlphaBank(workspace) {
   const file = path.join(workspace, "alpha-humanities", "questions.js");
   const sandbox = { window: {} };
   sandbox.window.window = sandbox.window;
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox, { filename: "questions.js" });
   const list = sandbox.window.AlphaQuestions;
+  const deck = sandbox.window.AlphaDeck || {};
   if (!Array.isArray(list) || !list[0]) throw new Error("AlphaQuestions empty");
-  return list[0];
+  return { deck, list, trial: !!deck.trial };
 }
 
 function sentinelMap() {
@@ -467,11 +468,18 @@ async function moveLand(page, lv) {
     if (window.Trip && typeof window.Trip.move === "function") window.Trip.move(level);
     if (window.World && typeof window.World.refresh === "function") window.World.refresh();
   }, lv);
-  await page.waitForFunction(
-    (name) => String((document.getElementById("locName") || {}).textContent || "").trim() === name,
-    LANDS[lv],
-    { timeout: STEP_MS }
+  const officialAlpha = await page.evaluate(
+    () => !!(window.AlphaHum && typeof window.AlphaHum.officialDeck === "function" && window.AlphaHum.officialDeck())
   );
+  if (officialAlpha) {
+    await page.waitForFunction((level) => window.Trip && (window.Trip.level | 0) === level, lv, { timeout: STEP_MS });
+  } else {
+    await page.waitForFunction(
+      (name) => String((document.getElementById("locName") || {}).textContent || "").trim() === name,
+      LANDS[lv],
+      { timeout: STEP_MS }
+    );
+  }
   await page.waitForTimeout(160);
 }
 
@@ -572,12 +580,23 @@ function roadsHidden(workspace) {
 
 async function signsAllMaps(page, results, prefix) {
   const bag = {};
-  for (let lv = 0; lv < LANDS.length; lv++) {
+  const levels = await page.evaluate(() => {
+    const Hum = window.AlphaHum;
+    const out = [];
+    for (let lv = 0; lv < 11; lv++) {
+      if (Hum && typeof Hum.landHasItems === "function" && Hum.officialDeck && Hum.officialDeck()) {
+        if (Hum.landHasItems(lv)) out.push(lv);
+      } else out.push(lv);
+    }
+    return out;
+  });
+  for (const lv of levels) {
     await moveLand(page, lv);
     bag[LANDS[lv]] = await signsPresent(page);
   }
   results.signsAll = bag;
-  const ok = LANDS.every((name) => bag[name] && bag[name].ok);
+  const names = levels.map((lv) => LANDS[lv]);
+  const ok = names.length > 0 && names.every((name) => bag[name] && bag[name].ok);
   if (ok) passCheck(results, prefix + "-signs-all-maps", bag);
   else failCheck(results, prefix + "-signs-all-maps", bag);
   return bag;
@@ -710,11 +729,28 @@ async function clozeState(page) {
   }, SEL);
 }
 
-function leaked(hay, answers) {
+function leaked(hay, answers, parts) {
+  const stem = Array.isArray(parts) ? parts.join("") : "";
   for (const a of answers) {
-    if (a && hay.indexOf(a) >= 0) return a;
+    if (!a) continue;
+    if (stem && stem.indexOf(a) >= 0) continue;
+    if (hay.indexOf(a) >= 0) return a;
   }
   return "";
+}
+
+async function openedAlphaQuestion(page) {
+  return page.evaluate(() => {
+    const hum = window.AlphaHum;
+    if (!hum || typeof hum.questionOf !== "function") return null;
+    let id = null;
+    try {
+      const raw = sessionStorage.getItem(typeof hum.pendingKey === "function" ? hum.pendingKey() : "");
+      if (raw) id = JSON.parse(raw).id;
+    } catch (e) {}
+    if (id == null && window.Trip && window.Trip.batch && window.Trip.batch.length) id = window.Trip.batch[0];
+    return hum.questionOf(id);
+  });
 }
 
 function boxClose(a, b, tol) {
@@ -853,7 +889,7 @@ async function runKarson(page, origin, outDir, results) {
   else passCheck(results, "karson-console", 0);
 }
 
-async function runAlpha(page, origin, outDir, results, q) {
+async function runAlpha(page, origin, outDir, results, bank) {
   const cons = [];
   attachConsole(page, cons);
   const seeds = await seedKarson(page, origin);
@@ -871,8 +907,14 @@ async function runAlpha(page, origin, outDir, results, q) {
   await waitCloze(page, WALK_MS);
   await shot(page, outDir, "alpha-recall.jpg", results);
 
+  const q = (await openedAlphaQuestion(page)) || (bank && bank.list && bank.list[0]);
+  if (!q || !Array.isArray(q.answers) || q.answers.length < 2 || q.answers.length > 3) {
+    failCheck(results, "alpha-opened-question", q);
+  } else {
+    passCheck(results, "alpha-opened-question", { id: q.id, blanks: q.answers.length, trial: !!(bank && bank.trial) });
+  }
   const opened = await clozeState(page);
-  const leak0 = leaked(opened.hay, q.answers);
+  const leak0 = leaked(opened.hay, q.answers, q.parts);
   if (!opened.open) failCheck(results, "alpha-cloze-open", "overlay missing");
   else passCheck(results, "alpha-cloze-open", { blanks: opened.blanks, phase: opened.phase });
 
@@ -903,7 +945,7 @@ async function runAlpha(page, origin, outDir, results, q) {
 
   await page.waitForTimeout(HIDE_MS);
   const still = await clozeState(page);
-  const leak1 = leaked(still.hay, q.answers);
+  const leak1 = leaked(still.hay, q.answers, q.parts);
   if (still.answers.length || leak1 || still.phase === "grade") {
     failCheck(results, "alpha-hidden-over-8s", { answers: still.answers, leak: leak1, phase: still.phase });
   } else {
@@ -965,16 +1007,38 @@ async function runAlpha(page, origin, outDir, results, q) {
   }
   await closeOverlays(page);
 
-  const retryTap = await tapOpenSpot(page);
-  results.alphaRetryTap = retryTap;
-  await waitCloze(page, WALK_MS);
+  const official = !(bank && bank.trial);
+  let retryQ = q;
+  if (official) {
+    const locked = await dumpWorld(page);
+    const again = (locked.spots || []).find((s) => s.id === tap.spot.id);
+    if (!again || again.outcome !== "miss") {
+      failCheck(results, "alpha-retry-miss-lock", again || locked.spots);
+    } else {
+      await tapCanvas(page, again);
+      await page.waitForTimeout(280);
+      const reopen = await page.evaluate(() => !!document.getElementById("acloze-root"));
+      if (reopen) failCheck(results, "alpha-retry-miss-lock", { reopen, again });
+      else passCheck(results, "alpha-retry-miss-lock", { outcome: again.outcome });
+    }
+    const retryTap = await tapOpenSpot(page);
+    results.alphaRetryTap = retryTap;
+    await waitCloze(page, WALK_MS);
+    retryQ = (await openedAlphaQuestion(page)) || q;
+  } else {
+    const retryTap = await tapOpenSpot(page);
+    results.alphaRetryTap = retryTap;
+    await waitCloze(page, WALK_MS);
+    retryQ = (await openedAlphaQuestion(page)) || q;
+    passCheck(results, "alpha-trial-retry", { id: retryQ && retryQ.id });
+  }
   await tapSel(page, SEL.reveal);
   await page.waitForFunction(
     () => document.getElementById("acloze-root") && document.getElementById("acloze-root").getAttribute("data-phase") === "grade",
     null,
     { timeout: STEP_MS }
   );
-  for (let i = 0; i < q.answers.length; i++) await rateBlank(page, i, "right");
+  for (let i = 0; i < retryQ.answers.length; i++) await rateBlank(page, i, "right");
   const midConfirm = await page.locator(SEL.confirm).count();
   await finishWait(page);
   const won = await waitMask(page, "winMask", 4000);
@@ -986,6 +1050,13 @@ async function runAlpha(page, origin, outDir, results, q) {
     passCheck(results, "alpha-all-green-card", { owned: afterWin.owned, win: won || afterWin.win });
   } else {
     failCheck(results, "alpha-all-green-card", { owned: afterWin.owned, win: won || afterWin.win });
+  }
+  if (won || afterWin.win) {
+    const go = page.locator("#goBtn").first();
+    if ((await go.count()) > 0) {
+      await go.tap().catch(() => {});
+      await page.waitForTimeout(120);
+    }
   }
   await closeOverlays(page);
 
@@ -1007,8 +1078,9 @@ async function runAlpha(page, origin, outDir, results, q) {
       );
       const redBtn = page.locator(SEL.rateBtn + '[data-grade="wrong"]').first();
       if ((await redBtn.count()) > 0) {
+        const snowQ = (await openedAlphaQuestion(page)) || q;
         await rateBlank(page, 0, "wrong");
-        for (let i = 1; i < q.answers.length; i++) await rateBlank(page, i, "right");
+        for (let i = 1; i < snowQ.answers.length; i++) await rateBlank(page, i, "right");
         await finishWait(page);
         const afterRed = await clozeState(page);
         const ownedNow = afterRed.owned | 0;
@@ -1145,12 +1217,12 @@ async function main() {
   const origin = "http://127.0.0.1:" + port;
   summary.origin = origin;
   try {
-    const q = loadDemoQuestion(workspace);
+    const bank = loadAlphaBank(workspace);
     if (suite === "all" || suite === "karson") {
       summary.suites.karson = await runSuite("karson", runKarson, out, origin);
     }
     if (suite === "all" || suite === "alpha") {
-      summary.suites.alpha = await runSuite("alpha", runAlpha, out, origin, q);
+      summary.suites.alpha = await runSuite("alpha", runAlpha, out, origin, bank);
     }
   } finally {
     server.close();

@@ -517,7 +517,18 @@ async function testParentAuth(sharedStorage) {
   check("alpha wrong password rejected", aWrong && aWrong.ok === false, JSON.stringify(aWrong));
 }
 
+function resolveAlphaKeys() {
+  const htmlPath = path.join(ROOT, GAMES[1].rel);
+  if (!fs.existsSync(htmlPath)) return;
+  const html = fs.readFileSync(htmlPath, "utf8");
+  if (html.indexOf('var KEY = "alpha-hum-v36"') >= 0 && html.indexOf("alpha-hum-demo-v36") < 0) {
+    GAMES[1].careKey = "alpha-hum-v36-care";
+    GAMES[1].tripKey = "alpha-hum-v36";
+  }
+}
+
 async function main() {
+  resolveAlphaKeys();
   note("ENERGY_H/HP_H expected 13/13; daytime local " + DAY_H + ":00-" + NIGHT_H + ":00");
   note("escape model: one stored fleeRoll per hunger episode; ~" + (ESCAPE_CUM * 100) + "% cumulative by full HP drain; gone=fled|starved");
 

@@ -1,10 +1,10 @@
-<!-- Ver.5.18 -->
+<!-- Ver.5.19 -->
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="app-version" content="5.18">
+  <meta name="app-version" content="5.19">
   <title>Alpha_Learn</title>
   <script src="./alpha-heart/client.js"></script>
   <script src="./alpha-heart/setup.js"></script>
@@ -57,6 +57,7 @@
     .menu-item.secondary { background: #1f3352; font-size: 0.88em; }
     .menu-icon { font-size: 1.2em; width: 1.6em; text-align: center; flex-shrink: 0; }
     .menu-text { flex: 1; }
+    .menu-sub { display: block; margin-top: 2px; font-size: 0.78em; font-weight: 600; color: #93c5fd; }
     .menu-divider { height: 1px; background: rgba(255,255,255,0.12); margin: 10px 0; }
     .menu-backdrop { display: none; position: fixed; inset: 0; z-index: 99999; background: transparent; }
     .menu-backdrop.open { display: block; }
@@ -188,7 +189,7 @@
   <div class="menu-root">
     <button class="menu-toggle" id="menu-toggle" type="button" aria-label="打開選單" aria-controls="menu-panel" aria-expanded="false">☰</button>
     <div class="menu-panel" id="menu-panel" aria-labelledby="menu-title">
-      <p class="menu-title" id="menu-title">ALPHA_LEARN · Ver.5.18</p>
+      <p class="menu-title" id="menu-title">ALPHA_LEARN · Ver.5.19</p>
       <p class="menu-note">✅ 單一完整檔 · 進度即時儲存 · 更新 HTML 唔會自動清記錄<br>請固定用同一個檔開啟；大更新前先匯出進度</p>
       <p class="menu-current" id="menu-current">而家：—</p>
       <p class="menu-status" id="menu-status">進度摘要載入中…</p>
@@ -246,7 +247,7 @@
         </button>
         <a class="menu-item" href="./alpha-humanities/index.html" target="_top">
           <span class="menu-icon">🗺️</span>
-          <span class="menu-text">小五人文科 · 填空大冒險</span>
+          <span class="menu-text">小五人文科 · 填空大冒險<span class="menu-sub">第3、4、5、8、9課</span></span>
         </a>
       <div class="menu-divider"></div>
       <button class="menu-item secondary" type="button" id="btn-export">
@@ -300,7 +301,7 @@
       <p class="dictate-hint" id="dictate-hint">聽完先寫低。寫好，先去下一句。可以撳課文某一句即刻讀。可以隱藏文字，淨係聽。</p>
     </div>
   </section>
-    <div class="version-badge" id="version-badge">Ver.5.18</div>
+    <div class="version-badge" id="version-badge">Ver.5.19</div>
   <script src="family/hx-shared-sync.js?v=1.8"></script>
   <script>
 

@@ -5,6 +5,13 @@
   var LAND_FOREST = 0;
   var LAND_SNOW = 4;
   var NLV = 11;
+  var OFFICIAL_LESSONS = [
+    { land: 0, lesson: 3, topic: "天天好心情" },
+    { land: 1, lesson: 4, topic: "人際關係" },
+    { land: 2, lesson: 5, topic: "遇到危機時" },
+    { land: 3, lesson: 8, topic: "香港的經濟發展" },
+    { land: 4, lesson: 9, topic: "不同行業的發展" }
+  ];
   var FILL_STYLE_ID = "alpha-fill-css";
   var TONE_COUNT = 6;
   var DEFAULT_FILL = [
@@ -27,6 +34,24 @@
 
   function deck() {
     return root.AlphaDeck && typeof root.AlphaDeck === "object" ? root.AlphaDeck : { trial: true, label: "試玩" };
+  }
+
+  function officialDeck() {
+    var d = deck();
+    return !d.trial && String(d.id || "") === "p5-hum";
+  }
+
+  function lessonLabel(spec) {
+    return "第" + spec.lesson + "課 " + spec.topic;
+  }
+
+  function officialLandOfTopic(topic) {
+    var i;
+    topic = String(topic || "");
+    for (i = 0; i < OFFICIAL_LESSONS.length; i++) {
+      if (OFFICIAL_LESSONS[i].topic === topic) return OFFICIAL_LESSONS[i].land;
+    }
+    return -1;
   }
 
   function keyPrefix() {
@@ -68,8 +93,15 @@
   function landTopics(list) {
     var topics = topicList(list);
     var lands = [];
-    var i;
+    var i, spec;
     for (i = 0; i < NLV; i++) lands[i] = "";
+    if (officialDeck()) {
+      for (i = 0; i < OFFICIAL_LESSONS.length; i++) {
+        spec = OFFICIAL_LESSONS[i];
+        lands[spec.land] = lessonLabel(spec);
+      }
+      return lands;
+    }
     for (i = 0; i < topics.length && i < NLV; i++) lands[i] = topics[i];
     if (deck().trial && topics.length === 1) {
       lands[LAND_FOREST] = topics[0];
@@ -81,16 +113,22 @@
   function buildWords(list) {
     var lands = landTopics(list);
     var words = [];
-    var i, q, topics, t, rec;
+    var i, q, topics, t, rec, land;
     list = list || questions();
     for (i = 0; i < list.length; i++) {
       q = list[i];
       if (!validQuestion(q)) continue;
       topics = [];
-      for (t = 0; t < NLV; t++) {
-        if (lands[t] && lands[t] === String(q.topic) && topics.indexOf(t) < 0) topics.push(t);
+      if (officialDeck()) {
+        land = officialLandOfTopic(q.topic);
+        if (land < 0) continue;
+        topics = [land];
+      } else {
+        for (t = 0; t < NLV; t++) {
+          if (lands[t] && lands[t] === String(q.topic) && topics.indexOf(t) < 0) topics.push(t);
+        }
+        if (!topics.length) topics = [LAND_FOREST];
       }
-      if (!topics.length) topics = [LAND_FOREST];
       rec = {
         id: words.length,
         word: String(q.title),
@@ -510,6 +548,8 @@
     validQuestion: validQuestion,
     topicList: topicList,
     landTopics: landTopics,
+    officialLessons: function () { return OFFICIAL_LESSONS.slice(); },
+    officialDeck: officialDeck,
     buildWords: buildWords,
     questionOf: questionOf,
     titleOf: titleOf,

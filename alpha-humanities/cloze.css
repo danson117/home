@@ -71,6 +71,7 @@ body.acloze-lock {
 #acloze-root .acloze-kicker {
   display: inline-block;
   margin: 0 0 4px;
+  min-height: 1.35em;
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -87,7 +88,7 @@ body.acloze-lock {
 
 #acloze-root .acloze-hint {
   margin: 8px 0 0;
-  min-height: 2.9em;
+  min-height: 3.05em;
   font-size: clamp(1rem, 2.1vw, 1.15rem);
   line-height: 1.45;
   font-weight: 700;
@@ -147,7 +148,8 @@ body.acloze-lock {
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  min-height: 1.7em;
+  min-height: 44px;
+  height: 44px;
   margin: 0 0.18em;
   white-space: nowrap;
 }
@@ -160,6 +162,7 @@ body.acloze-lock {
   justify-content: center;
   width: 100%;
   min-height: 44px;
+  height: 44px;
   margin: 0;
   padding: 0.08em 0.45em;
   border: 3px dashed currentColor;
@@ -193,8 +196,10 @@ body.acloze-lock {
   gap: 0.28em;
   width: 100%;
   min-height: 44px;
+  height: 44px;
   margin: 0;
   padding: 0.08em 0.42em;
+  border: 3px solid transparent;
   border-radius: 999px;
   color: #142033;
   white-space: nowrap;
@@ -329,6 +334,7 @@ body.acloze-lock {
   display: inline-flex;
   align-items: center;
   min-height: 1.45em;
+  height: 1.45em;
   font-size: 1.2rem;
   font-weight: 800;
   color: #142033;
@@ -488,6 +494,42 @@ body.acloze-lock {
 
   #acloze-root .acloze-rate-row {
     flex-wrap: nowrap;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 800px) {
+  #acloze-root .acloze-head {
+    padding: 12px 16px 8px;
+  }
+
+  #acloze-root .acloze-hint {
+    margin-top: 4px;
+    min-height: 2.7em;
+  }
+
+  #acloze-root .acloze-body {
+    padding: 10px 16px 8px;
+  }
+
+  #acloze-root .acloze-sentence {
+    font-size: clamp(1.18rem, 2.3vw, 1.5rem);
+    line-height: 1.55;
+    min-height: 3.2em;
+  }
+
+  #acloze-root .acloze-rate-panel {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  #acloze-root .acloze-rate-row {
+    margin: 0 0 6px;
+    padding: 6px 10px;
+  }
+
+  #acloze-root .acloze-foot {
+    min-height: 40px;
+    padding: 8px 16px 10px;
   }
 }
 

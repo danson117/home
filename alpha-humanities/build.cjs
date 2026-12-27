@@ -8,8 +8,22 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.18";
+const VERSION = "5.19";
 const TITLE = "小五人文科大冒險";
+const CACHE = "?v=" + VERSION;
+const OFFICIAL_TOPICS = ["天天好心情", "人際關係", "遇到危機時", "香港的經濟發展", "不同行業的發展"];
+const OFFICIAL_LESSONS = [3, 4, 5, 8, 9];
+const OFFICIAL_LANDS = ["森林", "沙灘", "花海", "秋林", "雪地"];
+
+function officialLessonLabel(index) {
+  index = index | 0;
+  if (index < 0 || index >= OFFICIAL_LESSONS.length) fail("lesson label index");
+  return "第" + OFFICIAL_LESSONS[index] + "課 " + OFFICIAL_TOPICS[index];
+}
+
+function maskedStem(parts) {
+  return parts.map(function (part) { return String(part); }).join("\u0001");
+}
 
 function fail(msg) {
   throw new Error("alpha-humanities build: " + msg);
@@ -97,8 +111,8 @@ function replaceOnceOrFn(html, from, to, fnName, fnReplacement, label) {
   return replaceNamedFunction(html, fnName, fnReplacement, label);
 }
 
-function loadQuestions() {
-  const file = path.join(HERE, "questions.js");
+function loadQuestions(file) {
+  file = file || path.join(HERE, "questions.js");
   if (!fs.existsSync(file)) fail("questions.js missing");
   const sandbox = { window: {}, console: console };
   sandbox.window.window = sandbox.window;
@@ -110,8 +124,65 @@ function loadQuestions() {
     if (!q || !q.id || !q.topic || !q.title) fail("question " + i + " missing id/topic/title");
     if (!Array.isArray(q.parts) || !Array.isArray(q.answers)) fail("question " + i + " bad parts/answers");
     if (q.answers.length < 1 || q.parts.length !== q.answers.length + 1) fail("question " + i + " blank count");
+    q.parts.forEach(function (part, pi) {
+      if (typeof part !== "string") fail("question " + i + " part " + pi + " not string");
+    });
+    q.answers.forEach(function (ans, ai) {
+      if (typeof ans !== "string") fail("question " + i + " answer " + ai + " not string");
+    });
   });
-  return { list: list, deck: deck, trial: !!deck.trial };
+  const trial = !!deck.trial;
+  if (!trial) assertOfficialDeck(list, deck);
+  return { list: list, deck: deck, trial: trial, file: file };
+}
+
+function assertOfficialDeck(list, deck) {
+  const counts = {};
+  const seenId = {};
+  const seenStem = {};
+  const seenTitle = {};
+  let i, q, topic, id, lesson, n, expect, stem, ai, pi, ans, part, title;
+  if (String(deck.id || "") !== "p5-hum") fail("official deck id");
+  if (deck.trial) fail("official deck still trial");
+  if (String(deck.label || "") !== "小五人文科") fail("official deck label");
+  OFFICIAL_TOPICS.forEach(function (name) { counts[name] = 0; });
+  for (i = 0; i < list.length; i++) {
+    q = list[i];
+    topic = String(q.topic);
+    id = String(q.id);
+    if (OFFICIAL_TOPICS.indexOf(topic) < 0) fail("unknown official topic " + topic);
+    if (seenId[id]) fail("duplicate id " + id);
+    seenId[id] = 1;
+    title = String(q.title == null ? "" : q.title).trim();
+    if (!title) fail("blank title " + id);
+    if (seenTitle[title]) fail("duplicate title \"" + title + "\" " + seenTitle[title] + " / " + id);
+    seenTitle[title] = id;
+    lesson = OFFICIAL_LESSONS[OFFICIAL_TOPICS.indexOf(topic)];
+    expect = "l" + lesson + "-";
+    if (id.indexOf(expect) !== 0) fail("id " + id + " not in lesson " + lesson);
+    if (!Array.isArray(q.answers) || q.answers.length < 2 || q.answers.length > 3) {
+      fail("official " + id + " needs 2-3 answers");
+    }
+    if (!Array.isArray(q.parts) || q.parts.length !== q.answers.length + 1) {
+      fail("official " + id + " parts mismatch");
+    }
+    for (ai = 0; ai < q.answers.length; ai++) {
+      ans = q.answers[ai];
+      if (typeof ans !== "string" || !String(ans).trim()) fail("official " + id + " empty answer " + ai);
+    }
+    for (pi = 0; pi < q.parts.length; pi++) {
+      part = q.parts[pi];
+      if (typeof part !== "string") fail("official " + id + " part " + pi + " not string");
+    }
+    stem = maskedStem(q.parts);
+    if (seenStem[stem]) fail("duplicate masked stem " + seenStem[stem] + " / " + id);
+    seenStem[stem] = id;
+    counts[topic] += 1;
+  }
+  for (i = 0; i < OFFICIAL_TOPICS.length; i++) {
+    n = counts[OFFICIAL_TOPICS[i]] | 0;
+    if (n < 1) fail("missing topic " + OFFICIAL_TOPICS[i]);
+  }
 }
 
 function keysFor(trial) {
@@ -169,10 +240,10 @@ function wordsBootScript() {
 function injectHead(html) {
   const block = [
     "  <title>" + TITLE + "</title>",
-    "  <link rel=\"stylesheet\" href=\"cloze.css\">",
-    "  <script src=\"questions.js\"></script>",
-    "  <script src=\"game.js\"></script>",
-    "  <script src=\"cloze.js\"></script>",
+    "  <link rel=\"stylesheet\" href=\"cloze.css" + CACHE + "\">",
+    "  <script src=\"questions.js" + CACHE + "\"></script>",
+    "  <script src=\"game.js" + CACHE + "\"></script>",
+    "  <script src=\"cloze.js" + CACHE + "\"></script>",
     "  <link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f6f86'/></svg>\">",
     "  <!-- AlphaCloze overlay -->"
   ].join("\n");
@@ -277,7 +348,14 @@ function rewriteCopy(html, trial) {
       "<button type=\"button\" class=\"big\" id=\"replayBtn\" hidden>再睇一次</button>"],
     ["msg = o === \"miss\" ? \"未識讀，隔關再試\" : \"已讀啱 ✓\";",
       "msg = o === \"miss\" ? ((window.AlphaDeck && window.AlphaDeck.trial) ? \"未答啱，試玩再試\" : \"未答啱，隔關再試\") : \"已答啱 ✓\";"],
-    ["<span class=\"sub\" id=\"locMeta\">情緒 · 第1輪 0/0</span>", "<span class=\"sub\" id=\"locMeta\">試玩 · 第1輪 0/0</span>"],
+    ["<span class=\"ln\" id=\"locName\">森林</span>",
+      trial
+        ? "<span class=\"ln\" id=\"locName\">森林</span>"
+        : "<span class=\"ln\" id=\"locName\">" + officialLessonLabel(0) + "</span>"],
+    ["<span class=\"sub\" id=\"locMeta\">情緒 · 第1輪 0/0</span>",
+      trial
+        ? "<span class=\"sub\" id=\"locMeta\">試玩 · 第1輪 0/0</span>"
+        : "<span class=\"sub\" id=\"locMeta\">" + OFFICIAL_LANDS[0] + " · 第1輪 0/0</span>"],
     ["var FALLBACK_TOPICS = [\"情緒\", \"神態\", \"性格\", \"食物\", \"物品\", \"顏色\", \"時間\", \"人物\", \"地點\", \"事件\", \"天氣\"];",
       "var FALLBACK_TOPICS = (root.TOPICS && root.TOPICS.length) ? root.TOPICS : [\"試玩\"];"],
     ["    var TOPICS = [\"情緒\", \"神態\", \"性格\", \"食物\", \"物品\", \"顏色\", \"時間\", \"人物\", \"地點\", \"事件\", \"天氣\"];",
@@ -447,8 +525,20 @@ function rewriteQuiz(html, trial) {
   html = replaceOnce(
     html,
     "      for (i = 0; i < 11; i++) {\n        p = T && T.progress ? T.progress(i) : { n: 0, total: 0 };\n        locked = !canGo(i);\n        btn = document.createElement(\"button\");\n        btn.type = \"button\";\n        btn.className = (T && T.level === i ? \"now\" : \"\") + (locked ? \" lock\" : \"\");\n        btn.innerHTML = (L[i] || \"\") + \"<small>\" + ((T && T.mode === \"hard\") ? \"混合挑戰\" : topics()[i]) + \" \" + p.n + \"/\" + p.total + (locked ? \" · 未開\" : \"\") + \"</small>\";\n        btn.setAttribute(\"data-lv\", String(i));\n        grid.appendChild(btn);\n      }",
-    "      for (i = 0; i < 11; i++) {\n        p = T && T.progress ? T.progress(i) : { n: 0, total: 0 };\n        locked = !canGo(i);\n        if (locked || !(p.total | 0)) continue;\n        btn = document.createElement(\"button\");\n        btn.type = \"button\";\n        btn.className = (T && T.level === i ? \"now\" : \"\");\n        btn.innerHTML = (L[i] || \"\") + \"<small>\" + ((T && T.mode === \"hard\") ? \"混合挑戰\" : topics()[i]) + \" \" + p.n + \"/\" + p.total + \"</small>\";\n        btn.setAttribute(\"data-lv\", String(i));\n        grid.appendChild(btn);\n      }",
+    "      for (i = 0; i < 11; i++) {\n        p = T && T.progress ? T.progress(i) : { n: 0, total: 0 };\n        locked = !canGo(i);\n        if (locked || !(p.total | 0)) continue;\n        btn = document.createElement(\"button\");\n        btn.type = \"button\";\n        btn.className = (T && T.level === i ? \"now\" : \"\");\n        btn.innerHTML = ((T && T.mode === \"hard\") ? (L[i] || \"\") : (topics()[i] || L[i] || \"\")) + \"<small>\" + ((T && T.mode === \"hard\") ? \"混合挑戰\" : (L[i] || \"\")) + \" \" + p.n + \"/\" + p.total + \"</small>\";\n        btn.setAttribute(\"data-lv\", String(i));\n        grid.appendChild(btn);\n      }",
     "active maps only"
+  );
+  html = replaceOnce(
+    html,
+    "      $(\"locName\").textContent = L[lv] || \"森林\";",
+    "      $(\"locName\").textContent = ((T && T.mode === \"hard\") ? (L[lv] || \"森林\") : (P[lv] || L[lv] || \"森林\"));",
+    "locName lesson"
+  );
+  html = replaceOnce(
+    html,
+    "      $(\"locMeta\").textContent = ((T && T.mode === \"hard\") ? \"混合挑戰\" : P[lv]) + \" · \" + rtxt + \" \" + p.n + \"/\" + p.total +",
+    "      $(\"locMeta\").textContent = ((T && T.mode === \"hard\") ? \"混合挑戰\" : (L[lv] || \"\")) + \" · \" + rtxt + \" \" + p.n + \"/\" + p.total +",
+    "locMeta region"
   );
   html = replaceOnce(
     html,
@@ -470,6 +560,13 @@ function rewriteQuiz(html, trial) {
       "? \"試玩再試之前，可以再睇一次呢題。\"\n          : \"試玩再試之前，可以再睇一次呢題。\";",
       "trial gap hint"
     );
+  } else {
+    html = replaceOnce(
+      html,
+      "? \"隔一關再試之前，先練習已識嘅字。\"\n          : \"隔一關再試之前，先讀幾個其他字。\";",
+      "? \"隔一關再試之前，先練習已識嘅題目。\"\n          : \"隔一關再試之前，先答幾題其他題目。\";",
+      "official gap hint"
+    );
   }
   html = replaceOnce(
     html,
@@ -489,10 +586,10 @@ function rewriteQuiz(html, trial) {
 function assertOutput(html, K, trial) {
   mustHave(html, TITLE, "title");
   mustHave(html, "../Alpha_Learn.html", "return link");
-  mustHave(html, "href=\"cloze.css\"", "cloze.css");
-  mustHave(html, "src=\"cloze.js\"", "cloze.js");
-  mustHave(html, "src=\"questions.js\"", "questions.js");
-  mustHave(html, "src=\"game.js\"", "game.js");
+  mustHave(html, "href=\"cloze.css" + CACHE + "\"", "cloze.css");
+  mustHave(html, "src=\"cloze.js" + CACHE + "\"", "cloze.js");
+  mustHave(html, "src=\"questions.js" + CACHE + "\"", "questions.js");
+  mustHave(html, "src=\"game.js" + CACHE + "\"", "game.js");
   mustHave(html, VERSION, "version");
   mustHave(html, K.main, "main key");
   mustHave(html, K.care, "care key");
@@ -510,6 +607,19 @@ function assertOutput(html, K, trial) {
   mustHave(html, "if (locked || !(p.total | 0)) continue;", "active maps");
   mustHave(html, "function eligibleLand(level, step)", "eligible land");
   if (trial) mustHave(html, "試玩 · 撳精靈，心入面諗答案。全部答啱就有卡！", "trial hint");
+  else {
+    mustHave(html, "撳一隻精靈，答填充題。答啱 5 題就有徽章！", "official hint");
+    mustHave(html, officialLessonLabel(0), "lesson 3 label");
+    mustHave(html, "id=\"locName\">" + officialLessonLabel(0), "locName lesson once");
+    mustHave(html, "id=\"locMeta\">" + OFFICIAL_LANDS[0] + " · 第1輪 0/0", "locMeta region");
+    mustHave(html, "((T && T.mode === \"hard\") ? (L[lv] || \"森林\") : (P[lv] || L[lv] || \"森林\"))", "easy locName lesson");
+    mustHave(html, "((T && T.mode === \"hard\") ? \"混合挑戰\" : (L[lv] || \"\"))", "easy locMeta region");
+    if (html.indexOf("((T && T.mode === \"hard\") ? \"混合挑戰\" : P[lv])") >= 0) fail("easy locMeta still repeats lesson");
+    mustHave(html, "alpha-hum-v36", "official main key");
+    if (html.indexOf("alpha-hum-demo-") >= 0) fail("demo key leftover on official");
+    if (html.indexOf("試玩 · 撳精靈") >= 0) fail("trial hint leftover on official");
+    if (html.indexOf("<h2 id=\"missTitle\">試玩再試</h2>") >= 0) fail("trial miss title leftover");
+  }
   mustHave(html, "function mergeLegacy38(dst) {\n    return;", "legacy disabled");
   if (html.indexOf("karson-refresh.js") >= 0) fail("karson-refresh leftover");
   if (html.indexOf("Karson_Learn.html") >= 0) fail("Karson return leftover");
@@ -525,6 +635,10 @@ function assertOutput(html, K, trial) {
   if (trial) {
     mustHave(html, "試玩再試", "trial retry label");
     if (html.indexOf("隔一關再試") >= 0) fail("trial still says N+2 wait");
+  } else {
+    mustHave(html, "隔一關再試", "official N+2");
+    if (html.indexOf("先讀幾個其他字") >= 0) fail("reading gap hint leftover");
+    if (html.indexOf("已識嘅字") >= 0) fail("reading practice leftover");
   }
 }
 
@@ -535,11 +649,13 @@ function copyFile(name, destDir) {
 }
 
 function parseArgs(argv) {
-  const out = { temp: false, outDir: "" };
+  const out = { temp: false, outDir: "", questions: "" };
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === "--temp") out.temp = true;
     else if (argv[i] === "--out" && argv[i + 1]) {
       out.outDir = argv[++i];
+    } else if (argv[i] === "--questions" && argv[i + 1]) {
+      out.questions = argv[++i];
     }
   }
   return out;
@@ -547,12 +663,14 @@ function parseArgs(argv) {
 
 function main() {
   const args = parseArgs(process.argv);
-  const q = loadQuestions();
+  const qFile = args.questions ? path.resolve(args.questions) : path.join(HERE, "questions.js");
+  const q = loadQuestions(qFile);
   const K = keysFor(q.trial);
   if (!fs.existsSync(SRC)) fail("source missing: " + SRC);
-  ["cloze.js", "cloze.css", "questions.js", "game.js"].forEach(function (name) {
+  ["cloze.js", "cloze.css", "game.js"].forEach(function (name) {
     if (!fs.existsSync(path.join(HERE, name))) fail(name + " missing");
   });
+  if (!fs.existsSync(qFile)) fail("questions.js missing");
 
   let html = fs.readFileSync(SRC, "utf8").replace(/\r\n/g, "\n");
   mustHave(html, "讀字冒險", "source title");
@@ -572,9 +690,10 @@ function main() {
     : args.temp
       ? path.join(os.tmpdir(), "alpha-humanities-build")
       : HERE;
+  if (args.questions && destDir === HERE) fail("fixture questions cannot write repo index");
   fs.mkdirSync(destDir, { recursive: true });
   fs.writeFileSync(path.join(destDir, "index.html"), html, "utf8");
-  copyFile("questions.js", destDir);
+  fs.copyFileSync(qFile, path.join(destDir, "questions.js"));
   copyFile("game.js", destDir);
   copyFile("cloze.js", destDir);
   copyFile("cloze.css", destDir);

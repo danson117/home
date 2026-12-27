@@ -145,12 +145,14 @@ function marksOf(T) {
 }
 
 function keyOf(html, kind) {
-  if (html.indexOf("alpha-hum-demo-v36") >= 0) {
-    if (kind === "main") return "alpha-hum-demo-v36";
-    if (kind === "hw") return "alpha-hum-demo-v36-hw";
-    if (kind === "bak") return "alpha-hum-demo-v36-rawbak";
-    if (kind === "care") return "alpha-hum-demo-v36-care";
-    if (kind === "rare") return "alpha-hum-demo-rare";
+  const official = html.indexOf("alpha-hum-demo-v36") < 0 && html.indexOf("alpha-hum-v36") >= 0;
+  if (html.indexOf("alpha-hum-demo-v36") >= 0 || official) {
+    const p = official ? "alpha-hum-" : "alpha-hum-demo-";
+    if (kind === "main") return p + "v36";
+    if (kind === "hw") return p + "v36-hw";
+    if (kind === "bak") return p + "v36-rawbak";
+    if (kind === "care") return p + "v36-care";
+    if (kind === "rare") return p + "rare";
   }
   if (kind === "main") return "xiaolong-v36";
   if (kind === "hw") return "xiaolong-v36-hw";
@@ -341,7 +343,11 @@ function testAlpha(htmlPath, dir) {
   ];
   const g = loadHtml(htmlPath, {}, { world: true, before, wordsNeedle: "root.WORDS = WORDS" });
   const T = g.sandbox.Trip;
-  check("alpha 1 question", (g.sandbox.WORDS || []).length === 1, "n=" + (g.sandbox.WORDS || []).length);
+  const wordN = (g.sandbox.WORDS || []).length;
+  const qsrc = fs.readFileSync(path.join(dir, "questions.js"), "utf8");
+  const officialDeck = qsrc.indexOf('id: "p5-hum"') >= 0 && qsrc.indexOf("trial: false") >= 0;
+  if (officialDeck) check("alpha official questions", wordN >= 5, "n=" + wordN);
+  else check("alpha 1 question", wordN === 1, "n=" + wordN);
   check("alpha retract api", typeof T.retract === "function");
   const id = 0;
   check("alpha start batch", (T.batch || []).indexOf(id) >= 0, "batch=" + (T.batch || []).join(","));

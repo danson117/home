@@ -8,10 +8,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="小五人文科大冒險">
   <title>小五人文科大冒險</title>
-  <link rel="stylesheet" href="cloze.css">
-  <script src="questions.js"></script>
-  <script src="game.js"></script>
-  <script src="cloze.js"></script>
+  <link rel="stylesheet" href="cloze.css?v=5.19">
+  <script src="questions.js?v=5.19"></script>
+  <script src="game.js?v=5.19"></script>
+  <script src="cloze.js?v=5.19"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f6f86'/></svg>">
   <!-- AlphaCloze overlay -->
   <style>
@@ -364,8 +364,8 @@
   <div id="app">
     <div id="bar">
       <button type="button" id="locBtn" aria-label="地區進度">
-        <span id="tripTotal"></span><span class="ln" id="locName">森林</span>
-        <span class="sub" id="locMeta">試玩 · 第1輪 0/0</span>
+        <span id="tripTotal"></span><span class="ln" id="locName">第3課 天天好心情</span>
+        <span class="sub" id="locMeta">森林 · 第1輪 0/0</span>
       </button>
       <button type="button" id="modeBtn">容易</button>
       <button type="button" id="travelBtn">地區</button>
@@ -471,7 +471,7 @@
   <div class="mask" id="missMask" role="dialog" aria-modal="true" aria-labelledby="missTitle">
     <div class="sheet">
       <div class="head">
-        <h2 id="missTitle">試玩再試</h2>
+        <h2 id="missTitle">隔一關再試</h2>
         <button type="button" class="x" id="missClose" aria-label="關閉">關閉</button>
       </div>
       <p class="hint">正確答案係</p>
@@ -3824,11 +3824,11 @@
 (function (root) {
   "use strict";
 
-  var KEY = "alpha-hum-demo-v36";
-  var HW_KEY = "alpha-hum-demo-v36-hw";
-  var BAK_KEY = "alpha-hum-demo-v36-rawbak";
-  var LEGACY_KEY = "alpha-hum-demo-explore-v1";
-  var NOLEGACY_KEY = "alpha-hum-demo-v36-nolegacy";
+  var KEY = "alpha-hum-v36";
+  var HW_KEY = "alpha-hum-v36-hw";
+  var BAK_KEY = "alpha-hum-v36-rawbak";
+  var LEGACY_KEY = "alpha-hum-explore-v1";
+  var NOLEGACY_KEY = "alpha-hum-v36-nolegacy";
   var NWORD = (root.WORDS && root.WORDS.length) ? root.WORDS.length : 0;
   var NLV = 11;
   var CAP = 12;
@@ -8134,7 +8134,7 @@
 (function (root) {
   "use strict";
 
-  var KEY = "alpha-hum-demo-v36-care";
+  var KEY = "alpha-hum-v36-care";
   var PETS = 399;
   var TEAM_MAX = 3;
   var AUTO_ADOPT = 3;
@@ -9789,7 +9789,7 @@
 (function (root) {
   "use strict";
 
-  var KEY = "alpha-hum-demo-rare";
+  var KEY = "alpha-hum-rare";
   var TOTAL = 42;
   var FIRST = 166;
   var LAST = 207;
@@ -9835,7 +9835,7 @@
     return { owned: {}, seen: {}, miss: 0, starter: 0 };
   }
 
-  var RARE_HW = "alpha-hum-demo-rare-hw";
+  var RARE_HW = "alpha-hum-rare-hw";
 
   function rareObj(v) {
     return v && typeof v === "object" && Object.prototype.toString.call(v) !== "[object Array]";
@@ -11452,8 +11452,8 @@
       $("tripTotal").innerHTML = (round === 1 ? "★ 儲卡 " : "★★ 擁有 ") + current + " / " + total +
         '<i style="--pct:' + Math.round(current / total * 100) + '%"></i>';
       var rtxt = round >= 3 ? "完成" : ("第" + round + "輪");
-      $("locName").textContent = L[lv] || "森林";
-      $("locMeta").textContent = ((T && T.mode === "hard") ? "混合挑戰" : P[lv]) + " · " + rtxt + " " + p.n + "/" + p.total +
+      $("locName").textContent = ((T && T.mode === "hard") ? (L[lv] || "森林") : (P[lv] || L[lv] || "森林"));
+      $("locMeta").textContent = ((T && T.mode === "hard") ? "混合挑戰" : (L[lv] || "")) + " · " + rtxt + " " + p.n + "/" + p.total +
         (round < 3 && regionDone(lv) ? " · 本區完成，撳「地區」再出發" : "");
       var mode = T && T.mode === "hard" ? "hard" : "easy";
       $("modeBtn").textContent = mode === "hard" ? "困難" : "容易";
@@ -11471,7 +11471,7 @@
     /* askClock36 begin */
     var ASK_CLOCK_MS = 7000;
     var ASK_CLOCK_CIRC = 97.39;
-    var ASK_PEND_KEY = "alpha-hum-demo-ask";
+    var ASK_PEND_KEY = "alpha-hum-ask";
     var askClock = { on: false, paused: false, deadline: 0, remain: 0, raf: 0, tid: 0, token: 0, shown: 0 };
     var askPendBooted = false;
     function askClockNow() {
@@ -11744,8 +11744,8 @@
           }
         }
         $("askHint").textContent = knownGap
-          ? "試玩再試之前，可以再睇一次呢題。"
-          : "試玩再試之前，可以再睇一次呢題。";
+          ? "隔一關再試之前，先練習已識嘅題目。"
+          : "隔一關再試之前，先答幾題其他題目。";
         return;
       }
       if (T.done(id)) return;
@@ -11968,7 +11968,7 @@
         btn = document.createElement("button");
         btn.type = "button";
         btn.className = (T && T.level === i ? "now" : "");
-        btn.innerHTML = (L[i] || "") + "<small>" + ((T && T.mode === "hard") ? "混合挑戰" : topics()[i]) + " " + p.n + "/" + p.total + "</small>";
+        btn.innerHTML = ((T && T.mode === "hard") ? (L[i] || "") : (topics()[i] || L[i] || "")) + "<small>" + ((T && T.mode === "hard") ? "混合挑戰" : (L[i] || "")) + " " + p.n + "/" + p.total + "</small>";
         btn.setAttribute("data-lv", String(i));
         grid.appendChild(btn);
       }
@@ -12129,7 +12129,7 @@
 <script>
 (function (root) {
   "use strict";
-  var KEY = "alpha-hum-demo-v36-explore";
+  var KEY = "alpha-hum-v36-explore";
   var NLV = 11;
   var NEED = 5;
   var LANDS = ["森林", "沙灘", "花海", "秋林", "雪地", "暮色", "水晶洞", "星空", "竹林", "珊瑚灣", "彩虹谷"];
@@ -12182,7 +12182,7 @@
   function marksOf() {
     var T = root.Trip, save, m;
     if (T && T.marks && T.marks.length) return T.marks;
-    try { save = JSON.parse((store() && store().getItem("alpha-hum-demo-v36")) || "null"); } catch (e) { save = null; }
+    try { save = JSON.parse((store() && store().getItem("alpha-hum-v36")) || "null"); } catch (e) { save = null; }
     m = save && save.marks;
     return m && m.length ? m : [];
   }
@@ -12198,7 +12198,7 @@
   }
   function hardIds(lv) {
     var raw, order, round, n, i, out = [];
-    try { raw = JSON.parse((store() && store().getItem("alpha-hum-demo-v36")) || "null"); } catch (e) { raw = null; }
+    try { raw = JSON.parse((store() && store().getItem("alpha-hum-v36")) || "null"); } catch (e) { raw = null; }
     if (!raw) return out;
     round = raw.round === 2 ? 2 : 1;
     order = raw.hardOrder && raw.hardOrder[round];
@@ -12423,13 +12423,13 @@
   "use strict";
 
   var KEYS = [
-    "alpha-hum-demo-v36",
-    "alpha-hum-demo-v36-care",
-    "alpha-hum-demo-rare",
-    "alpha-hum-demo-rare-hw",
-    "alpha-hum-demo-v36-explore",
-    "alpha-hum-demo-v36-hw",
-    "alpha-hum-demo-v36-rawbak"
+    "alpha-hum-v36",
+    "alpha-hum-v36-care",
+    "alpha-hum-rare",
+    "alpha-hum-rare-hw",
+    "alpha-hum-v36-explore",
+    "alpha-hum-v36-hw",
+    "alpha-hum-v36-rawbak"
   ];
   var ARM_MS = 600;
   var STYLE_ID = "reset37Style";
@@ -12866,9 +12866,9 @@
       return;
     }
     try {
-      if (store()) store().setItem("alpha-hum-demo-v36-nolegacy", "1");
+      if (store()) store().setItem("alpha-hum-v36-nolegacy", "1");
     } catch (eNolegacy) {}
-    try { sessionStorage.removeItem("alpha-hum-demo-ask"); } catch (eAskPend) {}
+    try { sessionStorage.removeItem("alpha-hum-ask"); } catch (eAskPend) {}
     if (!reloadPage()) {
       wiping = false;
       setStatus("進度已清除，但未能自動重新載入。請自己重新整理呢一頁。");
@@ -13160,11 +13160,11 @@
 (function (root) {
   "use strict";
 
-  var MAIN_KEY = "alpha-hum-demo-v36";
-  var HW_KEY = "alpha-hum-demo-v36-hw";
-  var RARE_KEY = "alpha-hum-demo-rare";
-  var RARE_HW = "alpha-hum-demo-rare-hw";
-  var KIND = "alpha-hum-demo-card-only";
+  var MAIN_KEY = "alpha-hum-v36";
+  var HW_KEY = "alpha-hum-v36-hw";
+  var RARE_KEY = "alpha-hum-rare";
+  var RARE_HW = "alpha-hum-rare-hw";
+  var KIND = "alpha-hum-card-only";
   var MAX_BYTES = 150 * 1024;
   var RARE_FIRST = 166;
   var RARE_LAST = 207;
@@ -13620,7 +13620,7 @@
       url = root.URL.createObjectURL(blob);
       a = doc.createElement("a");
       a.href = url;
-      a.download = "alpha-hum-demo-card-bak.json";
+      a.download = "alpha-hum-card-bak.json";
       a.rel = "noopener";
       doc.body.appendChild(a);
       a.click();
@@ -15566,7 +15566,7 @@
 </style>
 <script>
 (function () {
-  var HINT = "試玩 · 撳精靈，心入面諗答案。全部答啱就有卡！";
+  var HINT = "撳一隻精靈，答填充題。答啱 5 題就有徽章！";
   function bumpCss() {
     var s = document.getElementById("art39Css");
     if (!s) return;
@@ -16721,7 +16721,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">5.18</span>
+<span id="relBadge" aria-hidden="true">5.19</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;
@@ -16747,7 +16747,7 @@ button,
 (function () {
   var badge = document.getElementById("relBadge");
   function paint() {
-    if (badge) badge.textContent = "5.18";
+    if (badge) badge.textContent = "5.19";
   }
   paint();
   window.addEventListener("resize", paint);

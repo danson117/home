@@ -290,9 +290,45 @@
     }
   }
 
+  function lockDialogBox(force) {
+    var box;
+    var w;
+    var h;
+    if (!session || !session.dialog) return;
+    if (force) {
+      session.lockedBox = null;
+      if (session.root) session.root.removeAttribute("data-locked");
+    }
+    if (session.lockedBox) {
+      session.dialog.style.width = session.lockedBox.w + "px";
+      session.dialog.style.height = session.lockedBox.h + "px";
+      session.dialog.style.maxHeight = session.lockedBox.h + "px";
+      return;
+    }
+    session.dialog.style.width = "";
+    session.dialog.style.height = "";
+    session.dialog.style.maxHeight = "";
+    box = session.dialog.getBoundingClientRect();
+    w = Math.round(box.width);
+    h = Math.round(box.height);
+    if (!(w > 0 && h > 0)) return;
+    session.lockedBox = { w: w, h: h };
+    session.dialog.style.width = w + "px";
+    session.dialog.style.height = h + "px";
+    session.dialog.style.maxHeight = h + "px";
+    if (session.root) session.root.setAttribute("data-locked", "1");
+  }
+
+  function onViewportChange() {
+    if (!session) return;
+    applyReservedWidths();
+    lockDialogBox(true);
+  }
+
   function scheduleLayout() {
     var run = function () {
       applyReservedWidths();
+      lockDialogBox(false);
     };
     if (global.requestAnimationFrame) {
       global.requestAnimationFrame(function () {
@@ -500,6 +536,7 @@
     if (session.root) session.root.setAttribute("data-phase", "grade");
     if (session.kicker) session.kicker.textContent = trialPrefix() + "對照答案";
     if (session.hint) session.hint.textContent = "對住答案，逐格自己評。全部剔先當啱。";
+    if (session.needHint) session.needHint.textContent = "逐格評完就自動完成。";
     if (session.revealBtn) {
       session.revealBtn.disabled = true;
       session.revealBtn.setAttribute("aria-disabled", "true");
@@ -508,6 +545,7 @@
     renderSentence(true);
     paintRateAnswers(true);
     setGradeEnabled(true);
+    lockDialogBox(false);
     if (session.live) session.live.textContent = "答案已經顯示。請為每個空格評分。";
     if (fromUser && typeof session.onReveal === "function") {
       try {
@@ -598,6 +636,8 @@
       session.finishTid = 0;
     }
     document.removeEventListener("keydown", onKeydown, true);
+    global.removeEventListener("resize", onViewportChange);
+    global.removeEventListener("orientationchange", onViewportChange);
     setBackgroundInert(false);
     lockPage(false);
     if (session && session.root && session.root.parentNode) {
@@ -781,6 +821,8 @@
     lockPage(true);
     setBackgroundInert(true);
     document.addEventListener("keydown", onKeydown, true);
+    global.addEventListener("resize", onViewportChange);
+    global.addEventListener("orientationchange", onViewportChange);
     renderSentence(false);
     buildRateList();
     if (answersLeaked()) {

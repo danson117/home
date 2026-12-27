@@ -74,6 +74,17 @@ function pickCareScript(html) {
   return hit;
 }
 
+function injectCare(src) {
+  const needle = "root.Care = {";
+  const i = src.indexOf(needle);
+  if (i < 0) throw new Error("missing Care export");
+  const extra =
+    "feedOne: typeof feedOne==='function'?feedOne:null, " +
+    "sendOut: typeof sendOut==='function'?sendOut:null, " +
+    "joinTeam: typeof joinTeam==='function'?joinTeam:null, ";
+  return src.slice(0, i) + "root.Care = {" + extra + src.slice(i + needle.length);
+}
+
 function makeStorage(seed) {
   const map = new Map(seed ? Object.entries(seed) : []);
   return {
@@ -152,7 +163,7 @@ function extraNums(rec) {
 function loadGame(game, opts) {
   opts = opts || {};
   const html = fs.readFileSync(path.join(ROOT, game.rel), "utf8");
-  const src = pickCareScript(html);
+  const src = injectCare(pickCareScript(html));
   const storage = opts.storage || makeStorage(opts.seed);
   const clock = opts.clock || { now: localMs(2026, 6, 1, 9, 0) };
   const rng = opts.rng || { queue: [], fallback: 0.99 };
@@ -237,9 +248,22 @@ function tickAt(g, ms) {
   g.Care.tick();
 }
 
-function adopt(g, pet) {
+function catchWin(g, pet) {
   g.trip.marks[pet] = 1;
-  const ret = g.Care.win(pet);
+  return g.Care.win(pet);
+}
+
+function joinActive(g, pet) {
+  const C = g.Care || {};
+  if (typeof C.join === "function") C.join(pet);
+  else if (typeof C.joinTeam === "function") C.joinTeam(pet);
+  else if (typeof C.sendOut === "function") C.sendOut(pet);
+  return (g.trip.team || []).indexOf(pet) >= 0;
+}
+
+function adopt(g, pet) {
+  const ret = catchWin(g, pet);
+  joinActive(g, pet);
   return ret;
 }
 
@@ -260,10 +284,15 @@ function testAdoptAndDayDrain(game) {
   const pet = 20;
   const g = loadGame(game, { clock: { now: localMs(2026, 6, 1, 9, 0) } });
   check(game.id + " Care.win exists", typeof g.Care.win === "function");
-  const ret = adopt(g, pet);
+  const ret = catchWin(g, pet);
+  const afterWin = snapshotPet(g, pet);
+  check(game.id + " Care.win does not auto-join team", afterWin.team.indexOf(pet) < 0 && !(ret && ret.autoAdopt),
+    "team=" + JSON.stringify(afterWin.team) + " ret=" + JSON.stringify(ret));
+  check(game.id + " Care.win keeps earned mark", afterWin.mark >= 1, "mark=" + afterWin.mark);
+  const joined = joinActive(g, pet);
   const snap = snapshotPet(g, pet);
-  check(game.id + " newly adopted via Care.win", !!(ret && ret.adopted) && snap.has, JSON.stringify(ret));
-  check(game.id + " newly adopted 100/100", snap.rec && near(snap.rec.energy, 100) && near(snap.rec.hp, 100),
+  check(game.id + " deliberate join puts pet on team", joined && snap.team.indexOf(pet) >= 0, JSON.stringify(snap.team));
+  check(game.id + " newly joined 100/100", snap.rec && near(snap.rec.energy, 100) && near(snap.rec.hp, 100),
     snap.rec ? ("en=" + snap.rec.energy + " hp=" + snap.rec.hp) : "no rec");
 
   tickAt(g, localMs(2026, 6, 1, 15, 30));

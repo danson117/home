@@ -113,13 +113,15 @@ function main() {
   const alphaGame = fs.readFileSync(path.join(ROOT, "alpha-humanities", "index.html"), "utf8");
   const release = fs.readFileSync(path.join(ROOT, "karson-release.json"), "utf8");
 
-  check("karson hub 4.1", karsonHub.indexOf("Ver.4.1") >= 0 && karsonHub.indexOf('content="4.1"') >= 0);
+  check("karson hub 4.2", karsonHub.indexOf("Ver.4.2") >= 0 && karsonHub.indexOf('content="4.2"') >= 0);
   check("karson stable URL", karsonHub.indexOf('href="./word-adventure/index.html?from=karson"') >= 0);
-  check("karson game 4.1", karsonGame.indexOf('data-karson-release="4.1"') >= 0 && karsonGame.indexOf(">4.1</span>") >= 0);
-  check("karson release json", release.indexOf('{"version":"4.1"}') >= 0);
-  check("alpha hub 5.19", alphaHub.indexOf("Ver.5.19") >= 0 && alphaHub.indexOf('content="5.19"') >= 0);
+  check("karson game 4.2", karsonGame.indexOf('data-karson-release="4.2"') >= 0 && karsonGame.indexOf(">4.2</span>") >= 0);
+  check("karson release json", release.indexOf('{"version":"4.2"}') >= 0);
+  check("alpha hub 5.20", alphaHub.indexOf("Ver.5.20") >= 0 && alphaHub.indexOf('content="5.20"') >= 0);
   check("alpha stable URL", alphaHub.indexOf('href="./alpha-humanities/index.html"') >= 0);
-  check("alpha game 5.19", alphaGame.indexOf(">5.19</span>") >= 0 && alphaGame.indexOf('badge.textContent = "5.19"') >= 0);
+  check("alpha game 5.20", alphaGame.indexOf(">5.20</span>") >= 0 && alphaGame.indexOf('badge.textContent = "5.20"') >= 0);
+  check("karson join/leave wording", (karsonGame.indexOf(">加入隊伍<") >= 0 || karsonGame.indexOf('"加入隊伍"') >= 0) && (karsonGame.indexOf(">退出隊伍<") >= 0 || karsonGame.indexOf('"退出隊伍"') >= 0) && karsonGame.indexOf("邀請同行") < 0);
+  check("alpha join/leave wording", (alphaGame.indexOf(">加入隊伍<") >= 0 || alphaGame.indexOf('"加入隊伍"') >= 0) && (alphaGame.indexOf(">退出隊伍<") >= 0 || alphaGame.indexOf('"退出隊伍"') >= 0) && alphaGame.indexOf("邀請同行") < 0);
 
   if (fails.length) {
     console.error("RESULT FAIL", fails.length);

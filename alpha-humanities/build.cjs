@@ -8,7 +8,8 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.19";
+const VERSION = "5.20";
+const KARSON_RELEASE = "4.2";
 const TITLE = "小五人文科大冒險";
 const CACHE = "?v=" + VERSION;
 const OFFICIAL_TOPICS = ["天天好心情", "人際關係", "遇到危機時", "香港的經濟發展", "不同行業的發展"];
@@ -63,6 +64,16 @@ function replaceAll(html, from, to, label, minCount) {
   return out;
 }
 
+function replaceIfPresent(html, from, to, label) {
+  if (html.indexOf(from) < 0) return html;
+  return replaceOnce(html, from, to, label);
+}
+
+function replaceAllIfPresent(html, from, to, label) {
+  if (!from || html.indexOf(from) < 0) return html;
+  return replaceAll(html, from, to, label, 1);
+}
+
 function replaceHugeLine(html, prefix, replacement, label) {
   const start = html.indexOf(prefix);
   if (start < 0) fail("missing huge line " + (label || prefix));
@@ -73,14 +84,18 @@ function replaceHugeLine(html, prefix, replacement, label) {
 }
 
 function replaceKarsonRefresh(html) {
-  const re = /  <script defer src="\.\.\/karson-refresh\.js" data-karson-page="game" data-karson-release="4\.1"><\/script>\n/;
-  if (!re.test(html)) fail("missing karson-refresh");
+  const re = new RegExp(
+    "  <script defer src=\"\\.\\./karson-refresh\\.js\" data-karson-page=\"game\" data-karson-release=\"" +
+      KARSON_RELEASE.replace(".", "\\.") +
+      "\"><\\/script>\\n"
+  );
+  if (!re.test(html)) fail("missing karson-refresh " + KARSON_RELEASE);
   return html.replace(re, "");
 }
 
 function replaceRelBadge(html) {
-  const re = /<span id="relBadge" aria-hidden="true">4\.1<\/span>/;
-  if (!re.test(html)) fail("missing relBadge");
+  const re = new RegExp("<span id=\"relBadge\" aria-hidden=\"true\">" + KARSON_RELEASE.replace(".", "\\.") + "<\\/span>");
+  if (!re.test(html)) fail("missing relBadge " + KARSON_RELEASE);
   return html.replace(re, "<span id=\"relBadge\" aria-hidden=\"true\">" + VERSION + "</span>");
 }
 
@@ -381,12 +396,10 @@ function rewriteCopy(html, trial) {
       "'<p class=\"pz-sub\">' + esc(petTitle(pet)) + \" · \" + esc(wordOf(id)) + \"。</p>\" +"],
     ["'<button type=\"button\" class=\"pz-btn pz-btn-hear\" data-pz-hear=\"' + id + '\">再聽讀音</button>' +",
       "'' +"],
-    ["再讀啱同一種就可以再遇見。", "再答啱同一題就可以再遇見。"],
     ["$(\"celeTitle\").textContent = \"全部讀完\";", "$(\"celeTitle\").textContent = \"全部答完\";"],
     ["$(\"celeText\").textContent = \"399 張卡儲齊喇！再讀啱一次，就會得到第二粒星。\";",
       "$(\"celeText\").textContent = ((window.WORDS && window.WORDS.length) || 0) + \" 張卡儲齊喇！再答啱一次，就會得到第二粒星。\";"],
     ["toast(\"撳地圖上嘅字嚟練習\");", "toast(\"撳地圖上嘅題目嚟練習\");"],
-    ["(care.newPet ? \"遇見新朋友\" : \"讀啱喇\")", "(care.newPet ? \"遇見新朋友\" : \"答啱喇\")"],
     ["return \"字卡 \" + countMarks(pack.marks) + \" · 稀有卡 \" + countOwned(pack.rare.owned);",
       "return \"題目卡 \" + countMarks(pack.marks) + \" · 稀有卡 \" + countOwned(pack.rare.owned);"],
     ["preview.textContent = \"檔案字卡 \" + info.fileMarks + \"、稀有卡 \" + info.fileRare +",
@@ -402,6 +415,7 @@ function rewriteCopy(html, trial) {
     html = replaceOnce(html, pair[0], pair[1], pair[0].slice(0, 60));
   });
   html = replaceRelBadge(html);
+  html = rewriteWinAdoptCopy(html);
   html = replaceOnce(
     html,
     "    function wordOf(id) {\n      var w = window.WORDS && window.WORDS[id];\n      return w && w.word ? w.word : (\"字\" + id);\n    }",
@@ -420,6 +434,28 @@ function rewriteCopy(html, trial) {
     "  function hardAssign(order) {\n    var buckets = [];\n    var i;\n    for (i = 0; i < NLV; i++) buckets[i] = [];\n    for (i = 0; i < order.length; i++) buckets[i % NLV].push(order[i]);\n    for (i = 0; i < NLV; i++) {\n      if (!buckets[i].length && order.length) buckets[i] = order.slice();\n    }\n    return buckets;\n  }",
     "hardAssign"
   );
+  return html;
+}
+
+function rewriteWinAdoptCopy(html) {
+  html = replaceIfPresent(
+    html,
+    "再讀啱同一種就可以再遇見。",
+    "再答啱同一題就可以再遇見。",
+    "care rematch copy"
+  );
+  html = replaceIfPresent(
+    html,
+    "(care.newPet ? \"遇見新朋友\" : \"讀啱喇\")",
+    "(care.newPet ? \"遇見新朋友\" : \"答啱喇\")",
+    "win title js"
+  );
+  html = replaceAllIfPresent(html, "再讀啱就可以再遇見。", "再答啱就可以再遇見。", "care flee rematch");
+  html = replaceAllIfPresent(html, "再讀啱同一題就可以再遇見。", "再答啱同一題就可以再遇見。", "care rematch question");
+  html = replaceAllIfPresent(html, "再讀啱同一種就可以再遇見。", "再答啱同一題就可以再遇見。", "care rematch leftover");
+  html = replaceAllIfPresent(html, "\"讀啱喇\"", "\"答啱喇\"", "win title leftover");
+  html = replaceAllIfPresent(html, "'讀啱喇'", "'答啱喇'", "win title leftover single");
+  if (html.indexOf("讀啱") >= 0) fail("reading win/adopt leftover");
   return html;
 }
 
@@ -601,6 +637,15 @@ function assertOutput(html, K, trial) {
   mustHave(html, "revealed: keepRevealed === true", "revealed restore");
   mustHave(html, "AlphaHum.paintMiss", "miss highlight");
   mustHave(html, "AlphaCloze", "AlphaCloze marker");
+  mustHave(html, "加入隊伍", "join team");
+  mustHave(html, "退出隊伍", "leave team");
+  mustHave(html, "寵物屋", "pet house");
+  if (html.indexOf("邀請同行") >= 0) fail("invite leftover");
+  if (html.indexOf("領養／組隊") >= 0) fail("adopt team leftover");
+  if (html.indexOf("\"回家\"") >= 0 || html.indexOf(">回家<") >= 0) fail("home leftover");
+  if (html.indexOf("屋企") >= 0) fail("house leftover");
+  if (html.indexOf("收養") >= 0) fail("adopt leftover");
+  if (html.indexOf("\"出隊\"") >= 0 || html.indexOf(">出隊<") >= 0) fail("send-out leftover");
   if (html.indexOf("deadline: deadline") >= 0) fail("deadline integration leftover");
   if (html.indexOf("Date.now() + 7000") >= 0) fail("countdown leftover");
   mustHave(html, "state.trialRetry", "trial retry");
@@ -632,6 +677,7 @@ function assertOutput(html, K, trial) {
   if (html.indexOf("再聽一次") >= 0) fail("replay speech leftover");
   if (html.indexOf("未識讀") >= 0) fail("reading miss leftover");
   if (html.indexOf("已讀啱") >= 0) fail("reading win leftover");
+  if (html.indexOf("讀啱") >= 0) fail("reading copy leftover");
   if (trial) {
     mustHave(html, "試玩再試", "trial retry label");
     if (html.indexOf("隔一關再試") >= 0) fail("trial still says N+2 wait");

@@ -180,7 +180,11 @@ function loadAlphaBank(workspace) {
   const list = sandbox.window.AlphaQuestions;
   const deck = sandbox.window.AlphaDeck || {};
   if (!Array.isArray(list) || !list[0]) throw new Error("AlphaQuestions empty");
-  return { deck, list, trial: !!deck.trial };
+  let blanks = 0;
+  list.forEach((q) => {
+    blanks += Array.isArray(q.answers) ? q.answers.length : 0;
+  });
+  return { deck, list, trial: !!deck.trial, blanks };
 }
 
 function sentinelMap() {
@@ -866,6 +870,21 @@ async function runKarson(page, origin, outDir, results) {
   if (opened) {
     await tapSel(page, "#okBtn");
     await page.waitForTimeout(160);
+    const winUi = await page.evaluate(() => {
+      const mask = document.getElementById("winMask");
+      const text = mask ? String(mask.innerText || "") : "";
+      return {
+        win: !!(mask && mask.classList.contains("show")),
+        invite: text.indexOf("邀請同行") >= 0,
+        join: text.indexOf("加入隊伍") >= 0,
+        team: window.Trip && window.Trip.team ? window.Trip.team.slice() : [],
+      };
+    });
+    if (winUi.win && !winUi.invite && winUi.join && (winUi.team || []).length === 0) {
+      passCheck(results, "karson-win-join-no-auto-team", winUi);
+    } else {
+      failCheck(results, "karson-win-join-no-auto-team", winUi);
+    }
     await closeOverlays(page);
     const locked = await dumpWorld(page);
     const again = (locked.spots || []).find((s) => s.id === tap.spot.id);
@@ -1052,6 +1071,22 @@ async function runAlpha(page, origin, outDir, results, bank) {
     failCheck(results, "alpha-all-green-card", { owned: afterWin.owned, win: won || afterWin.win });
   }
   if (won || afterWin.win) {
+    const winUi = await page.evaluate(() => {
+      const mask = document.getElementById("winMask");
+      const text = mask ? String(mask.innerText || "") : "";
+      return {
+        invite: text.indexOf("邀請同行") >= 0,
+        join: text.indexOf("加入隊伍") >= 0,
+        team: window.Trip && window.Trip.team ? window.Trip.team.slice() : [],
+      };
+    });
+    if (!winUi.invite && winUi.join && (winUi.team || []).length === 0) {
+      passCheck(results, "alpha-win-join-no-auto-team", winUi);
+    } else {
+      failCheck(results, "alpha-win-join-no-auto-team", winUi);
+    }
+  }
+  if (won || afterWin.win) {
     const go = page.locator("#goBtn").first();
     if ((await go.count()) > 0) {
       await go.tap().catch(() => {});
@@ -1222,6 +1257,10 @@ async function main() {
       summary.suites.karson = await runSuite("karson", runKarson, out, origin);
     }
     if (suite === "all" || suite === "alpha") {
+      if (bank.list.length !== 86 || bank.blanks !== 219) {
+        summary.error = "alpha official bank is not 86/219";
+        summary.bank = { n: bank.list.length, blanks: bank.blanks, trial: bank.trial };
+      }
       summary.suites.alpha = await runSuite("alpha", runAlpha, out, origin, bank);
     }
   } finally {

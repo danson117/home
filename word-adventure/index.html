@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.1"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.2"></script>
   <style>
     :root {
       --sap: #071428;
@@ -485,7 +485,7 @@
       <div id="cardHost"></div>
       <div id="loot"></div>
       <button type="button" class="big" id="rareFindBtn">發現隱藏卡！</button>
-      <button type="button" class="big" id="inviteBtn">邀請同行</button>
+      <button type="button" class="big" id="inviteBtn">加入隊伍</button>
       <button type="button" class="big" id="winUndoBtn" aria-label="撤回今次得到嘅卡">撤回</button>
       <div class="row">
         <button type="button" class="big" id="profileBtn">伙伴圖鑑</button><button type="button" class="big" id="replayBtn">再聽一次</button>
@@ -5749,7 +5749,9 @@
     for (i = 0; i < T.team.length && team.length < 3; i++) {
       p = T.team[i] | 0;
       if (p < 0 || p > PETS - 1 || seen[p] || p === hid) continue;
-      if (root.Care && typeof root.Care.has === "function") {
+      if (root.Care && typeof root.Care.isTeam === "function") {
+        try { if (!root.Care.isTeam(p)) continue; } catch (e) {}
+      } else if (root.Care && typeof root.Care.has === "function") {
         try { if (!root.Care.has(p)) continue; } catch (e) {}
       }
       seen[p] = 1;
@@ -8139,7 +8141,7 @@
   var KEY = "xiaolong-v36-care";
   var PETS = 399;
   var TEAM_MAX = 3;
-  var AUTO_ADOPT = 3;
+  var CARE_TEAM_V = 3;
   var ENERGY_H = 13;
   var HP_H = 13;
   var FEED_ENERGY = 5;
@@ -8174,6 +8176,8 @@
     focus: null,
     adoptPet: -1,
     swapFor: -1,
+    swapPick: -1,
+    swapAsk: false,
     pickItem: "",
     tradeFrom: -1,
     raf: 0,
@@ -8260,7 +8264,7 @@
       seeded: false,
       heroId: -1,
       swaps: 0,
-      careV: CARE_V,
+      careV: CARE_TEAM_V,
       left: []
     };
   }
@@ -8431,7 +8435,7 @@
         seeded: true,
         heroId: state.heroId,
         swaps: state.swaps,
-        careV: CARE_V,
+        careV: Math.max(CARE_V, CARE_TEAM_V, state.careV | 0),
         left: state.left || []
       }));
       return true;
@@ -8485,20 +8489,85 @@
     return h;
   }
 
-  function tripTeam() {
+  function listedTeam() {
     var t = root.Trip && root.Trip.team ? root.Trip.team : [];
     var out = [];
     var i, p, seen = {};
-    var hero = currentHero();
     for (i = 0; i < t.length && out.length < TEAM_MAX; i++) {
       p = t[i] | 0;
       if (!validPet(p) || seen[p]) continue;
-      if (!isHas(p)) continue;
-      if (hero >= 0 && p === hero) continue;
       seen[p] = 1;
       out.push(p);
     }
     return out;
+  }
+
+  function tripTeam() {
+    var t = listedTeam();
+    var out = [];
+    var i, p;
+    var hero = currentHero();
+    for (i = 0; i < t.length && out.length < TEAM_MAX; i++) {
+      p = t[i] | 0;
+      if (!validPet(p)) continue;
+      if (!isHas(p)) continue;
+      if (hero >= 0 && p === hero) continue;
+      out.push(p);
+    }
+    return out;
+  }
+
+  function isTeamPet(pet) {
+    pet = pet | 0;
+    if (!validPet(pet)) return false;
+    return tripTeam().indexOf(pet) >= 0;
+  }
+
+  function teamChargeIds() {
+    var team = tripTeam();
+    var out = [];
+    var i, p;
+    for (i = 0; i < team.length; i++) {
+      p = team[i] | 0;
+      if (isHas(p)) out.push(p);
+    }
+    return out;
+  }
+
+  function speciesOwnedCare(pet) {
+    var marks = root.Trip && root.Trip.marks;
+    var i;
+    pet = pet | 0;
+    if (!validPet(pet)) return false;
+    if (!marks || !marks.length) return isHas(pet);
+    for (i = 0; i < marks.length; i++) {
+      if ((marks[i] | 0) >= 1 && petOfWord(i) === pet) return true;
+    }
+    return false;
+  }
+
+  function canJoinPet(pet) {
+    var rec;
+    pet = pet | 0;
+    if (!validPet(pet)) return false;
+    rec = recOf(pet);
+    if (rec && rec.gone && !rec.alive) return false;
+    return speciesOwnedCare(pet) || isHas(pet);
+  }
+
+  function ensureOwnedRecords() {
+    var marks = root.Trip && root.Trip.marks;
+    var i, p, rec, seen = {};
+    if (!state || !marks || !marks.length) return;
+    for (i = 0; i < marks.length; i++) {
+      if ((marks[i] | 0) < 1) continue;
+      p = petOfWord(i);
+      if (!validPet(p) || seen[p]) continue;
+      seen[p] = 1;
+      rec = recOf(p);
+      if (rec) continue;
+      unlockPet(p);
+    }
   }
 
   function writeTeam(arr) {
@@ -8649,9 +8718,9 @@
     checkHungerEnd(pet, rec);
   }
 
-  function applyHours(hours) {
-    var ids = adoptedIds();
+  function applyHoursIds(ids, hours) {
     var i, rec, eNeed, left;
+    ids = ids || [];
     for (i = 0; i < ids.length; i++) {
       rec = recOf(ids[i]);
       if (!rec || !rec.alive) continue;
@@ -8677,6 +8746,14 @@
     }
   }
 
+  function applyHours(hours) {
+    applyHoursIds(teamChargeIds(), hours);
+  }
+
+  function applyHoursAdopted(hours) {
+    applyHours(hours);
+  }
+
   function pruneDead() {
     var ids, i, team, next, rec;
     ids = [];
@@ -8689,7 +8766,7 @@
       rec = recOf(ids[i]);
       if (rec && rec.seen && !rec.alive) killPet(ids[i]);
     }
-    team = root.Trip && root.Trip.team ? root.Trip.team.slice() : [];
+    team = listedTeam();
     next = [];
     for (i = 0; i < team.length; i++) {
       if (isHas(team[i]) && next.indexOf(team[i] | 0) < 0 && next.length < TEAM_MAX) {
@@ -8699,6 +8776,26 @@
     }
     if (root.Trip) writeTeam(next);
     keepHeroOffTeam();
+  }
+
+  function migrateTeamCare() {
+    var t, ms, hours;
+    if (!state) state = load();
+    ensureOwnedRecords();
+    if ((state.careV | 0) >= CARE_TEAM_V) {
+      pruneDead();
+      return;
+    }
+    state.seeded = true;
+    t = nowMs();
+    if (t < state.lastTick) state.lastTick = t;
+    ms = chargeableMs(state.lastTick, t);
+    hours = ms / HOUR;
+    applyHours(hours > EPS_H ? hours : 0);
+    pruneDead();
+    state.lastTick = t;
+    state.careV = CARE_TEAM_V;
+    save();
   }
 
   function keepHeroOffTeam() {
@@ -8732,9 +8829,17 @@
     if (t < state.lastTick) state.lastTick = t;
     ms = chargeableMs(state.lastTick, t);
     hours = ms / HOUR;
+    ensureOwnedRecords();
+    if ((state.careV | 0) < CARE_TEAM_V) {
+      migrateTeamCare();
+      save();
+      return;
+    }
     if (hours > EPS_H) applyHours(hours);
     else applyHours(0);
     pruneDead();
+    ensureOwnedRecords();
+    state.careV = Math.max(CARE_TEAM_V, state.careV | 0);
     state.lastTick = t;
     save();
   }
@@ -8758,7 +8863,7 @@
   }
 
   function aliveCount() {
-    return adoptedIds().length;
+    return teamChargeIds().length;
   }
 
   function foodGain() {
@@ -8767,7 +8872,7 @@
   }
 
   function lowCount() {
-    var ids = adoptedIds();
+    var ids = teamChargeIds();
     var n = 0, i, rec;
     for (i = 0; i < ids.length; i++) {
       rec = recOf(ids[i]);
@@ -8801,47 +8906,80 @@
 
   function joinIfSlot(pet) {
     var team = tripTeam();
-    if (currentHero() >= 0 && (pet | 0) === currentHero()) return;
-    if (team.indexOf(pet) < 0 && team.length < TEAM_MAX) {
-      team.push(pet);
-      writeTeam(team);
-    }
-  }
-
-  function adoptPet(pet, mode, oldPet) {
-    if (!validPet(pet)) return false;
-    if (isHas(pet)) {
-      if (mode === "team") joinIfSlot(pet);
-      return true;
-    }
-    unlockPet(pet);
-    if (mode === "swap" && validPet(oldPet)) {
-      swapIn(oldPet, pet);
-    } else if (mode === "team") {
-      joinIfSlot(pet);
-    }
-    save();
+    pet = pet | 0;
+    if (!validPet(pet) || !canJoinPet(pet)) return false;
+    if (currentHero() >= 0 && pet === currentHero()) return false;
+    if (team.indexOf(pet) >= 0) return true;
+    if (team.length >= TEAM_MAX) return false;
+    if (!isHas(pet)) unlockPet(pet);
+    team.push(pet);
+    writeTeam(team);
     return true;
   }
 
-  function reward(id) {
-    var pet, wasHas, drop, gain, auto, offer;
+  function joinTeam(pet) {
+    var team;
+    pet = Number(pet);
+    if (!isFinite(pet)) return { ok: false, needSwap: false };
+    pet = pet | 0;
     tick();
+    ensureOwnedRecords();
+    if (!validPet(pet) || !canJoinPet(pet)) return { ok: false, needSwap: false, pet: pet };
+    if (currentHero() >= 0 && pet === currentHero()) return { ok: false, needSwap: false, pet: pet, hero: true };
+    team = tripTeam();
+    if (team.indexOf(pet) >= 0) return { ok: true, joined: true, already: true, pet: pet };
+    if (team.length < TEAM_MAX) {
+      joinIfSlot(pet);
+      save();
+      return { ok: true, joined: isTeamPet(pet), pet: pet };
+    }
+    return { ok: false, needSwap: true, pet: pet };
+  }
+
+  function leaveTeam(pet) {
+    pet = pet | 0;
+    tick();
+    sendHome(pet);
+    save();
+    return !isTeamPet(pet);
+  }
+
+  function confirmSwap(oldPet, newPet) {
+    var team, idx;
+    oldPet = oldPet | 0;
+    newPet = newPet | 0;
+    tick();
+    ensureOwnedRecords();
+    if (!validPet(oldPet) || !validPet(newPet)) return false;
+    if (!canJoinPet(newPet)) return false;
+    if (currentHero() >= 0 && newPet === currentHero()) return false;
+    team = tripTeam();
+    if (team.indexOf(newPet) >= 0) return true;
+    if (team.length < TEAM_MAX) {
+      joinIfSlot(newPet);
+      save();
+      return isTeamPet(newPet);
+    }
+    idx = team.indexOf(oldPet);
+    if (idx < 0) return false;
+    if (!isHas(newPet)) unlockPet(newPet);
+    team[idx] = newPet;
+    writeTeam(team);
+    ui.swapFor = -1;
+    ui.swapPick = -1;
+    ui.swapAsk = false;
+    save();
+    return isTeamPet(newPet) && !isTeamPet(oldPet);
+  }
+
+  function reward(id) {
+    var pet, wasHas, drop, gain;
+    if (!state) state = load();
     pet = petOfWord(id);
     wasHas = isHas(pet);
-    auto = false;
-    offer = false;
-    if (!wasHas) {
-      if (aliveCount() < AUTO_ADOPT) {
-        unlockPet(pet);
-        joinIfSlot(pet);
-        auto = true;
-      } else {
-        offer = true;
-      }
-    } else {
-      joinIfSlot(pet);
-    }
+    tick();
+    pet = petOfWord(id);
+    if (!wasHas) unlockPet(pet);
     gain = foodGain();
     state.food += gain;
     drop = maybeDrop();
@@ -8852,8 +8990,10 @@
       food: gain,
       drop: drop,
       adopted: isHas(pet),
-      offerAdopt: offer,
-      autoAdopt: auto
+      onTeam: isTeamPet(pet),
+      canJoin: canJoinPet(pet) && !isTeamPet(pet) && !(currentHero() >= 0 && pet === currentHero()),
+      offerAdopt: false,
+      autoAdopt: false
     };
   }
 
@@ -8867,7 +9007,7 @@
   }
 
   function hungryCount() {
-    var ids = adoptedIds();
+    var ids = teamChargeIds();
     var i, n = 0, rec;
     for (i = 0; i < ids.length; i++) {
       rec = recOf(ids[i]);
@@ -8882,6 +9022,7 @@
     if (!validPet(pet)) return false;
     rec = recOf(pet);
     if (!rec || !rec.alive) return false;
+    if (!isTeamPet(pet)) return false;
     if (shownFull(rec)) return false;
     if (state.food < 1) return false;
     state.food -= 1;
@@ -8893,7 +9034,7 @@
   }
 
   function feedAll() {
-    var ids = adoptedIds();
+    var ids = teamChargeIds();
     var i, n = 0;
     for (i = 0; i < ids.length; i++) {
       if (feedOne(ids[i])) n++;
@@ -8916,7 +9057,7 @@
   }
 
   function fillCost() {
-    var ids = adoptedIds();
+    var ids = teamChargeIds();
     var i, rec, n = 0;
     for (i = 0; i < ids.length; i++) {
       rec = recOf(ids[i]);
@@ -8932,7 +9073,7 @@
     if (cost <= 0) return { ok: true, spent: 0, need: 0 };
     if (cost > shown) return { ok: false, spent: 0, need: cost, rose: true };
     if ((state.food | 0) < cost) return { ok: false, spent: 0, need: cost };
-    ids = adoptedIds();
+    ids = teamChargeIds();
     for (i = 0; i < ids.length; i++) {
       rec = recOf(ids[i]);
       if (!rec || !rec.alive) continue;
@@ -8962,26 +9103,22 @@
 
   function sendOut(pet) {
     var team = tripTeam();
-    if (!isHas(pet)) return team;
-    if (currentHero() >= 0 && (pet | 0) === currentHero()) return team;
+    pet = pet | 0;
+    if (!canJoinPet(pet)) return team;
+    if (currentHero() >= 0 && pet === currentHero()) return team;
     if (team.indexOf(pet) >= 0) return team;
     if (team.length < TEAM_MAX) {
-      team.push(pet);
-      return writeTeam(team);
+      joinIfSlot(pet);
+      return tripTeam();
     }
     ui.swapFor = pet;
+    ui.swapPick = -1;
+    ui.swapAsk = false;
     return team;
   }
 
   function swapIn(oldPet, newPet) {
-    var team = tripTeam();
-    var idx = team.indexOf(oldPet);
-    if (idx < 0) return;
-    if (!isHas(newPet)) return;
-    if (team.indexOf(newPet) >= 0) return;
-    team[idx] = newPet;
-    writeTeam(team);
-    ui.swapFor = -1;
+    confirmSwap(oldPet, newPet);
   }
 
   function equip(pet, itemId) {
@@ -9169,6 +9306,8 @@
       "#careModal .careItemEmoji{font-size:28px;line-height:1}",
       "#careModal .careItemName{font-size:12px;font-weight:800;color:#3a4a5c}",
       "#careModal .swapBox,#careModal .adoptBox{background:#fff6d8;border-radius:18px;padding:12px;margin:10px 0;box-shadow:0 4px 0 #e0b85a}",
+      "#careModal details.careMore{margin:8px 0 12px;color:#3a4a5c;font-size:14px}",
+      "#careModal details.careMore summary{cursor:pointer;font-weight:800}",
       "#careModal .adoptBox{background:#e8f8ff;box-shadow:0 4px 0 #7eb8d8}",
       "@media (orientation:landscape){#careModal .careSheet{width:min(1100px,100%)}#careModal canvas.carePal{height:118px}}",
       "@media (orientation:portrait){#careModal .careGrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}"
@@ -9202,6 +9341,8 @@
     var modal, done;
     ui.open = false;
     ui.swapFor = -1;
+    ui.swapPick = -1;
+    ui.swapAsk = false;
     ui.adoptPet = -1;
     ui.pickItem = "";
     ui.tradeFrom = -1;
@@ -9236,44 +9377,17 @@
   }
 
   function renderAdoptBox(body, team) {
-    var box, pet, i, btn;
-    pet = ui.adoptPet;
-    if (!validPet(pet) || isHas(pet)) return;
-    box = el("div", "adoptBox");
-    box.appendChild(el("div", "careName", "要收養 " + nameOf(pet) + " 嗎？"));
-    box.appendChild(el("div", "careMeta", "圖鑑入面未收養嘅朋友唔會肚餓。收養之後先要餵飼料。"));
-    if (team.length < TEAM_MAX) {
-      addBtn(box, "careBtn", "收養出隊", function () {
-        adoptPet(pet, "team");
-        ui.adoptPet = -1;
-        renderPanel();
-      });
-    } else {
-      box.appendChild(el("div", "careMeta", "出遊隊伍已滿 3 隻，可以換一隻出隊，或者收養後留喺屋企。"));
-      for (i = 0; i < team.length; i++) {
-        (function (oldPet) {
-          addBtn(box, "careBtn alt", "換走 " + nameOf(oldPet) + " 出隊", function () {
-            adoptPet(pet, "swap", oldPet);
-            ui.adoptPet = -1;
-            renderPanel();
-          });
-        })(team[i]);
-      }
-    }
-    addBtn(box, "careBtn home", "收養留喺屋企", function () {
-      adoptPet(pet, "home");
-      ui.adoptPet = -1;
-      renderPanel();
-    });
-    addBtn(box, "careBtn ghost", "暫時唔收養", function () {
-      ui.adoptPet = -1;
-      renderPanel();
-    });
-    body.appendChild(box);
+    return;
+  }
+
+  function clearSwapUi() {
+    ui.swapFor = -1;
+    ui.swapPick = -1;
+    ui.swapAsk = false;
   }
 
   function renderPanel() {
-    var modal, top, body, i, rec, card, cv, team, night, rules, bag, btn, swap, title, ids, pet, warn, note, left, fillNeed, fillRes;
+    var modal, top, body, i, rec, card, cv, team, night, rules, more, bag, swap, title, ids, pet, note, left, fillNeed, fillRes, swapping;
     modal = document.getElementById("careModal");
     if (!modal) return;
     team = tripTeam();
@@ -9288,9 +9402,6 @@
     }
     night = isNight(nowMs());
     if (night) body.appendChild(el("div", "careNight", "而家係夜晚休息時間，寵物瞓覺，能量同心心都唔會減少。"));
-    warn = el("div", "careWarn");
-    warn.textContent = "飽肚之後，日間大約 1 日用完能量，再大約 1 日用心心。心心減少期間有機會提早離開。夜晚唔使擔心。";
-    body.appendChild(warn);
     left = state.left || [];
     if (left.length) {
       note = el("div", "careNote");
@@ -9306,89 +9417,151 @@
       });
       body.appendChild(note);
     }
-    rules = el("div", "careRules");
-    rules.textContent = "歡迎嚟寵物屋！圖鑑收藏唔會肚餓。只有真正收養、住喺寵物屋嘅夥伴先會用能量，留喺屋企都一樣要餵。日間大約 1 日用完能量，再大約 1 日用心心；心心減少期間有機會提早離開。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。最多 3 隻一齊出遊。頭 3 隻新朋友會自動加入；之後可以自己揀收養、換隊、留屋企或者暫時唔收養。離開之後，再讀啱同一種就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。";
-    body.appendChild(rules);
 
-    renderAdoptBox(body, team);
+    if (ui.swapFor >= 0) {
+      tick();
+      team = tripTeam();
+      if (!canJoinPet(ui.swapFor) || isTeamPet(ui.swapFor)) {
+        clearSwapUi();
+      }
+    }
+    swapping = ui.swapFor >= 0;
 
     if (ui.swapFor >= 0) {
       swap = el("div", "swapBox");
-      swap.appendChild(el("div", "careName", "隊伍已經有 3 隻喇。要換邊一隻出遊，定係留 " + nameOf(ui.swapFor) + " 喺屋企？"));
-      for (i = 0; i < team.length; i++) {
-        (function (oldPet) {
-          addBtn(swap, "careBtn alt", "換走 " + nameOf(oldPet), function () {
-            swapIn(oldPet, ui.swapFor);
-            renderPanel();
-          });
-        })(team[i]);
+      if (ui.swapAsk && ui.swapPick >= 0) {
+        if (tripTeam().indexOf(ui.swapPick) < 0 || !canJoinPet(ui.swapFor)) {
+          ui.swapAsk = false;
+          ui.swapPick = -1;
+        }
       }
-      addBtn(swap, "careBtn ghost", "留喺屋企", function () {
-        ui.swapFor = -1;
-        renderPanel();
-      });
+      if (tripTeam().length < TEAM_MAX) {
+        swap.appendChild(el("div", "careName", "而家隊伍未滿 3 隻。要加入 " + nameOf(ui.swapFor) + " 嗎？"));
+        swap.appendChild(el("div", "careMeta", "取消就維持而家隊伍。"));
+        addBtn(swap, "careBtn", "加入隊伍", function () {
+          var incoming = ui.swapFor;
+          tick();
+          if (tripTeam().length < TEAM_MAX) joinTeam(incoming);
+          clearSwapUi();
+          renderPanel();
+        });
+        addBtn(swap, "careBtn ghost", "取消", function () {
+          clearSwapUi();
+          renderPanel();
+        });
+      } else if (ui.swapAsk && ui.swapPick >= 0) {
+        swap.appendChild(el("div", "careName", "確定用 " + nameOf(ui.swapFor) + " 換走 " + nameOf(ui.swapPick) + " 嗎？"));
+        swap.appendChild(el("div", "careMeta", "只會換呢一格，其他隊友唔變。取消就維持而家隊伍。"));
+        addBtn(swap, "careBtn", "確認", function () {
+          var incoming = ui.swapFor;
+          var outgoing = ui.swapPick;
+          tick();
+          if (!confirmSwap(outgoing, incoming)) {
+            ui.careHint = "而家未能換隊，隊伍冇改。";
+            clearSwapUi();
+          }
+          renderPanel();
+        });
+        addBtn(swap, "careBtn ghost", "取消", function () {
+          clearSwapUi();
+          renderPanel();
+        });
+      } else {
+        swap.appendChild(el("div", "careName", "隊伍已經有 3 隻。請揀要換走邊一隻，先加入 " + nameOf(ui.swapFor) + "。"));
+        for (i = 0; i < team.length; i++) {
+          (function (oldPet) {
+            addBtn(swap, "careBtn alt", nameOf(oldPet), function () {
+              tick();
+              if (tripTeam().indexOf(oldPet) < 0 || !canJoinPet(ui.swapFor) || isTeamPet(ui.swapFor)) {
+                ui.careHint = "而家未能換隊，隊伍冇改。";
+                clearSwapUi();
+                renderPanel();
+                return;
+              }
+              ui.swapPick = oldPet;
+              ui.swapAsk = true;
+              renderPanel();
+            });
+          })(team[i]);
+        }
+        addBtn(swap, "careBtn ghost", "取消", function () {
+          clearSwapUi();
+          renderPanel();
+        });
+      }
       body.appendChild(swap);
     }
 
-    body.appendChild(el("div", "careMeta", "出遊隊伍 " + team.length + " / 3　已收養 " + aliveCount() + " 隻"));
-    var row = el("div", "careRow");
-    addBtn(row, "careBtn", "全部餵食", function () {
-      var shownNeed = ui.fillNeed | 0;
-      var hungry, n, foodNow;
-      tick();
-      if (fillCost() > shownNeed) {
-        ui.careHint = "時間過去咗，飼料要重新計。今次冇扣飼料。";
+    rules = el("div", "careRules");
+    rules.textContent = "寵物屋只顯示出遊隊伍，最多 3 隻。只有隊伍要餵，收藏卡唔會肚餓。得到新卡之後要自己撳加入隊伍。";
+    body.appendChild(rules);
+    more = document.createElement("details");
+    more.className = "careMore";
+    more.appendChild(el("summary", "", "更多說明"));
+    more.appendChild(el("div", "", "只有隊伍入面嘅夥伴先會用能量同心心。收藏卡能量同心心會停喺當時狀態。日間大約 1 日用完能量，再大約 1 日用心心；心心減少期間有機會提早離開。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。隊伍滿 3 隻時，要先揀換走邊一隻，再確認。離開之後，再讀啱同一種就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。"));
+    body.appendChild(more);
+
+    body.appendChild(el("div", "careMeta", "出遊隊伍 " + team.length + " / 3"));
+    if (!swapping) {
+      var row = el("div", "careRow");
+      addBtn(row, "careBtn", "全部餵食", function () {
+        var shownNeed = ui.fillNeed | 0;
+        var hungry, n, foodNow;
+        tick();
+        if (fillCost() > shownNeed) {
+          ui.careHint = "時間過去咗，飼料要重新計。今次冇扣飼料。";
+          renderPanel();
+          return;
+        }
+        hungry = hungryCount();
+        foodNow = state.food | 0;
+        if (hungry <= 0) {
+          ui.careHint = "而家已經飽肚，唔使再餵。";
+          renderPanel();
+          return;
+        }
+        if (foodNow < 1) {
+          ui.careHint = "而家冇飼料，今次冇餵。答啱題目就可以得到飼料。";
+          renderPanel();
+          return;
+        }
+        n = feedAll();
+        if (n < hungry) {
+          ui.careHint = "飼料唔夠，已餵 " + n + " 隻，仲有 " + (hungry - n) + " 隻未餵。";
+        }
         renderPanel();
-        return;
-      }
-      hungry = hungryCount();
-      foodNow = state.food | 0;
-      if (hungry <= 0) {
-        ui.careHint = "而家已經飽肚，唔使再餵。";
-        renderPanel();
-        return;
-      }
-      if (foodNow < 1) {
-        ui.careHint = "而家冇飼料，今次冇餵。答啱題目就可以得到飼料。";
-        renderPanel();
-        return;
-      }
-      n = feedAll();
-      if (n < hungry) {
-        ui.careHint = "飼料唔夠，已餵 " + n + " 隻，仲有 " + (hungry - n) + " 隻未餵。";
-      }
-      renderPanel();
-    });
-    fillNeed = fillCost();
-    ui.fillNeed = fillNeed;
-    addBtn(row, "careBtn alt", fillNeed ? ("一次餵飽（飼料 " + fillNeed + "）") : "一次餵飽", function () {
-      var shownNeed = ui.fillNeed | 0;
-      tick();
+      });
       fillNeed = fillCost();
-      if (fillNeed > shownNeed) {
-        ui.careHint = "時間過去咗，而家一次餵飽要 " + fillNeed + " 份飼料。今次冇扣飼料。";
+      ui.fillNeed = fillNeed;
+      addBtn(row, "careBtn alt", fillNeed ? ("一次餵飽（飼料 " + fillNeed + "）") : "一次餵飽", function () {
+        var shownNeed = ui.fillNeed | 0;
+        tick();
+        fillNeed = fillCost();
+        if (fillNeed > shownNeed) {
+          ui.careHint = "時間過去咗，而家一次餵飽要 " + fillNeed + " 份飼料。今次冇扣飼料。";
+          renderPanel();
+          return;
+        }
+        if (fillNeed <= 0) {
+          ui.careHint = "而家已經飽肚，唔使再餵。";
+          renderPanel();
+          return;
+        }
+        fillRes = fillAllAdopted();
+        if (fillRes && fillRes.rose) {
+          ui.careHint = "時間過去咗，而家一次餵飽要 " + fillRes.need + " 份飼料。今次冇扣飼料。";
+        } else if (fillRes && !fillRes.ok) {
+          ui.careHint = "飼料唔夠，今次冇扣飼料。要 " + fillRes.need + " 份先可以一次餵飽。";
+        }
         renderPanel();
-        return;
-      }
-      if (fillNeed <= 0) {
-        ui.careHint = "而家已經飽肚，唔使再餵。";
-        renderPanel();
-        return;
-      }
-      fillRes = fillAllAdopted();
-      if (fillRes && fillRes.rose) {
-        ui.careHint = "時間過去咗，而家一次餵飽要 " + fillRes.need + " 份飼料。今次冇扣飼料。";
-      } else if (fillRes && !fillRes.ok) {
-        ui.careHint = "飼料唔夠，今次冇扣飼料。要 " + fillRes.need + " 份先可以一次餵飽。";
-      }
-      renderPanel();
-    });
-    body.appendChild(row);
+      });
+      body.appendChild(row);
+    }
 
     ui.canvases = [];
     var grid = el("div", "careGrid");
-    ids = adoptedIds();
-    if (!ids.length) body.appendChild(el("div", "careRules", "而家未有收養寵物。去玩遊戲，頭 3 隻新朋友會自動加入！"));
+    ids = teamChargeIds();
+    if (!ids.length) body.appendChild(el("div", "careRules", "而家隊伍未有寵物。打開集卡冊，撳已儲到嘅卡，再撳加入隊伍。"));
     for (i = 0; i < ids.length; i++) {
       pet = ids[i];
       rec = recOf(pet);
@@ -9404,6 +9577,7 @@
       cv.setAttribute("aria-label", nameOf(pet));
       (function (p, canvas) {
         canvas.addEventListener("click", function () {
+          if (ui.swapFor >= 0) return;
           if (ui.pickItem) {
             equip(p, ui.pickItem);
             ui.pickItem = "";
@@ -9419,14 +9593,14 @@
       })(pet, cv);
       card.appendChild(cv);
       ui.canvases.push({ el: cv, pet: pet });
-      title = el("div", "careName", nameOf(pet) + (team.indexOf(pet) >= 0 ? " · 出遊中" : " · 屋企"));
+      title = el("div", "careName", nameOf(pet) + " · 出遊中");
       card.appendChild(title);
       card.appendChild(el("div", "careMeta", "能量 " + Math.round(rec.energy) + "　心心 " + Math.round(rec.hp)));
       card.appendChild(meter("en", rec.energy));
       card.appendChild(meter("hp", rec.hp));
       card.appendChild(el("div", "careMeta", fmtRemain(remainHours(rec)) + (rec.energy <= 0 ? "　心心減少期間可能提早離開" : "")));
       (function (p) {
-        var onTeam = tripTeam().indexOf(p) >= 0;
+        if (ui.swapFor >= 0) return;
         var feed = el("button", "careBtn alt", "餵食");
         feed.type = "button";
         feed.addEventListener("click", function () {
@@ -9453,17 +9627,10 @@
           renderPanel();
         });
         card.appendChild(feed);
-        if (onTeam) {
-          addBtn(card, "careBtn home", "回家", function () {
-            sendHome(p);
-            renderPanel();
-          });
-        } else {
-          addBtn(card, "careBtn", "出隊", function () {
-            sendOut(p);
-            renderPanel();
-          });
-        }
+        addBtn(card, "careBtn", "退出隊伍", function () {
+          leaveTeam(p);
+          renderPanel();
+        });
         if (recOf(p) && recOf(p).badge) {
           addBtn(card, "careBtn ghost", "除下飾物", function () {
             unequip(p);
@@ -9479,27 +9646,29 @@
     }
     body.appendChild(grid);
 
-    body.appendChild(el("div", "careName", "飾物袋"));
-    bag = el("div", "bag");
-    if (!state.bag.length) bag.appendChild(el("div", "careMeta", "暫時未有飾物。答啱有機會得到！"));
-    for (i = 0; i < state.bag.length; i++) {
-      (function (id) {
-        var it = itemById(id);
-        var b = el("button", ui.pickItem === id ? "pick" : "");
-        b.type = "button";
-        b.title = it ? it.name : id;
-        b.setAttribute("aria-label", it ? it.name : id);
-        b.appendChild(itemFace(it, false));
-        b.addEventListener("click", function () {
-          ui.pickItem = ui.pickItem === id ? "" : id;
-          renderPanel();
-        });
-        bag.appendChild(b);
-      })(state.bag[i]);
+    if (!swapping) {
+      body.appendChild(el("div", "careName", "飾物袋"));
+      bag = el("div", "bag");
+      if (!state.bag.length) bag.appendChild(el("div", "careMeta", "暫時未有飾物。答啱有機會得到！"));
+      for (i = 0; i < state.bag.length; i++) {
+        (function (id) {
+          var it = itemById(id);
+          var b = el("button", ui.pickItem === id ? "pick" : "");
+          b.type = "button";
+          b.title = it ? it.name : id;
+          b.setAttribute("aria-label", it ? it.name : id);
+          b.appendChild(itemFace(it, false));
+          b.addEventListener("click", function () {
+            ui.pickItem = ui.pickItem === id ? "" : id;
+            renderPanel();
+          });
+          bag.appendChild(b);
+        })(state.bag[i]);
+      }
+      body.appendChild(bag);
+      if (ui.pickItem) body.appendChild(el("div", "careMeta", "撳一隻寵物，幫佢戴上呢件飾物。地圖上仍然顯示表情符號。"));
+      if (ui.tradeFrom >= 0) body.appendChild(el("div", "careMeta", "再撳另一隻寵物，就可以交換飾物。"));
     }
-    body.appendChild(bag);
-    if (ui.pickItem) body.appendChild(el("div", "careMeta", "撳一隻寵物，幫佢戴上呢件飾物。地圖上仍然顯示表情符號。"));
-    if (ui.tradeFrom >= 0) body.appendChild(el("div", "careMeta", "再撳另一隻寵物，就可以交換飾物。"));
     paintCards(0);
   }
 
@@ -9511,14 +9680,22 @@
     }
     if (ui.open) closePanel();
     ensureStyle();
-    n = pet == null || pet === "" ? null : (pet | 0);
+    n = pet == null || pet === "" ? null : Number(pet);
+    if (n != null && (!isFinite(n) || n !== (n | 0))) n = null;
+    if (n != null) n = n | 0;
     focus = n != null && validPet(n) ? n : null;
     ui.focus = focus;
     ui.swapFor = -1;
+    ui.swapPick = -1;
+    ui.swapAsk = false;
     ui.adoptPet = -1;
-    if (focus != null && !isHas(focus)) ui.adoptPet = focus;
-    if (focus != null && isHas(focus)) {
-      if (tripTeam().indexOf(focus) < 0 && tripTeam().length >= TEAM_MAX) ui.swapFor = focus;
+    ensureOwnedRecords();
+    if (focus != null && canJoinPet(focus) && !isTeamPet(focus)) {
+      if (tripTeam().length >= TEAM_MAX) ui.swapFor = focus;
+      else {
+        joinIfSlot(focus);
+        save();
+      }
     }
     modal = el("div");
     modal.id = "careModal";
@@ -9779,6 +9956,18 @@
     info: info,
     badge: badge,
     has: has,
+    isTeam: function (pet) {
+      if (!state) state = load();
+      return isTeamPet(pet);
+    },
+    join: joinTeam,
+    leave: leaveTeam,
+    confirmSwap: confirmSwap,
+    canJoin: function (pet) {
+      if (!state) state = load();
+      pet = pet | 0;
+      return canJoinPet(pet) && !isTeamPet(pet) && !(currentHero() >= 0 && pet === currentHero());
+    },
     hero: hero,
     price: price,
     swap: swap,
@@ -10545,6 +10734,16 @@
     return p;
   }
 
+  function carePetIndex(id) {
+    var p = Number(entry(id).pet);
+    if (!isFinite(p)) p = id;
+    p = Math.floor(p);
+    if (p < 0 || p > TOTAL - 1) p = id | 0;
+    if (p < 0) p = 0;
+    if (p > TOTAL - 1) p = TOTAL - 1;
+    return p;
+  }
+
   function kindOf(pet) {
     var k = pet % 7;
     if (root.Atlas && typeof root.Atlas.kind === "function") {
@@ -11134,6 +11333,14 @@
     state.detailId = id;
     stopLazy();
     var pet = petOf(id);
+    var carePet = carePetIndex(id);
+    var onTeam = false;
+    var showJoin = false;
+    try { onTeam = !!(root.Care && root.Care.isTeam && root.Care.isTeam(carePet)); } catch (eTeam) { onTeam = false; }
+    try {
+      if (root.Care && typeof root.Care.canJoin === "function") showJoin = !!root.Care.canJoin(carePet);
+      else showJoin = !onTeam;
+    } catch (eJoinBtn) { showJoin = false; }
     var modal = ensureModal();
     modal.setAttribute("aria-labelledby", "pzDetailTitle");
     modal.innerHTML =
@@ -11147,7 +11354,7 @@
           '<p class="pz-sub">' + esc(petTitle(pet)) + " · " + esc(wordOf(id)) + "。跟住讀一次，記得更實。</p>" +
           '<div class="pz-actions">' +
             '<button type="button" class="pz-btn pz-btn-hear" data-pz-hear="' + id + '">再聽讀音</button>' +
-            '<button type="button" class="pz-btn pz-btn-care" data-pz-care="' + pet + '">領養／組隊</button>' +
+            (showJoin ? ('<button type="button" class="pz-btn pz-btn-care" data-pz-care="' + carePet + '">加入隊伍</button>') : "") +
             '<button type="button" class="pz-btn" data-pz-close="1">關閉</button>' +
           "</div>" +
         "</div>" +
@@ -11155,7 +11362,12 @@
     var carebutton=modal.querySelector('[data-pz-care]');
     if(carebutton){
       var ext=document.createElement('button');ext.type='button';ext.className='pz-btn';ext.textContent='伙伴圖鑑';
-      ext.onclick=function(){if(root.Encounter)root.Encounter.profile(pet)};carebutton.before(ext);
+      ext.onclick=function(){if(root.Encounter)root.Encounter.profile(carePet)};carebutton.before(ext);
+    } else {
+      var ext2=document.createElement('button');ext2.type='button';ext2.className='pz-btn';ext2.textContent='伙伴圖鑑';
+      ext2.onclick=function(){if(root.Encounter)root.Encounter.profile(carePet)};
+      var closeBtn=modal.querySelector('[data-pz-close]');
+      if (closeBtn) closeBtn.before(ext2);
     }
     say(id);
   }
@@ -11185,7 +11397,7 @@
       var careBtn = t.closest("[data-pz-care]");
       if (careBtn && modal.contains(careBtn)) {
         ev.preventDefault();
-        team(Number(careBtn.getAttribute("data-pz-care")));
+        team(careBtn.getAttribute("data-pz-care"));
         return;
       }
       var topicBtn = t.closest("[data-pz-topic]");
@@ -11252,10 +11464,37 @@
     });
   }
 
-  function team(pet) {
-    if (root.Care && typeof root.Care.panel === "function") {
-      return root.Care.panel(pet);
+  function refreshJoinDetail() {
+    if (state.detailId >= 0) {
+      try { renderDetail(state.detailId); } catch (eDetail) {}
     }
+  }
+
+  function team(pet) {
+    var n, r, pending;
+    if (pet == null || pet === "") return Promise.resolve();
+    n = Number(pet);
+    if (!isFinite(n)) return Promise.resolve();
+    n = n | 0;
+    if (root.Care && typeof root.Care.join === "function") {
+      try { r = root.Care.join(n); } catch (eJoin) { r = null; }
+      if (r && r.needSwap && typeof root.Care.panel === "function") {
+        pending = root.Care.panel(n);
+      } else {
+        pending = Promise.resolve(r);
+      }
+    } else if (root.Care && typeof root.Care.panel === "function") {
+      pending = root.Care.panel(n);
+    } else {
+      pending = Promise.resolve();
+    }
+    return Promise.resolve(pending).then(function (out) {
+      refreshJoinDetail();
+      return out;
+    }, function (err) {
+      refreshJoinDetail();
+      throw err;
+    });
   }
 
   root.Prize = {
@@ -11421,10 +11660,47 @@
       return inf;
     }
     function ownsPet(pet) {
+      pet = pet | 0;
       if (window.Care && typeof window.Care.has === "function") {
-        try { return !!window.Care.has(pet); } catch (e) { return false; }
+        try { if (window.Care.has(pet)) return true; } catch (e) {}
       }
+      try {
+        var marks = window.Trip && window.Trip.marks;
+        var i, w, p;
+        if (marks && marks.length) {
+          for (i = 0; i < marks.length; i++) {
+            if ((marks[i] | 0) < 1) continue;
+            w = window.WORDS && window.WORDS[i];
+            p = w && w.pet != null ? (w.pet | 0) : i;
+            if (p === pet) return true;
+          }
+        }
+      } catch (e2) {}
       return false;
+    }
+    function isTeamPet(pet) {
+      pet = pet | 0;
+      if (window.Care && typeof window.Care.isTeam === "function") {
+        try { return !!window.Care.isTeam(pet); } catch (e) { return false; }
+      }
+      try {
+        var team = window.Trip && window.Trip.team ? window.Trip.team : [];
+        var i;
+        for (i = 0; i < team.length; i++) if ((team[i] | 0) === pet) return true;
+      } catch (e2) {}
+      return false;
+    }
+    function canJoinPet(pet) {
+      pet = pet | 0;
+      if (pet < 0) return false;
+      if (window.Care && typeof window.Care.canJoin === "function") {
+        try { return !!window.Care.canJoin(pet); } catch (eC) { return false; }
+      }
+      if (isTeamPet(pet)) return false;
+      if (window.Care && typeof window.Care.hero === "function") {
+        try { if ((window.Care.hero() | 0) === pet) return false; } catch (eH) {}
+      }
+      return ownsPet(pet);
     }
     function hideWinExtras() {
       $("rareFindBtn").classList.remove("show");
@@ -11827,7 +12103,7 @@
       $("winTitle").textContent = title;
       $("winWord").textContent = wordOf(id);
       $("cardHost").innerHTML = cardHtml || "";
-      $("loot").textContent = lootText(care, care && (care.autoAdopt || (care.newPet && ownsPet(lastPet))) ? "新夥伴加入隊伍" : "");
+      $("loot").textContent = lootText(care, "");
       lastRare = rareN | 0;
       if (lastRare > 0) $("rareFindBtn").classList.add("show");
       else $("rareFindBtn").classList.remove("show");
@@ -11887,7 +12163,7 @@
           if (window.World && window.World.result) window.World.result(id, true);
           lastPet = petOf(id, care);
           winUndoOk = false;
-          showWin(id, "練習成功", care, "", 0, false);
+          showWin(id, "練習成功", care, "", 0, canJoinPet(lastPet));
           $("loot").textContent = care ? ("食物 +" + (care.food | 0) + (care.drop ? " · " + care.drop : "")) : "";
           $("goBtn").onclick = $("winClose").onclick = function () {
             hide("winMask");
@@ -11939,7 +12215,7 @@
         try { rareN = window.Rare.roll(id, res.rank) | 0; } catch (e) { rareN = 0; }
       }
       cardHtml = (window.Prize && window.Prize.card) ? window.Prize.card(id, res.rank) : "";
-      showWin(id, (care.autoAdopt || (care.newPet && ownsPet(pet))) ? "新夥伴！" : (care.newPet ? "遇見新朋友" : "讀啱喇"), care, cardHtml, rareN, !!(care.offerAdopt || !ownsPet(pet)));
+      showWin(id, (care.newPet ? "遇見新朋友" : "讀啱喇"), care, cardHtml, rareN, canJoinPet(pet));
       $("goBtn").onclick = function () { finishWin(res, care); };
       $("winClose").onclick = function () { finishWin(res, care); };
     }
@@ -12030,8 +12306,9 @@
         pauseOn();
         Promise.resolve(window.Prize.team(lastPet)).then(function () {
           pauseOff();
-          if (ownsPet(lastPet)) $("inviteBtn").classList.remove("show");
+          if (isTeamPet(lastPet) || !canJoinPet(lastPet)) $("inviteBtn").classList.remove("show");
           paintHud();
+          refreshIfChanged();
         }, function () { pauseOff(); });
       };
       $("fsBtn").onclick = function () {
@@ -16713,7 +16990,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">4.1</span>
+<span id="relBadge" aria-hidden="true">4.2</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

@@ -228,6 +228,7 @@ function testKarson(htmlPath) {
   if (other != null) playWin(T0, other);
   const beforeMarks = marksOf(T0);
   check("won mark>0", (beforeMarks[first] | 0) >= 1);
+  check("karson win no auto team", (T0.team || []).length === 0, "team=" + (T0.team || []).join(","));
 
   const careKey = keyOf(g0.html, "care");
   const rareKey = keyOf(g0.html, "rare");
@@ -346,13 +347,22 @@ function testAlpha(htmlPath, dir) {
   const wordN = (g.sandbox.WORDS || []).length;
   const qsrc = fs.readFileSync(path.join(dir, "questions.js"), "utf8");
   const officialDeck = qsrc.indexOf('id: "p5-hum"') >= 0 && qsrc.indexOf("trial: false") >= 0;
-  if (officialDeck) check("alpha official questions", wordN >= 5, "n=" + wordN);
-  else check("alpha 1 question", wordN === 1, "n=" + wordN);
+  if (officialDeck) {
+    check("alpha official questions", wordN === 86, "n=" + wordN);
+    const sandbox = { window: {} };
+    sandbox.window.window = sandbox.window;
+    vm.runInNewContext(qsrc, sandbox, { filename: "questions.js" });
+    const list = sandbox.window.AlphaQuestions || [];
+    let blanks = 0;
+    list.forEach((q) => { blanks += Array.isArray(q.answers) ? q.answers.length : 0; });
+    check("alpha official blanks 219", blanks === 219, "blanks=" + blanks);
+  } else check("alpha 1 question", wordN === 1, "n=" + wordN);
   check("alpha retract api", typeof T.retract === "function");
   const id = 0;
   check("alpha start batch", (T.batch || []).indexOf(id) >= 0, "batch=" + (T.batch || []).join(","));
   playWin(T, id);
   check("alpha won", (T.marks[id] | 0) >= 1, "mark=" + T.marks[id] + " round=" + T.round);
+  check("alpha win no auto team", (T.team || []).length === 0, "team=" + (T.team || []).join(","));
   const roundAfterWin = T.round | 0;
   check("alpha retract", T.retract(id) === true);
   check("alpha mark 0", (T.marks[id] | 0) === 0);

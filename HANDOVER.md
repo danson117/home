@@ -24,6 +24,10 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-27 屋企電腦
 
+- 兩個大冒險隊伍照顧出街 Karson Learn **4.2**、Alpha Learn **5.20**。先前錯誤係照顧時間當全部已收養寵物一齊扣；而家只扣實際 `Trip.team`（最多 3）。收藏／板凳凍結，包括舊 `careV:2` 存檔遷移；重新加入唔重置能量／HP／徽章／卡。贏卡同集卡冊都要自己撳 **加入隊伍**，唔會自動入隊或自動換人。未滿 3 直接加入；滿 3 先開寵物屋揀指定隊友，再分開確認或取消；取消／關閉／返回唔改隊伍。確認只換嗰一格。**退出隊伍**返收藏，唔丟資料、唔扣飼料。舊存檔超過 3 隻就保留原本列出嘅有效隊友次序最多 3，其餘留做卡，唔合併、唔改名、唔重置存檔。寵物屋只顯示實際隊伍。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`；獨立 TEMP 重建同現有 Alpha `index.html` SHA256 相同。`alpha-humanities/questions.js` 無改，正式題 86／219。穩定入口仍係 `./word-adventure/index.html?from=karson` 同 `./alpha-humanities/index.html`。存檔鍵仍分開 `xiaolong-v36*` 同 `alpha-hum-v36*`。本機 VM：`tests/team-only.cjs`、`pet-care.cjs`、`undo-retract.cjs`、`spot-rings.cjs` 通過。隔離驗證：遷移 careV2 板凳凍結兩邊通過；team-flow 兩邊 hub 進入同 legacy careV:2 通過；cloze official 同 shared 兩邊通過。未做真 iPad 測試。冇改 Supabase。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
 - 只改 Alpha 小五人文科大冒險 **5.19**。正式題第 3／4／5／8／9 課共 86 題，來源 `alpha-humanities/questions.js`。本機 `node alpha-humanities/build.cjs` 寫入 `alpha-humanities/index.html`；第二次重建 SHA256 相同。存檔用 `alpha-hum-`，試玩 `alpha-hum-demo-` 進度分開、未搬、未改。家長密碼仍係 `family-adventure-parent-v1`。入口仍係 `./alpha-humanities/index.html`。題目標題係存檔鍵，之後唔好重複或改名。之後每次出街保留現有版本機制，並核對右下角可見版本；未有版本嘅新網頁／dashboard 由右下角 **V 1.0** 起，細改 +0.1，大改下一個整數。本機隔離 headless Edge iPad 1024×768／768×1024、兩邊 shared suite、`pet-care`／`undo-retract`／`spot-rings` 通過。VM easy／hard 兩輪 reload 通過。duplicate title build guard 通過。GitHub `danson117/home` → Vercel。未做真 iPad 測試。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-27 屋企電腦

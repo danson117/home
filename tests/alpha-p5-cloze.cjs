@@ -1,20 +1,20 @@
 "use strict";
 
 /**
- * Alpha P5 humanities cloze regression (deck 5.19).
+ * Alpha P5 humanities cloze regression (deck 5.20).
  * Isolated headless Edge. Fresh profile. No repo writes. No real player saves.
  *
  *   set PLAYWRIGHT_MODULE=C:\Users\Yanson\Documents\Codex\2026-12-23\skydive\work\node_modules\playwright
- *   node tests/alpha-p5-cloze.cjs --out %TEMP%\alpha519
+ *   node tests/alpha-p5-cloze.cjs --out %TEMP%\alpha520
  *
  * Bank source, in order:
  *   1. alpha-humanities/questions.js when AlphaDeck.id is p5-hum
- *   2. %TEMP%\alpha519\L3.json L4.json L5.json L8.json L9.json
+ *   2. %TEMP%\alpha520\L3.json L4.json L5.json L8.json L9.json
  *   3. built-in mock (2/3 blanks, 12-char answers) so cloze can be checked
  *      before the official questions.js lands
  *
  * After the official bank is in questions.js and index.html is rebuilt:
- *   node tests/alpha-p5-cloze.cjs --require-official --out %TEMP%\alpha519
+ *   node tests/alpha-p5-cloze.cjs --require-official --out %TEMP%\alpha520
  */
 
 const fs = require("fs");
@@ -267,7 +267,7 @@ function startServer(workspace) {
     const server = http.createServer((req, res) => {
       try {
         const url = new URL(req.url, "http://127.0.0.1");
-        if (url.pathname === "/__alpha519/cloze.html") {
+        if (url.pathname === "/__alpha520/cloze.html") {
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           res.end(fixture);
           return;
@@ -456,7 +456,7 @@ async function waitGrade(page) {
   );
 }
 async function openFixture(page, origin, q) {
-  await page.goto(origin + "/__alpha519/cloze.html", { waitUntil: "domcontentloaded" });
+  await page.goto(origin + "/__alpha520/cloze.html", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.AlphaCloze && typeof window.openFixture === "function");
   const ok = await page.evaluate((question) => window.openFixture(question), q);
   if (!ok) throw new Error("AlphaCloze.open failed for " + q.id);
@@ -652,7 +652,7 @@ function gameReady(workspace) {
   return {
     officialQ: officialDeck(loaded.deck),
     officialHtml: html.indexOf("alpha-hum-v36") >= 0 && html.indexOf("alpha-hum-demo-v36") < 0,
-    version519: html.indexOf(">5.19</span>") >= 0 && html.indexOf('badge.textContent = "5.19"') >= 0,
+    version520: html.indexOf(">5.20</span>") >= 0 && html.indexOf('badge.textContent = "5.20"') >= 0,
     html,
   };
 }
@@ -781,8 +781,8 @@ async function main() {
   }
 
   const workspace = path.resolve(arg("--workspace", ROOT));
-  const out = path.resolve(arg("--out", path.join(process.env.TEMP || os.tmpdir(), "alpha519")));
-  const tempBanks = path.resolve(arg("--banks", path.join(process.env.TEMP || os.tmpdir(), "alpha519")));
+  const out = path.resolve(arg("--out", path.join(process.env.TEMP || os.tmpdir(), "alpha520")));
+  const tempBanks = path.resolve(arg("--banks", path.join(process.env.TEMP || os.tmpdir(), "alpha520")));
   fs.mkdirSync(out, { recursive: true });
 
   const results = {
@@ -836,16 +836,16 @@ async function main() {
     if (bank.pending.length) results.remaining.push("missing temp banks: " + bank.pending.join(", "));
   }
   const ready = gameReady(workspace);
-  if (!ready.officialQ || !ready.version519) {
-    results.remaining.push("game index is not official 5.19 yet (rebuild after questions.js)");
+  if (!ready.officialQ || !ready.version520) {
+    results.remaining.push("game index is not official 5.20 yet (rebuild after questions.js)");
   } else if (!ready.officialHtml) {
     results.remaining.push("index.html still uses demo save keys; rebuild after official questions.js");
   }
   if (hasFlag("--require-official")) {
     if (!bank.official) failCheck(results, "require-official-bank", bank.source);
     else passCheck(results, "require-official-bank", bank.source);
-    if (!ready.officialQ || !ready.version519 || !ready.officialHtml) failCheck(results, "require-official-game", ready);
-    else passCheck(results, "require-official-game", { officialQ: ready.officialQ, officialHtml: ready.officialHtml, version519: ready.version519 });
+    if (!ready.officialQ || !ready.version520 || !ready.officialHtml) failCheck(results, "require-official-game", ready);
+    else passCheck(results, "require-official-game", { officialQ: ready.officialQ, officialHtml: ready.officialHtml, version520: ready.version520 });
   }
 
   const { server, port } = await startServer(workspace);
@@ -872,10 +872,10 @@ async function main() {
       }
     }
 
-    if (ready.officialQ && ready.version519) {
+    if (ready.officialQ && ready.version520) {
       await runIntegration(page, origin, out, results);
     } else {
-      results.remaining.push("skipped game integration until official questions.js and 5.19 index.html");
+      results.remaining.push("skipped game integration until official questions.js and 5.20 index.html");
     }
   } catch (e) {
     failCheck(results, "suite-exception", clip(e && e.stack ? e.stack : e, 400));

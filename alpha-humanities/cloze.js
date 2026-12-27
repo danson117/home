@@ -80,6 +80,32 @@
     };
   }
 
+  function scienceLessonTitle(id) {
+    var m = /^s(1|3|4|5|6)-/.exec(asText(id));
+    if (!m) return "";
+    return "科學第" + m[1] + "課";
+  }
+
+  function topicContainsAnswer(topic, answers) {
+    var heading = asText(topic);
+    var i;
+    var ans;
+    if (!heading || !Array.isArray(answers)) return false;
+    for (i = 0; i < answers.length; i += 1) {
+      ans = asText(answers[i]);
+      if (ans && heading.indexOf(ans) !== -1) return true;
+    }
+    return false;
+  }
+
+  function dialogTitle(question) {
+    var lesson;
+    if (!question) return "人文科填充";
+    lesson = scienceLessonTitle(question.id);
+    if (lesson && topicContainsAnswer(question.topic, question.answers)) return lesson;
+    return question.topic || "人文科填充";
+  }
+
   function lockPage(on) {
     var rootEl = document.documentElement;
     var body = document.body;
@@ -700,7 +726,7 @@
     var head = el("div", "acloze-head");
     var titles = el("div", "acloze-titles");
     var kicker = el("p", "acloze-kicker", trialPrefix() + "心入面諗答案");
-    var title = el("h2", "acloze-title", question.topic || "人文科填充");
+    var title = el("h2", "acloze-title", dialogTitle(question));
     var hint = el("p", "acloze-hint", "諗好每格。撳「顯示答案」或者空格，先至對答案。");
     var revealBtn = el("button", "acloze-reveal", "顯示答案");
     var body = el("div", "acloze-body");

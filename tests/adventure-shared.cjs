@@ -184,7 +184,11 @@ function loadAlphaBank(workspace) {
   list.forEach((q) => {
     blanks += Array.isArray(q.answers) ? q.answers.length : 0;
   });
-  return { deck, list, trial: !!deck.trial, blanks };
+  let firstBlanks = 0;
+  list.slice(0, 86).forEach((q) => {
+    firstBlanks += Array.isArray(q.answers) ? q.answers.length : 0;
+  });
+  return { deck, list, trial: !!deck.trial, blanks, firstBlanks };
 }
 
 function sentinelMap() {
@@ -1257,9 +1261,9 @@ async function main() {
       summary.suites.karson = await runSuite("karson", runKarson, out, origin);
     }
     if (suite === "all" || suite === "alpha") {
-      if (bank.list.length !== 86 || bank.blanks !== 219) {
-        summary.error = "alpha official bank is not 86/219";
-        summary.bank = { n: bank.list.length, blanks: bank.blanks, trial: bank.trial };
+      if (bank.list.length <= 86 || bank.firstBlanks !== 219 || String((bank.deck && bank.deck.id) || "") !== "p5-hum") {
+        summary.error = "alpha official bank is missing original 86/219 or p5-hum";
+        summary.bank = { n: bank.list.length, firstBlanks: bank.firstBlanks, blanks: bank.blanks, trial: bank.trial, id: bank.deck && bank.deck.id };
       }
       summary.suites.alpha = await runSuite("alpha", runAlpha, out, origin, bank);
     }

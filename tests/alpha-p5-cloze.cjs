@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Alpha P5 humanities cloze regression (deck 5.20).
+ * Alpha P5 humanities + science cloze regression (deck 5.22).
  * Isolated headless Edge. Fresh profile. No repo writes. No real player saves.
  *
  *   set PLAYWRIGHT_MODULE=C:\Users\Yanson\Documents\Codex\2026-12-23\skydive\work\node_modules\playwright
@@ -24,6 +24,7 @@ const vm = require("vm");
 const os = require("os");
 
 const ROOT = path.resolve(__dirname, "..");
+const ALPHA_VER = "5.22";
 const PLAYWRIGHT_CANDIDATES = [process.env.PLAYWRIGHT_MODULE, "playwright"].filter(Boolean);
 const EDGE_CANDIDATES = [
   process.env.EDGE_PATH,
@@ -40,6 +41,14 @@ const TOPICS = [
   { lesson: 8, topic: "香港的經濟發展", land: 3, file: "L8.json" },
   { lesson: 9, topic: "不同行業的發展", land: 4, file: "L9.json" },
 ];
+const SCIENCE = [
+  { lesson: 1, topic: "青春期的轉變", land: 5, idPrefix: "s1-" },
+  { lesson: 3, topic: "呼吸系統和消化系統", land: 6, idPrefix: "s3-" },
+  { lesson: 4, topic: "微生物放大鏡", land: 7, idPrefix: "s4-" },
+  { lesson: 5, topic: "抗生素的應用", land: 8, idPrefix: "s5-" },
+  { lesson: 6, topic: "空氣的特性", land: 9, idPrefix: "s6-" },
+];
+const DECK_LABEL = "小五人文科及科學";
 const LONG12 = "一二三四五六七八九十甲乙";
 const HIDE_MS = 8200;
 const STEP_MS = 8000;
@@ -102,6 +111,15 @@ function loadQuestionsJs(file) {
 }
 function officialDeck(deck) {
   return !!(deck && deck.trial !== true && String(deck.id || "") === "p5-hum");
+}
+function officialLabel(deck) {
+  return !!(deck && String(deck.label || "") === DECK_LABEL);
+}
+function humLabel(spec) {
+  return "第" + spec.lesson + "課 " + spec.topic;
+}
+function sciLabel(spec) {
+  return "科學第" + spec.lesson + "課 " + spec.topic;
 }
 function mockQuestion(lesson, topic, n, blanks) {
   const id = "mock-l" + lesson + "-" + String(n).padStart(2, "0");
@@ -174,6 +192,9 @@ function shapeIssues(list) {
   TOPICS.forEach((t) => {
     counts[t.topic] = 0;
   });
+  SCIENCE.forEach((t) => {
+    counts[t.topic] = 0;
+  });
   list.forEach((q, i) => {
     if (!q || typeof q !== "object") {
       issues.push("row " + i + " not object");
@@ -187,13 +208,16 @@ function shapeIssues(list) {
     if (seen[id]) issues.push("duplicate id " + id);
     seen[id] = 1;
     const spec = TOPICS.find((t) => t.topic === topic);
-    if (!spec) issues.push(id + " unknown topic " + topic);
-    else {
+    const sci = SCIENCE.find((t) => t.topic === topic);
+    if (spec) {
       counts[topic] += 1;
       if (id.indexOf("mock-") !== 0 && id.indexOf("l" + spec.lesson + "-") !== 0) {
         issues.push(id + " not lesson " + spec.lesson);
       }
-    }
+    } else if (sci) {
+      counts[topic] += 1;
+      if (id.indexOf(sci.idPrefix) !== 0) issues.push(id + " not science lesson " + sci.lesson);
+    } else issues.push(id + " unknown topic " + topic);
     if (answers.length < 2 || answers.length > 3) issues.push(id + " answers " + answers.length);
     if (parts.length !== answers.length + 1) issues.push(id + " parts " + parts.length);
     answers.forEach((a, ai) => {
@@ -206,6 +230,18 @@ function shapeIssues(list) {
   });
   return { issues, counts };
 }
+function scienceShapeIssues(list) {
+  const issues = [];
+  SCIENCE.forEach((spec) => {
+    const rows = (list || []).filter((q) => q && q.topic === spec.topic);
+    if (!rows.length) issues.push("missing science topic " + spec.topic);
+    rows.forEach((q) => {
+      const n = (q.answers || []).length;
+      if (n < 2 || n > 3) issues.push(q.id + " science blanks " + n);
+    });
+  });
+  return issues;
+}
 function pickCases(list) {
   const cases = [];
   TOPICS.forEach((spec) => {
@@ -214,6 +250,14 @@ function pickCases(list) {
     const three = rows.find((q) => (q.answers || []).length === 3);
     if (two) cases.push({ kind: "two", q: two });
     if (three) cases.push({ kind: "three", q: three });
+  });
+  SCIENCE.forEach((spec) => {
+    const rows = list.filter((q) => q && q.topic === spec.topic);
+    const two = rows.find((q) => (q.answers || []).length === 2);
+    const three = rows.find((q) => (q.answers || []).length === 3);
+    if (two) cases.push({ kind: "sci-two", q: two });
+    if (three) cases.push({ kind: "sci-three", q: three });
+    if (!two && !three && rows[0]) cases.push({ kind: "sci", q: rows[0] });
   });
   let longest = null;
   list.forEach((q) => {
@@ -405,13 +449,14 @@ async function clozeSnap(page) {
 function leakedAnswers(snap, q) {
   const hits = [];
   const stem = (q.parts || []).join("");
+  const hay = String(snap.hay || "");
   (q.answers || []).forEach((ans) => {
     const a = String(ans || "");
     if (!a) return;
     if ((snap.answers || []).indexOf(a) >= 0) hits.push(a);
     if ((snap.rateAnswers || []).indexOf(a) >= 0) hits.push(a);
     if (stem.indexOf(a) >= 0) return;
-    if ((snap.hay || "").indexOf(a) >= 0) hits.push(a);
+    if (hay.indexOf(a) >= 0) hits.push(a);
   });
   return hits;
 }
@@ -652,7 +697,7 @@ function gameReady(workspace) {
   return {
     officialQ: officialDeck(loaded.deck),
     officialHtml: html.indexOf("alpha-hum-v36") >= 0 && html.indexOf("alpha-hum-demo-v36") < 0,
-    version520: html.indexOf(">5.20</span>") >= 0 && html.indexOf('badge.textContent = "5.20"') >= 0,
+    versionOk: html.indexOf(">" + ALPHA_VER + "</span>") >= 0 && html.indexOf('badge.textContent = "' + ALPHA_VER + '"') >= 0,
     html,
   };
 }
@@ -676,6 +721,20 @@ async function runIntegration(page, origin, outDir, results) {
   if (lands.official && lands.words >= 5 && lands.prefix === "alpha-hum-") {
     passCheck(results, "game-official-deck", lands);
   } else failCheck(results, "game-official-deck", lands);
+
+  const labelMiss = [];
+  TOPICS.forEach((spec) => {
+    if ((lands.topics || [])[spec.land] !== humLabel(spec)) {
+      labelMiss.push({ land: spec.land, got: (lands.topics || [])[spec.land], want: humLabel(spec) });
+    }
+  });
+  SCIENCE.forEach((spec) => {
+    if ((lands.topics || [])[spec.land] !== sciLabel(spec)) {
+      labelMiss.push({ land: spec.land, got: (lands.topics || [])[spec.land], want: sciLabel(spec) });
+    }
+  });
+  if (!labelMiss.length) passCheck(results, "game-land-labels", lands.topics);
+  else failCheck(results, "game-land-labels", labelMiss);
 
   for (let i = 0; i < TOPICS.length; i++) {
     const spec = TOPICS[i];
@@ -754,6 +813,31 @@ async function runIntegration(page, origin, outDir, results) {
     }
   }
 
+  for (let i = 0; i < SCIENCE.length; i++) {
+    const spec = SCIENCE[i];
+    const opened = await openLandQuiz(page, spec.land);
+    const snap = await clozeSnap(page);
+    await shot(page, outDir, "game-science-land-" + spec.land + "-recall.jpg", results);
+    const topicOk = opened.q && opened.q.topic === spec.topic;
+    const blanks = opened.q && opened.q.answers ? opened.q.answers.length : 0;
+    const hidden = opened.q && leakedAnswers(snap, opened.q).length === 0 && snap.answers.length === 0;
+    if (topicOk && blanks >= 2 && blanks <= 3 && snap.phase === "recall" && hidden && snap.blanks === blanks && !snap.clock) {
+      passCheck(results, "game-science-land-" + spec.land, { id: opened.q.id, blanks, loc: opened.locName });
+    } else {
+      failCheck(results, "game-science-land-" + spec.land, {
+        opened: opened.q,
+        snap: { phase: snap.phase, blanks: snap.blanks, clock: snap.clock },
+        loc: opened.locName,
+      });
+    }
+    await tapSel(page, "#acloze-root .acloze-reveal");
+    await waitGrade(page);
+    await rateBlank(page, 0, "wrong");
+    for (let b = 1; b < blanks; b++) await rateBlank(page, b, "right");
+    await page.waitForTimeout(520);
+    await closeGameOverlays(page);
+  }
+
   await page.setViewportSize(IPAD_PORT);
   await page.waitForTimeout(280);
   await waitReady(page);
@@ -766,6 +850,73 @@ async function runIntegration(page, origin, outDir, results) {
   await tapSel(page, "#acloze-root .acloze-blank");
   await waitGrade(page);
   await shot(page, outDir, "game-port-grade.jpg", results);
+}
+
+async function runOldSave(page, origin, results, bank) {
+  const first = (bank.list || []).slice(0, 86);
+  if (first.length !== 86) {
+    failCheck(results, "game-old-save-86", { n: first.length });
+    return;
+  }
+  const titles = first.map((q) => String(q.title || ""));
+  await page.goto(origin + "/alpha-humanities/index.html", { waitUntil: "domcontentloaded" });
+  await waitReady(page);
+  await page.evaluate((payload) => {
+    localStorage.setItem("alpha-hum-v36", JSON.stringify(payload.trip));
+    localStorage.setItem("alpha-hum-v36-nolegacy", "1");
+    localStorage.setItem("alpha-hum-v36-hw", JSON.stringify(payload.hw));
+  }, {
+    trip: {
+      mode: "easy",
+      level: 0,
+      wave: 0,
+      round: 1,
+      marks: titles.map((_, i) => (i === 0 ? 1 : i === 85 ? 2 : 0)),
+      words: titles,
+      team: [],
+      batch: [],
+      hold: false,
+      missId: -1,
+      missSlot: -1,
+      missIds: [],
+      missSkip: {},
+      outcomes: {},
+      freshMiss: [],
+      gap: false,
+      gapSeen: [],
+    },
+    hw: { v: 1, words: { [titles[0]]: 1, [titles[85]]: 2 } },
+  });
+  await page.goto(origin + "/alpha-humanities/index.html", { waitUntil: "domcontentloaded" });
+  await waitReady(page);
+  const snap = await page.evaluate(() => {
+    const W = window.WORDS || [];
+    const T = window.Trip || {};
+    return {
+      n: W.length,
+      q0: W[0] && W[0].qid,
+      q85: W[85] && W[85].qid,
+      pet0: W[0] && W[0].pet,
+      pet85: W[85] && W[85].pet,
+      m0: T.marks ? T.marks[0] : null,
+      m85: T.marks ? T.marks[85] : null,
+      m86: T.marks ? T.marks[86] : null,
+      q86: W[86] && W[86].qid,
+      prefix: window.AlphaHum && window.AlphaHum.keyPrefix ? window.AlphaHum.keyPrefix() : "",
+    };
+  });
+  const ok =
+    snap.n > 86 &&
+    snap.q0 === first[0].id &&
+    snap.q85 === first[85].id &&
+    snap.pet0 === 0 &&
+    snap.pet85 === 85 &&
+    (snap.m0 | 0) >= 1 &&
+    (snap.m85 | 0) >= 2 &&
+    (snap.m86 | 0) === 0 &&
+    snap.prefix === "alpha-hum-";
+  if (ok) passCheck(results, "game-old-save-cards", snap);
+  else failCheck(results, "game-old-save-cards", snap);
 }
 
 async function main() {
@@ -821,6 +972,16 @@ async function main() {
   if (shape.issues.length) failCheck(results, "bank-shape", shape.issues);
   else passCheck(results, "bank-shape", shape.counts);
 
+  if (bank.official) {
+    if (officialLabel(bank.deck)) passCheck(results, "bank-deck-label", bank.deck.label);
+    else failCheck(results, "bank-deck-label", bank.deck && bank.deck.label);
+    const sciIssues = scienceShapeIssues(bank.list);
+    if (sciIssues.length) failCheck(results, "bank-science-shape", sciIssues);
+    else passCheck(results, "bank-science-shape", true);
+    if (bank.list.length > 86) passCheck(results, "bank-appended", { n: bank.list.length });
+    else failCheck(results, "bank-appended", { n: bank.list.length });
+  }
+
   const two = bank.list.some((q) => (q.answers || []).length === 2);
   const three = bank.list.some((q) => (q.answers || []).length === 3);
   if (two && three) passCheck(results, "bank-two-and-three", true);
@@ -836,16 +997,16 @@ async function main() {
     if (bank.pending.length) results.remaining.push("missing temp banks: " + bank.pending.join(", "));
   }
   const ready = gameReady(workspace);
-  if (!ready.officialQ || !ready.version520) {
-    results.remaining.push("game index is not official 5.20 yet (rebuild after questions.js)");
+  if (!ready.officialQ || !ready.versionOk) {
+    results.remaining.push("game index is not official " + ALPHA_VER + " yet (rebuild after questions.js)");
   } else if (!ready.officialHtml) {
     results.remaining.push("index.html still uses demo save keys; rebuild after official questions.js");
   }
   if (hasFlag("--require-official")) {
     if (!bank.official) failCheck(results, "require-official-bank", bank.source);
     else passCheck(results, "require-official-bank", bank.source);
-    if (!ready.officialQ || !ready.version520 || !ready.officialHtml) failCheck(results, "require-official-game", ready);
-    else passCheck(results, "require-official-game", { officialQ: ready.officialQ, officialHtml: ready.officialHtml, version520: ready.version520 });
+    if (!ready.officialQ || !ready.versionOk || !ready.officialHtml) failCheck(results, "require-official-game", ready);
+    else passCheck(results, "require-official-game", { officialQ: ready.officialQ, officialHtml: ready.officialHtml, versionOk: ready.versionOk });
   }
 
   const { server, port } = await startServer(workspace);
@@ -862,20 +1023,21 @@ async function main() {
     let first = true;
     for (const view of ["land", "port"]) {
       for (const c of cases) {
-        const finish = c.kind === "three" ? "miss" : c.kind === "two" ? "win" : "";
+        const finish = c.kind === "three" || c.kind === "sci-three" ? "miss" : c.kind === "two" || c.kind === "sci-two" ? "win" : "";
         await runClozeCase(page, origin, out, results, c.q, view, {
           waitHide: first,
-          revealByBlank: c.kind === "three",
+          revealByBlank: c.kind === "three" || c.kind === "sci-three",
           finish,
         });
         first = false;
       }
     }
 
-    if (ready.officialQ && ready.version520) {
+    if (ready.officialQ && ready.versionOk) {
       await runIntegration(page, origin, out, results);
+      await runOldSave(page, origin, results, bank);
     } else {
-      results.remaining.push("skipped game integration until official questions.js and 5.20 index.html");
+      results.remaining.push("skipped game integration until official questions.js and " + ALPHA_VER + " index.html");
     }
   } catch (e) {
     failCheck(results, "suite-exception", clip(e && e.stack ? e.stack : e, 400));

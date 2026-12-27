@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.2"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.3"></script>
   <style>
     :root {
       --sap: #071428;
@@ -9799,6 +9799,43 @@
     return n | 0;
   }
 
+  function parseDeductAmount(amount) {
+    var s, n;
+    if (typeof amount === "number") {
+      if (!isFinite(amount) || amount !== (amount | 0)) return null;
+      n = amount | 0;
+    } else {
+      s = String(amount == null ? "" : amount).replace(/^\s+|\s+$/g, "");
+      if (!/^[1-9][0-9]{0,2}$/.test(s)) return null;
+      n = Number(s);
+    }
+    if (!(n >= 1 && n <= 100) || n !== (n | 0)) return null;
+    return n | 0;
+  }
+
+  function parseDeductIds(ids) {
+    var i, n, seen, out;
+    if (!ids || Object.prototype.toString.call(ids) !== "[object Array]") return null;
+    if (!ids.length) return null;
+    seen = {};
+    out = [];
+    for (i = 0; i < ids.length; i++) {
+      n = ids[i];
+      if (typeof n === "string") {
+        n = String(n).replace(/^\s+|\s+$/g, "");
+        if (!/^(0|[1-9][0-9]*)$/.test(n)) return null;
+        n = Number(n);
+      }
+      if (typeof n !== "number" || !isFinite(n) || n !== (n | 0)) return null;
+      n = n | 0;
+      if (!validPet(n)) return null;
+      if (seen[n]) return null;
+      seen[n] = 1;
+      out.push(n);
+    }
+    return out;
+  }
+
   function readVerifier() {
     var s = store();
     var raw, obj, salt, dk;
@@ -9948,6 +9985,176 @@
     });
   }
 
+  function deductResult(ok, message, setupFlag) {
+    var food = 0;
+    try {
+      if (!state) state = load();
+      food = state && state.food != null ? (state.food | 0) : 0;
+    } catch (e) {
+      food = 0;
+    }
+    return { ok: !!ok, food: food, message: String(message || ""), setup: !!setupFlag };
+  }
+
+  function energyText(v) {
+    var n = Number(v);
+    var rounded, text;
+    if (!isFinite(n) || n <= 0) return "0";
+    if (n > 100) n = 100;
+    if (n < 0.005) return String(n);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    rounded = Math.round(n * 100) / 100;
+    if (rounded <= 0 && n > 0) return String(n);
+    text = rounded.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    if ((text === "0" || text === "") && n > 0) return String(n);
+    return text;
+  }
+
+  function deductReceiptMessage(snap, amount) {
+    var i, rec, before, after, hp, actual, name, parts = [];
+    var clamped, zeroed;
+    for (i = 0; i < snap.length; i++) {
+      rec = recOf(snap[i].id);
+      before = Number(snap[i].energy);
+      after = rec ? Number(rec.energy) : 0;
+      hp = rec ? rec.hp : snap[i].hp;
+      if (!isFinite(before) || before < 0) before = 0;
+      if (!isFinite(after) || after < 0) after = 0;
+      actual = before - after;
+      if (actual < 0) actual = 0;
+      clamped = before + 1e-9 < amount;
+      zeroed = after <= EPS_STAT;
+      name = nameOf(snap[i].id);
+      parts.push(
+        name + " " + energyText(before) + " → " + energyText(after) +
+        (clamped ? "（要求扣 " + amount + "，實際只扣 " + energyText(actual) + "）" : "") +
+        "，HP " + energyText(hp) + " 不變" +
+        (zeroed ? "。能量已到 0，之後會按正常時間扣 HP，並可能逃走" : "")
+      );
+    }
+    return parts.join("；");
+  }
+
+  function snapshotDeduct(ids) {
+    var i, rec, out = [];
+    for (i = 0; i < ids.length; i++) {
+      rec = recOf(ids[i]);
+      out.push({
+        id: ids[i],
+        energy: rec ? rec.energy : 0,
+        hp: rec ? rec.hp : 0,
+        fleeRoll: rec ? rec.fleeRoll : null,
+        hp0: rec ? rec.hp0 : null
+      });
+    }
+    return out;
+  }
+
+  function restoreDeduct(snap) {
+    var i, rec, row;
+    for (i = 0; i < snap.length; i++) {
+      row = snap[i];
+      rec = recOf(row.id);
+      if (!rec) continue;
+      rec.energy = row.energy;
+      rec.hp = row.hp;
+      rec.fleeRoll = row.fleeRoll;
+      rec.hp0 = row.hp0;
+    }
+  }
+
+  function teamMates() {
+    var ids, i, rec, out = [];
+    if (!state) state = load();
+    tick();
+    ids = tripTeam();
+    for (i = 0; i < ids.length; i++) {
+      rec = recOf(ids[i]);
+      out.push({
+        id: ids[i] | 0,
+        energy: rec ? rec.energy : 0,
+        hp: rec ? rec.hp : 0,
+        name: nameOf(ids[i])
+      });
+    }
+    return out;
+  }
+
+  function parentDeductEnergy(ids, amount, password) {
+    var c, got, n, parsed, i, rec, snap, pw;
+    pw = password;
+    if (parentBusy) {
+      return Promise.resolve(deductResult(false, "請稍候，唔好重複撳。", needsParentSetup()));
+    }
+    parentBusy = true;
+    return Promise.resolve().then(function () {
+      if (!state) state = load();
+      tick();
+      c = parentCrypto();
+      if (!c) return deductResult(false, "未能核對家長密碼。", false);
+      if (!store()) return deductResult(false, "未能儲存。", false);
+      got = readVerifier();
+      if (!got.ok) {
+        return deductResult(false, got.error === "corrupt" ? "家長密碼資料損壞，未能繼續。" : "未能讀取家長密碼。", false);
+      }
+      if (!got.rec) {
+        return deductResult(false, "請先用「添加糧食」設定家長密碼。", true);
+      }
+      parsed = parseDeductIds(ids);
+      if (!parsed) return deductResult(false, "請選擇而家隊伍入面、唔重複嘅寵物。", false);
+      for (i = 0; i < parsed.length; i++) {
+        if (!isTeamPet(parsed[i])) {
+          return deductResult(false, "只可以扣減而家隊伍寵物嘅能量。", false);
+        }
+      }
+      n = parseDeductAmount(amount);
+      if (n == null) return deductResult(false, "請輸入 1 至 100 嘅整數。", false);
+      return deriveDk(c, pw, got.rec.salt, got.rec.iter).then(function (dk) {
+        var live, allow, j;
+        if (!sameBytes(dk, got.rec.dk)) return deductResult(false, "密碼不正確。", false);
+        if (!state) state = load();
+        tick();
+        live = teamChargeIds();
+        allow = {};
+        for (j = 0; j < live.length; j++) allow[live[j] | 0] = 1;
+        for (i = 0; i < parsed.length; i++) {
+          if (!allow[parsed[i] | 0]) {
+            return deductResult(false, "只可以扣減而家隊伍寵物嘅能量。", false);
+          }
+        }
+        for (i = 0; i < parsed.length; i++) {
+          rec = recOf(parsed[i]);
+          if (!rec || !rec.alive) {
+            return deductResult(false, "只可以扣減而家隊伍寵物嘅能量。", false);
+          }
+        }
+        snap = snapshotDeduct(parsed);
+        for (i = 0; i < parsed.length; i++) {
+          rec = recOf(parsed[i]);
+          rec.energy = clampStat(rec.energy - n);
+          if (rec.energy <= EPS_STAT) {
+            rec.energy = 0;
+            beginHunger(rec);
+          }
+        }
+        if (!save()) {
+          restoreDeduct(snap);
+          try { save(); } catch (eSave) {}
+          restoreDeduct(snap);
+          return deductResult(false, "未能儲存能量，已還原。", false);
+        }
+        return deductResult(true, deductReceiptMessage(snap, n), false);
+      });
+    }).catch(function () {
+      return deductResult(false, "未能完成。", false);
+    }).then(function (out) {
+      parentBusy = false;
+      pw = "";
+      password = "";
+      return out;
+    });
+  }
+
   root.Care = {
     win: function (id) { return reward(id); },
     train: function (id) { return reward(id); },
@@ -9972,7 +10179,9 @@
     price: price,
     swap: swap,
     needsParentSetup: needsParentSetup,
-    parentGrant: parentGrant
+    parentGrant: parentGrant,
+    parentDeductEnergy: parentDeductEnergy,
+    teamMates: teamMates
   };
 })(typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : this);
 </script>
@@ -12707,6 +12916,8 @@
   var wiping = false;
   var foodMode = false;
   var foodBusy = false;
+  var energyMode = false;
+  var energyBusy = false;
 
   function foodEl(id) { return $(id); }
 
@@ -12765,7 +12976,9 @@
     var goBtn = $("reset37Go");
     var warn = $("reset37Warn");
     var foodBtn = foodEl("reset37Food");
+    var energyBtn = foodEl("reset37Energy");
     var panel = foodEl("parentFood41");
+    var energyPanel = foodEl("parentEnergyPanel");
     var bak = foodEl("cardBak38Panel");
     var setup = false;
     var pw2wrap, submit;
@@ -12778,6 +12991,7 @@
       : "每次添加都要再輸入家長密碼。飼料只會加入呢個遊戲。";
     if (warn) warn.hidden = true;
     if (foodBtn) foodBtn.hidden = true;
+    if (energyBtn) energyBtn.hidden = true;
     if (goBtn) goBtn.hidden = true;
     if (cancelBtn) {
       cancelBtn.hidden = false;
@@ -12786,6 +13000,7 @@
     }
     if (bak) bak.hidden = true;
     if (panel) panel.hidden = false;
+    if (energyPanel) energyPanel.hidden = true;
     pw2wrap = foodEl("parentFood41Pw2Wrap");
     if (pw2wrap) pw2wrap.hidden = !setup;
     submit = foodEl("parentFood41Go");
@@ -12814,6 +13029,256 @@
     var panel = foodEl("parentFood41");
     if (panel) panel.hidden = true;
     paint();
+  }
+
+  function clearEnergySecrets() {
+    var a = foodEl("parentEnergyPw");
+    if (a) a.value = "";
+  }
+
+  function clearEnergySelection() {
+    var panel = foodEl("parentEnergyPanel");
+    var boxes, i;
+    if (!panel || !panel.querySelectorAll) return;
+    boxes = panel.querySelectorAll("[data-energy-pet]");
+    for (i = 0; i < boxes.length; i++) boxes[i].checked = false;
+  }
+
+  function clearEnergyControls() {
+    var qty = foodEl("parentEnergyQty");
+    clearEnergySecrets();
+    clearEnergySelection();
+    if (qty) qty.value = "";
+  }
+
+  function energyTextUi(v) {
+    var n = Number(v);
+    var rounded, text;
+    if (!isFinite(n) || n <= 0) return "0";
+    if (n > 100) n = 100;
+    if (n < 0.005) return String(n);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    rounded = Math.round(n * 100) / 100;
+    if (rounded <= 0 && n > 0) return String(n);
+    text = rounded.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+    if ((text === "0" || text === "") && n > 0) return String(n);
+    return text;
+  }
+
+  function currentTeamMates() {
+    var list = [];
+    try {
+      if (root.Care && typeof root.Care.teamMates === "function") list = root.Care.teamMates() || [];
+    } catch (e) { list = []; }
+    return list;
+  }
+
+  function selectedEnergyIds() {
+    var panel = foodEl("parentEnergyPanel");
+    var boxes, i, id, out = [];
+    if (!panel || !panel.querySelectorAll) return out;
+    boxes = panel.querySelectorAll("[data-energy-pet]");
+    for (i = 0; i < boxes.length; i++) {
+      if (!boxes[i].checked) continue;
+      id = Number(boxes[i].getAttribute("data-energy-pet"));
+      if (!isFinite(id) || id !== (id | 0)) continue;
+      out.push(id | 0);
+    }
+    return out;
+  }
+
+  function parseUiDeductAmount(raw) {
+    var s = String(raw == null ? "" : raw).replace(/^\s+|\s+$/g, "");
+    var n;
+    if (!/^[1-9][0-9]{0,2}$/.test(s)) return null;
+    n = Number(s);
+    if (!(n >= 1 && n <= 100) || n !== (n | 0)) return null;
+    return n | 0;
+  }
+
+  function setEnergyStatus(msg) {
+    var el = foodEl("parentEnergyStatus");
+    if (el) el.textContent = msg || "";
+    setStatus("");
+  }
+
+  function refreshEnergyPreview() {
+    var preview = foodEl("parentEnergyPreview");
+    var qty = foodEl("parentEnergyQty");
+    var mates = currentTeamMates();
+    var ids = selectedEnergyIds();
+    var amount = parseUiDeductAmount(qty ? qty.value : "");
+    var i, j, row, next, lines = [];
+    if (!preview) return;
+    if (!mates.length) {
+      preview.textContent = "而家隊伍冇寵物。未能扣減能量。";
+      return;
+    }
+    if (!ids.length) {
+      preview.textContent = "請剔選要扣減能量嘅隊友。";
+      return;
+    }
+    if (amount == null) {
+      preview.textContent = "請輸入 1 至 100 嘅整數。";
+      return;
+    }
+    for (i = 0; i < ids.length; i++) {
+      row = null;
+      for (j = 0; j < mates.length; j++) {
+        if ((mates[j].id | 0) === (ids[i] | 0)) { row = mates[j]; break; }
+      }
+      if (!row) continue;
+      next = Number(row.energy) - amount;
+      if (!(next > 1e-8)) next = 0;
+      lines.push(
+        (row.name || ("寵物 " + row.id)) + " " + energyTextUi(row.energy) + " → " + energyTextUi(next) +
+        (Number(row.energy) + 1e-9 < amount ? "（要求扣 " + amount + "，實際只扣 " + energyTextUi(Math.max(0, Number(row.energy))) + "）" : "") +
+        "，HP " + energyTextUi(row.hp) + " 不變" +
+        (next <= 0 ? "。能量到 0 之後，HP 會按正常倒數，並可能逃走" : "")
+      );
+    }
+    preview.textContent = lines.length ? ("預覽：" + lines.join("；")) : "請剔選要扣減能量嘅隊友。";
+  }
+
+  function paintEnergyList() {
+    var box = foodEl("parentEnergyList");
+    var mates = currentTeamMates();
+    var keep = {};
+    var i, id, lab, inp, span;
+    if (!box) return;
+    selectedEnergyIds().forEach(function (n) { keep[n] = 1; });
+    box.innerHTML = "";
+    if (!mates.length) {
+      box.textContent = "而家隊伍冇寵物。";
+      refreshEnergyPreview();
+      return;
+    }
+    for (i = 0; i < mates.length; i++) {
+      id = mates[i].id | 0;
+      lab = root.document.createElement("label");
+      inp = root.document.createElement("input");
+      inp.type = "checkbox";
+      inp.setAttribute("data-energy-pet", String(id));
+      if (keep[id]) inp.checked = true;
+      span = root.document.createElement("span");
+      span.textContent = (mates[i].name || ("寵物 " + id)) + "　能量 " + energyTextUi(mates[i].energy);
+      lab.appendChild(inp);
+      lab.appendChild(span);
+      box.appendChild(lab);
+    }
+    refreshEnergyPreview();
+  }
+
+  function paintEnergyMode() {
+    var title = $("reset37Title");
+    var body = $("reset37Body");
+    var cancelBtn = $("reset37Cancel");
+    var goBtn = $("reset37Go");
+    var warn = $("reset37Warn");
+    var foodBtn = foodEl("reset37Food");
+    var energyBtn = foodEl("reset37Energy");
+    var foodPanel = foodEl("parentFood41");
+    var panel = foodEl("parentEnergyPanel");
+    var bak = foodEl("cardBak38Panel");
+    var setup = false;
+    var submit;
+    try {
+      if (root.Care && typeof root.Care.needsParentSetup === "function") setup = !!root.Care.needsParentSetup();
+    } catch (e) { setup = false; }
+    if (title) title.textContent = "扣減能量";
+    if (body) body.textContent = setup
+      ? "請先用「添加糧食」設定家長密碼。未設定之前唔會扣減能量。"
+      : "每次扣減都要再輸入家長密碼。只會扣減而家隊伍揀中寵物嘅能量，HP 唔會即時減少。";
+    if (warn) warn.hidden = true;
+    if (foodBtn) foodBtn.hidden = true;
+    if (energyBtn) energyBtn.hidden = true;
+    if (goBtn) goBtn.hidden = true;
+    if (cancelBtn) {
+      cancelBtn.hidden = true;
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = "返回";
+    }
+    if (bak) bak.hidden = true;
+    if (foodPanel) foodPanel.hidden = true;
+    if (panel) panel.hidden = false;
+    submit = foodEl("parentEnergyGo");
+    if (submit) {
+      submit.disabled = !!energyBusy;
+      submit.textContent = "確認扣減";
+    }
+    paintEnergyList();
+    fitFoodKeyboard();
+  }
+
+  function openEnergyMode() {
+    foodMode = false;
+    foodBusy = false;
+    energyMode = true;
+    energyBusy = false;
+    clearFoodSecrets();
+    clearEnergyControls();
+    setFoodStatus("");
+    setEnergyStatus("");
+    paintEnergyMode();
+    focusSafe(foodEl("parentEnergyQty") || foodEl("parentEnergyPw"));
+  }
+
+  function closeEnergyMode() {
+    energyMode = false;
+    energyBusy = false;
+    clearEnergyControls();
+    setEnergyStatus("");
+    var panel = foodEl("parentEnergyPanel");
+    if (panel) panel.hidden = true;
+    paint();
+  }
+
+  function submitEnergy() {
+    var qty = foodEl("parentEnergyQty");
+    var pw = foodEl("parentEnergyPw");
+    var submit = foodEl("parentEnergyGo");
+    var amount, password, ids;
+    if (!energyMode || energyBusy) return;
+    if (!root.Care || typeof root.Care.parentDeductEnergy !== "function") {
+      setEnergyStatus("未能扣減能量。");
+      clearEnergySecrets();
+      return;
+    }
+    ids = selectedEnergyIds();
+    amount = qty ? qty.value : "";
+    password = pw ? pw.value : "";
+    if (!currentTeamMates().length) {
+      setEnergyStatus("而家隊伍冇寵物，未能扣減能量。");
+      clearEnergySecrets();
+      refreshEnergyPreview();
+      return;
+    }
+    if (!ids.length) {
+      setEnergyStatus("請剔選要扣減能量嘅隊友。");
+      refreshEnergyPreview();
+      return;
+    }
+    energyBusy = true;
+    if (submit) submit.disabled = true;
+    Promise.resolve(root.Care.parentDeductEnergy(ids, amount, password)).then(function (res) {
+      res = res || {};
+      energyBusy = false;
+      if (submit) submit.disabled = false;
+      if (res.ok) {
+        clearEnergyControls();
+        paintEnergyMode();
+        setEnergyStatus("已扣減能量 " + (res.message || ""));
+      } else {
+        clearEnergySecrets();
+        paintEnergyMode();
+        setEnergyStatus(res.message || "未能完成。");
+      }
+    }, function () {
+      clearEnergySecrets();
+      energyBusy = false;
+      if (submit) submit.disabled = false;
+      setEnergyStatus("未能完成。");
+    });
   }
 
   function submitFood() {
@@ -13027,6 +13492,10 @@
       paintFoodMode();
       return;
     }
+    if (energyMode) {
+      paintEnergyMode();
+      return;
+    }
 
     if (step === 0) {
       title.textContent = "家長設定";
@@ -13037,14 +13506,18 @@
       goBtn.hidden = false;
       cancelBtn.textContent = "取消";
       if ($("reset37Food")) $("reset37Food").hidden = false;
+      if ($("reset37Energy")) $("reset37Energy").hidden = false;
       if ($("parentFood41")) $("parentFood41").hidden = true;
+      if ($("parentEnergyPanel")) $("parentEnergyPanel").hidden = true;
       if ($("cardBak38Panel")) $("cardBak38Panel").hidden = false;
       setStatus("");
       focusSafe(cancelBtn);
       return;
     }
     if ($("reset37Food")) $("reset37Food").hidden = true;
+    if ($("reset37Energy")) $("reset37Energy").hidden = true;
     if ($("parentFood41")) $("parentFood41").hidden = true;
+    if ($("parentEnergyPanel")) $("parentEnergyPanel").hidden = true;
 
     if (warn) warn.hidden = false;
 
@@ -13084,7 +13557,10 @@
     wiping = false;
     foodMode = false;
     foodBusy = false;
+    energyMode = false;
+    energyBusy = false;
     clearFoodSecrets();
+    clearEnergyControls();
     mask.classList.add("show");
     mask.setAttribute("aria-hidden", "false");
     paint();
@@ -13097,8 +13573,12 @@
     wiping = false;
     foodMode = false;
     foodBusy = false;
+    energyMode = false;
+    energyBusy = false;
     clearFoodSecrets();
+    clearEnergyControls();
     if ($("parentFood41")) $("parentFood41").hidden = true;
+    if ($("parentEnergyPanel")) $("parentEnergyPanel").hidden = true;
     if (mask) {
       mask.classList.remove("show");
       mask.setAttribute("aria-hidden", "true");
@@ -13111,6 +13591,10 @@
   function cancelConfirm() {
     if (foodMode) {
       closeFoodMode();
+      return;
+    }
+    if (energyMode) {
+      closeEnergyMode();
       return;
     }
     closeDialog();
@@ -13138,7 +13622,7 @@
 
   function onGo() {
     var goBtn = $("reset37Go");
-    if (foodMode) return;
+    if (foodMode || energyMode) return;
     if (step === 0) {
       step = 1;
       paint();
@@ -13172,6 +13656,7 @@
     if (ev.key === "Enter") {
       if (typeof ev.preventDefault === "function") ev.preventDefault();
       if (foodMode) submitFood();
+      else if (energyMode) submitEnergy();
     }
   }
 
@@ -13202,9 +13687,11 @@
       "#reset37Go.reset37-final{background:linear-gradient(180deg,#ff6b5a,#9d1f1f)}",
       "#reset37Go:disabled{opacity:.55;filter:grayscale(.2)}",
       "#reset37Cancel:active,#reset37Go:active{transform:translateY(2px);box-shadow:0 2px 0 #0c2344}",
-      "@media (max-width:420px){#reset37Title{font-size:20px}#reset37Cancel,#reset37Go,#reset37Food,#parentFood41Go,#parentFood41Back{font-size:16px}}",
-      "#reset37Food{flex:1 1 140px;min-height:52px;min-width:0;max-width:100%;box-sizing:border-box;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;padding:8px 12px;box-shadow:0 4px 0 #0c2344;background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
-      "#reset37Food[hidden],#parentFood41[hidden],#parentFood41Pw2Wrap[hidden]{display:none}",
+      "@media (max-width:420px){#reset37Title{font-size:20px}#reset37Cancel,#reset37Go,#reset37Food,#reset37Energy,#parentFood41Go,#parentFood41Back,#parentEnergyGo,#parentEnergyBack{font-size:16px}}",
+      "#reset37Food,#reset37Energy{flex:1 1 140px;min-height:52px;min-width:0;max-width:100%;box-sizing:border-box;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;padding:8px 12px;box-shadow:0 4px 0 #0c2344}",
+      "#reset37Food{background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
+      "#reset37Energy{background:linear-gradient(180deg,#ffd3a8,#e0893a);color:#4a2208}",
+      "#reset37Food[hidden],#reset37Energy[hidden],#parentFood41[hidden],#parentFood41Pw2Wrap[hidden],#parentEnergyPanel[hidden]{display:none}",
       "#parentFood41{margin:0 0 10px;padding:10px;border:2px solid #c4a484;border-radius:16px;background:#fffaf0;box-sizing:border-box;max-width:100%}",
       "#parentFood41Bal{font-size:18px;font-weight:900;color:#0c2344;margin:0 0 8px}",
       "#parentFood41Qty,#parentFood41Pw,#parentFood41Pw2{display:block;width:100%;max-width:100%;min-height:48px;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;padding:8px 12px;font:inherit;font-size:16px;margin:0 0 8px;background:#fff;color:#102044}",
@@ -13214,7 +13701,21 @@
       "#parentFood41Go{background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
       "#parentFood41Back{background:linear-gradient(180deg,#fff,#d7ecff);color:#0c2344}",
       "#parentFood41Status{min-height:1.3em;font-size:14px;color:#8a1f12;margin:0 0 8px}",
-      "#parentFood41 label{display:block;font-size:14px;font-weight:800;color:#24548c;margin:0 0 4px}"
+      "#parentFood41 label{display:block;font-size:14px;font-weight:800;color:#24548c;margin:0 0 4px}",
+      "#parentEnergyPanel{margin:0 0 10px;padding:10px;border:2px solid #c4a484;border-radius:16px;background:#fffaf0;box-sizing:border-box;max-width:100%}",
+      "#parentEnergyList{margin:0 0 8px}",
+      "#parentEnergyList label{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#0c2344;margin:0 0 6px}",
+      "#parentEnergyList input{width:22px;height:22px}",
+      "#parentEnergyQty,#parentEnergyPw{display:block;width:100%;max-width:100%;min-height:48px;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;padding:8px 12px;font:inherit;font-size:16px;margin:0 0 8px;background:#fff;color:#102044}",
+      "#parentEnergyQuick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}",
+      "#parentEnergyQuick button{flex:1 1 72px;min-height:44px;border:2px solid #0c2344;border-radius:14px;font:inherit;font-weight:900;background:linear-gradient(180deg,#fff,#efe4c8);color:#0c2344}",
+      "#parentEnergyGo,#parentEnergyBack{display:block;width:100%;min-height:48px;margin:0 0 8px;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;box-shadow:0 4px 0 #0c2344}",
+      "#parentEnergyGo{background:linear-gradient(180deg,#ffd3a8,#e0893a);color:#4a2208}",
+      "#parentEnergyBack{background:linear-gradient(180deg,#fff,#d7ecff);color:#0c2344}",
+      "#parentEnergyStatus,#parentEnergyPreview{min-height:1.3em;font-size:14px;margin:0 0 8px;overflow-wrap:anywhere;word-break:break-word}",
+      "#parentEnergyStatus{color:#8a1f12}",
+      "#parentEnergyPreview{color:#24548c;font-weight:800}",
+      "#parentEnergyPanel > label{display:block;font-size:14px;font-weight:800;color:#24548c;margin:0 0 4px}"
     ].join("");
     head = doc.head || (doc.getElementsByTagName && doc.getElementsByTagName("head")[0]) || doc.body;
     if (head && head.appendChild) head.appendChild(style);
@@ -13268,6 +13769,10 @@
     foodBtn.type = "button";
     foodBtn.id = "reset37Food";
     foodBtn.textContent = "添加糧食";
+    var energyBtn = doc.createElement("button");
+    energyBtn.type = "button";
+    energyBtn.id = "reset37Energy";
+    energyBtn.textContent = "扣減能量";
     var foodPanel = doc.createElement("div");
     foodPanel.id = "parentFood41";
     foodPanel.hidden = true;
@@ -13282,7 +13787,21 @@
       '<p id="parentFood41Status" aria-live="polite"></p>' +
       '<button type="button" id="parentFood41Go">確認添加</button>' +
       '<button type="button" id="parentFood41Back">返回</button>';
+    var energyPanel = doc.createElement("div");
+    energyPanel.id = "parentEnergyPanel";
+    energyPanel.hidden = true;
+    energyPanel.innerHTML = '<div id="parentEnergyList"></div>' +
+      '<label for="parentEnergyQty">每隻扣減</label>' +
+      '<input id="parentEnergyQty" inputmode="numeric" maxlength="3" autocomplete="off">' +
+      '<div id="parentEnergyQuick"><button type="button" data-energy-qty="20">20</button></div>' +
+      '<p id="parentEnergyPreview" aria-live="polite"></p>' +
+      '<label for="parentEnergyPw">家長密碼</label>' +
+      '<input id="parentEnergyPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<p id="parentEnergyStatus" aria-live="polite"></p>' +
+      '<button type="button" id="parentEnergyGo">確認扣減</button>' +
+      '<button type="button" id="parentEnergyBack">取消</button>';
     actions.appendChild(foodBtn);
+    actions.appendChild(energyBtn);
     actions.appendChild(cancelBtn);
     actions.appendChild(goBtn);
     sheet.appendChild(title);
@@ -13290,6 +13809,7 @@
     sheet.appendChild(warn);
     sheet.appendChild(status);
     sheet.appendChild(foodPanel);
+    sheet.appendChild(energyPanel);
     sheet.appendChild(actions);
     mask.appendChild(sheet);
     (doc.body || doc.documentElement).appendChild(mask);
@@ -13307,6 +13827,11 @@
       if (step !== 0 || wiping) return;
       openFoodMode();
     });
+    energyBtn.addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (step !== 0 || wiping) return;
+      openEnergyMode();
+    });
     foodPanel.addEventListener("click", function (ev) {
       var t = ev && ev.target;
       var q;
@@ -13322,6 +13847,27 @@
     if ($("parentFood41Back")) $("parentFood41Back").addEventListener("click", function (ev) {
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       closeFoodMode();
+    });
+    energyPanel.addEventListener("change", function () { refreshEnergyPreview(); });
+    energyPanel.addEventListener("input", function () { refreshEnergyPreview(); });
+    energyPanel.addEventListener("click", function (ev) {
+      var t = ev && ev.target;
+      var q;
+      if (!t) return;
+      q = t.getAttribute && t.getAttribute("data-energy-qty");
+      if (q && $("parentEnergyQty")) {
+        $("parentEnergyQty").value = q;
+        refreshEnergyPreview();
+      }
+    });
+    energyPanel.addEventListener("focusin", function () { later(fitFoodKeyboard, 50); });
+    if ($("parentEnergyGo")) $("parentEnergyGo").addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      submitEnergy();
+    });
+    if ($("parentEnergyBack")) $("parentEnergyBack").addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      closeEnergyMode();
     });
     mask.addEventListener("click", onMaskClick);
     try {
@@ -13394,11 +13940,13 @@
     cancel: cancelConfirm,
     step: function () { return step; },
     requestReset: function () {
-      if (foodMode) return;
+      if (foodMode || energyMode) return;
       if (step === 0) onGo();
     },
     foodMode: function () { return !!foodMode; },
+    energyMode: function () { return !!energyMode; },
     openFood: function () { if (step === 0) openFoodMode(); },
+    openEnergy: function () { if (step === 0) openEnergyMode(); },
     confirm: function () { onGo(); },
     isGoDisabled: function () {
       var btn = $("reset37Go");
@@ -16990,7 +17538,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">4.2</span>
+<span id="relBadge" aria-hidden="true">4.3</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

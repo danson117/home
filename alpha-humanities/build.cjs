@@ -8,18 +8,47 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.20";
-const KARSON_RELEASE = "4.2";
-const TITLE = "小五人文科大冒險";
+const VERSION = "5.22";
+const KARSON_RELEASE = "4.3";
+const TITLE = "Pokémon 大冒險";
+const DECK_LABEL = "小五人文科及科學";
 const CACHE = "?v=" + VERSION;
-const OFFICIAL_TOPICS = ["天天好心情", "人際關係", "遇到危機時", "香港的經濟發展", "不同行業的發展"];
-const OFFICIAL_LESSONS = [3, 4, 5, 8, 9];
-const OFFICIAL_LANDS = ["森林", "沙灘", "花海", "秋林", "雪地"];
+const HUM_TOPICS = ["天天好心情", "人際關係", "遇到危機時", "香港的經濟發展", "不同行業的發展"];
+const HUM_LESSONS = [3, 4, 5, 8, 9];
+const HUM_LANDS = ["森林", "沙灘", "花海", "秋林", "雪地"];
+const SCI_TOPICS = ["青春期的轉變", "呼吸系統和消化系統", "微生物放大鏡", "抗生素的應用", "空氣的特性"];
+const SCI_LESSONS = [1, 3, 4, 5, 6];
+const SCI_LANDS = [5, 6, 7, 8, 9];
+const OFFICIAL_TOPICS = HUM_TOPICS.concat(SCI_TOPICS);
+const OFFICIAL_LESSONS = HUM_LESSONS.concat(SCI_LESSONS);
+const OFFICIAL_LANDS = HUM_LANDS.concat(["暮色", "水晶洞", "星空", "竹林", "珊瑚灣"]);
+const LEGACY_N = 86;
+const LEGACY_CORE_HASH = "91b2472889d7cdf5fa177831b3a10610615f433cae505b498ce78b26c46a79c3";
+const LEGACY_IDS = ["l3-01","l3-02","l3-03","l3-04","l3-05","l3-06","l3-07","l3-08","l3-09","l3-10","l3-11","l3-12","l3-13","l3-14","l3-15","l3-16","l4-01","l4-02","l4-03","l4-04","l4-05","l4-06","l4-07","l4-08","l4-09","l4-10","l4-11","l4-12","l4-13","l4-14","l4-15","l4-16","l4-17","l4-18","l5-01","l5-02","l5-03","l5-04","l5-05","l5-06","l5-07","l5-08","l5-10","l5-11","l5-12","l5-13","l5-14","l5-15","l5-16","l5-17","l5-18","l8-01","l8-02","l8-03","l8-04","l8-05","l8-06","l8-07","l8-08","l8-09","l8-10","l8-11","l8-12","l8-13","l8-14","l8-15","l8-16","l8-17","l8-18","l9-01","l9-02","l9-03","l9-04","l9-05","l9-06","l9-07","l9-08","l9-09","l9-10","l9-11","l9-12","l9-13","l9-14","l9-15","l9-16","l9-17"];
+const LEGACY_TITLES = ["情緒與態度","問題持續","壓力來源","面對情緒","欺凌應對","情緒持續","欺凌行為","欺凌種類","相處底線","測驗與吵架","減壓方法","被威脅","叫人別玩","四種來源","舒緩方法","現場處理","減少紛爭","朋友相處","面對朋友","相處技巧","認識自己","良好關係","朋友應有表現","看待自己","維持關係","不當要求","多角度看自己","三種做法","誰的做法正確","兩個情境","與父母相處","與父母爭執","發揮與改善","待人態度","交往須知","網上交友","陌生邀約","自我防衛","行為界定","當事感受","應對步驟","身體接觸","網友邀約","單獨見面","網上支援機構","情緒出路","逆境支援","可求助對象","面對挫折","人生態度","離開現場後","發展條件","交通角色","運輸建設","理財原則","享用公共服務","五項因素","政府收支","依法編訂收支","使用服務","吸引投資","往來便利","法律制度","優惠措施","財政原則","圖書館借書","無人納稅","政府主要收入","公共開支項目","主要工業","工業的變化","主要行業","政府支援","新興行業","資源投放","消費轉變","本地行業","七十年代","國家政策","政府推動","工業年代","行業年代","職位需求","企業招聘","科研支援","預留撥款"];
 
 function officialLessonLabel(index) {
   index = index | 0;
   if (index < 0 || index >= OFFICIAL_LESSONS.length) fail("lesson label index");
-  return "第" + OFFICIAL_LESSONS[index] + "課 " + OFFICIAL_TOPICS[index];
+  if (index < HUM_TOPICS.length) return "第" + HUM_LESSONS[index] + "課 " + HUM_TOPICS[index];
+  return "科學第" + SCI_LESSONS[index - HUM_TOPICS.length] + "課 " + SCI_TOPICS[index - HUM_TOPICS.length];
+}
+
+function officialIdPrefix(index) {
+  index = index | 0;
+  if (index < 0 || index >= OFFICIAL_LESSONS.length) fail("lesson id prefix");
+  if (index < HUM_TOPICS.length) return "l" + HUM_LESSONS[index] + "-";
+  return "s" + SCI_LESSONS[index - HUM_TOPICS.length] + "-";
+}
+
+function coreRecord(q) {
+  return {
+    id: q && q.id,
+    topic: q && q.topic,
+    title: q && q.title,
+    parts: q && q.parts,
+    answers: q && q.answers
+  };
 }
 
 function maskedStem(parts) {
@@ -159,8 +188,12 @@ function assertOfficialDeck(list, deck) {
   let i, q, topic, id, lesson, n, expect, stem, ai, pi, ans, part, title;
   if (String(deck.id || "") !== "p5-hum") fail("official deck id");
   if (deck.trial) fail("official deck still trial");
-  if (String(deck.label || "") !== "小五人文科") fail("official deck label");
+  if (String(deck.label || "") !== DECK_LABEL) fail("official deck label");
+  if (list.length <= LEGACY_N) fail("official deck missing appended science questions");
+  if (LEGACY_IDS.length !== LEGACY_N || LEGACY_TITLES.length !== LEGACY_N) fail("legacy freeze length");
   OFFICIAL_TOPICS.forEach(function (name) { counts[name] = 0; });
+  const crypto = require("crypto");
+  const legacyCore = [];
   for (i = 0; i < list.length; i++) {
     q = list[i];
     topic = String(q.topic);
@@ -173,8 +206,16 @@ function assertOfficialDeck(list, deck) {
     if (seenTitle[title]) fail("duplicate title \"" + title + "\" " + seenTitle[title] + " / " + id);
     seenTitle[title] = id;
     lesson = OFFICIAL_LESSONS[OFFICIAL_TOPICS.indexOf(topic)];
-    expect = "l" + lesson + "-";
+    expect = officialIdPrefix(OFFICIAL_TOPICS.indexOf(topic));
     if (id.indexOf(expect) !== 0) fail("id " + id + " not in lesson " + lesson);
+    if (i < LEGACY_N) {
+      if (HUM_TOPICS.indexOf(topic) < 0) fail("legacy slot " + i + " not humanities");
+      if (id !== LEGACY_IDS[i]) fail("legacy id " + i + " " + id);
+      if (title !== LEGACY_TITLES[i]) fail("legacy title " + i + " " + title);
+      legacyCore.push(coreRecord(q));
+    } else if (SCI_TOPICS.indexOf(topic) < 0) {
+      fail("appended question " + id + " not science");
+    }
     if (!Array.isArray(q.answers) || q.answers.length < 2 || q.answers.length > 3) {
       fail("official " + id + " needs 2-3 answers");
     }
@@ -193,6 +234,15 @@ function assertOfficialDeck(list, deck) {
     if (seenStem[stem]) fail("duplicate masked stem " + seenStem[stem] + " / " + id);
     seenStem[stem] = id;
     counts[topic] += 1;
+  }
+  if (crypto.createHash("sha256").update(JSON.stringify(legacyCore)).digest("hex") !== LEGACY_CORE_HASH) {
+    fail("legacy 86 records changed");
+  }
+  n = 0;
+  for (i = LEGACY_N; i < list.length; i++) {
+    topic = String(list[i].topic);
+    while (n < SCI_TOPICS.length && topic !== SCI_TOPICS[n]) n += 1;
+    if (n >= SCI_TOPICS.length) fail("science topics out of order at " + list[i].id);
   }
   for (i = 0; i < OFFICIAL_TOPICS.length; i++) {
     n = counts[OFFICIAL_TOPICS[i]] | 0;
@@ -619,6 +669,42 @@ function rewriteQuiz(html, trial) {
   return html;
 }
 
+function rewriteSaveCompat(html, trial) {
+  html = replaceOnce(
+    html,
+    "    if (raw.marks && raw.marks.length) {\n      applyMarksByWords(st.marks, raw.marks, raw.words);\n    }",
+    "    if (raw.marks && raw.marks.length) {\n      applyMarksByWords(st.marks, raw.marks, raw.words);\n    }\n    if (st.marks.length !== n) {\n      while (st.marks.length < n) st.marks.push(0);\n      if (st.marks.length > n) st.marks = st.marks.slice(0, n);\n    }",
+    "pad restored marks"
+  );
+  html = replaceOnce(
+    html,
+    "  function ensureHard(round) {\n    var n = nWords();\n    var r = round === 2 ? 2 : 1;\n    var order = state.hardOrder[r];\n    var seed, i, ok;\n    if (order && order.length === n) {\n      ok = true;\n      for (i = 0; i < n; i++) {\n        if ((order[i] | 0) !== order[i] || order[i] < 0 || order[i] >= n) {\n          ok = false;\n          break;\n        }\n      }\n      if (ok && uniqInts(order, 0, n - 1).length === n) return order;\n    }\n    seed = state.hardSeed[r] >>> 0;\n    if (!seed) {\n      seed = ((Date.now() ^ (r * 2654435761) ^ (n * 97)) >>> 0) || 1;\n      state.hardSeed[r] = seed;\n    }\n    order = shuffle(rangeIds(n), mulberry32(seed));\n    state.hardOrder[r] = order;\n    return order;\n  }",
+    "  function hardOrderOk(order, n) {\n    var i;\n    if (!order || order.length !== n) return false;\n    for (i = 0; i < n; i++) {\n      if ((order[i] | 0) !== order[i] || order[i] < 0 || order[i] >= n) return false;\n    }\n    return uniqInts(order, 0, n - 1).length === n;\n  }\n  function extendHardOrder(order, n) {\n    var oldN, i, seen, next;\n    if (!order || !order.length) return null;\n    oldN = order.length;\n    if (!(oldN > 0) || oldN >= n) return null;\n    if (!hardOrderOk(order, oldN)) return null;\n    seen = {};\n    next = order.slice();\n    for (i = 0; i < oldN; i++) seen[order[i] | 0] = 1;\n    for (i = 0; i < n; i++) {\n      if (!seen[i]) next.push(i);\n    }\n    return next.length === n && hardOrderOk(next, n) ? next : null;\n  }\n  function ensureHard(round) {\n    var n = nWords();\n    var r = round === 2 ? 2 : 1;\n    var order = state.hardOrder[r];\n    var seed;\n    if (hardOrderOk(order, n)) return order;\n    order = extendHardOrder(order, n);\n    if (order) {\n      state.hardOrder[r] = order;\n      return order;\n    }\n    seed = state.hardSeed[r] >>> 0;\n    if (!seed) {\n      seed = ((Date.now() ^ (r * 2654435761) ^ (n * 97)) >>> 0) || 1;\n      state.hardSeed[r] = seed;\n    }\n    order = shuffle(rangeIds(n), mulberry32(seed));\n    state.hardOrder[r] = order;\n    return order;\n  }",
+    "extend legacy hardOrder"
+  );
+  if (!trial) {
+    html = replaceOnce(
+      html,
+      "  function syncRoundFromMarks() {\n    if (allReached(2)) state.round = 3;\n    else if (allReached(1)) state.round = 2;\n    else state.round = 1;\n  }",
+      "  function legacyReached(mark) {\n    var i;\n    if (state.marks.length <= " + LEGACY_N + ") return allReached(mark);\n    for (i = 0; i < " + LEGACY_N + "; i++) {\n      if ((state.marks[i] | 0) < mark) return false;\n    }\n    return true;\n  }\n  function scienceOutstanding() {\n    var i;\n    if (state.marks.length <= " + LEGACY_N + ") return false;\n    for (i = " + LEGACY_N + "; i < state.marks.length; i++) {\n      if ((state.marks[i] | 0) < 2) return true;\n    }\n    return false;\n  }\n  function keepAppendedRound() {\n    return (state.round | 0) >= 2 && legacyReached(1) && scienceOutstanding();\n  }\n  function syncRoundFromMarks() {\n    if (allReached(2)) state.round = 3;\n    else if (allReached(1)) state.round = 2;\n    else if (keepAppendedRound()) state.round = 2;\n    else state.round = 1;\n  }",
+      "keep round2 while science outstanding"
+    );
+    html = replaceOnce(
+      html,
+      "    if (repairMarks(state.marks)) state.round = 1;\n    if (state.round < 3) {\n      if (allReached(2)) state.round = 3;\n      else if (allReached(1) && state.round < 2) state.round = 2;\n      else if (!allReached(1) && state.round > 1) state.round = 1;\n    }",
+      "    if (repairMarks(state.marks)) state.round = 1;\n    syncRoundFromMarks();",
+      "reopen round after appended lessons"
+    );
+    html = replaceOnce(
+      html,
+      "      state.marks[id] = target();",
+      "      state.marks[id] = Math.min(old + 1, target());",
+      "judge increment one star"
+    );
+  }
+  return html;
+}
+
 function assertOutput(html, K, trial) {
   mustHave(html, TITLE, "title");
   mustHave(html, "../Alpha_Learn.html", "return link");
@@ -656,7 +742,14 @@ function assertOutput(html, K, trial) {
     mustHave(html, "撳一隻精靈，答填充題。答啱 5 題就有徽章！", "official hint");
     mustHave(html, officialLessonLabel(0), "lesson 3 label");
     mustHave(html, "id=\"locName\">" + officialLessonLabel(0), "locName lesson once");
-    mustHave(html, "id=\"locMeta\">" + OFFICIAL_LANDS[0] + " · 第1輪 0/0", "locMeta region");
+    mustHave(html, "id=\"locMeta\">" + HUM_LANDS[0] + " · 第1輪 0/0", "locMeta region");
+    mustHave(html, "function extendHardOrder(order, n)", "legacy hardOrder extend");
+    mustHave(html, "function keepAppendedRound()", "keep round2 while science outstanding");
+    mustHave(html, "syncRoundFromMarks();", "boot uses syncRoundFromMarks");
+    mustHave(html, "state.marks[id] = Math.min(old + 1, target());", "judge increment one star");
+    mustHave(html, "while (st.marks.length < n) st.marks.push(0);", "pad restored marks");
+    mustHave(html, "<title>" + TITLE + "</title>", "document title");
+    mustHave(html, "apple-mobile-web-app-title\" content=\"" + TITLE + "\"", "apple title");
     mustHave(html, "((T && T.mode === \"hard\") ? (L[lv] || \"森林\") : (P[lv] || L[lv] || \"森林\"))", "easy locName lesson");
     mustHave(html, "((T && T.mode === \"hard\") ? \"混合挑戰\" : (L[lv] || \"\"))", "easy locMeta region");
     if (html.indexOf("((T && T.mode === \"hard\") ? \"混合挑戰\" : P[lv])") >= 0) fail("easy locMeta still repeats lesson");
@@ -729,6 +822,7 @@ function main() {
   html = disableLegacy(html);
   html = rewriteCopy(html, q.trial);
   html = rewriteQuiz(html, q.trial);
+  html = rewriteSaveCompat(html, q.trial);
   assertOutput(html, K, q.trial);
 
   const destDir = args.outDir

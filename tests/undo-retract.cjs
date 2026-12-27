@@ -348,14 +348,16 @@ function testAlpha(htmlPath, dir) {
   const qsrc = fs.readFileSync(path.join(dir, "questions.js"), "utf8");
   const officialDeck = qsrc.indexOf('id: "p5-hum"') >= 0 && qsrc.indexOf("trial: false") >= 0;
   if (officialDeck) {
-    check("alpha official questions", wordN === 86, "n=" + wordN);
+    check("alpha official questions keep first 86", wordN > 86, "n=" + wordN);
     const sandbox = { window: {} };
     sandbox.window.window = sandbox.window;
     vm.runInNewContext(qsrc, sandbox, { filename: "questions.js" });
     const list = sandbox.window.AlphaQuestions || [];
-    let blanks = 0;
-    list.forEach((q) => { blanks += Array.isArray(q.answers) ? q.answers.length : 0; });
-    check("alpha official blanks 219", blanks === 219, "blanks=" + blanks);
+    let firstBlanks = 0;
+    list.slice(0, 86).forEach((q) => { firstBlanks += Array.isArray(q.answers) ? q.answers.length : 0; });
+    check("alpha official first 86 blanks 219", firstBlanks === 219, "blanks=" + firstBlanks);
+    check("alpha official first qid l3-01", list[0] && list[0].id === "l3-01", list[0] && list[0].id);
+    check("alpha official index 85 qid l9-17", list[85] && list[85].id === "l9-17", list[85] && list[85].id);
   } else check("alpha 1 question", wordN === 1, "n=" + wordN);
   check("alpha retract api", typeof T.retract === "function");
   const id = 0;

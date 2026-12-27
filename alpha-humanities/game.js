@@ -1,16 +1,22 @@
-/* Alpha 人文科：填充題整合。地圖、兩輪、獎勵、寵物沿用原遊戲。 */
+/* Alpha 人文科及科學：填充題整合。地圖、兩輪、獎勵、寵物沿用原遊戲。 */
 (function (root) {
   "use strict";
 
   var LAND_FOREST = 0;
   var LAND_SNOW = 4;
   var NLV = 11;
+  var LEGACY_N = 86;
   var OFFICIAL_LESSONS = [
-    { land: 0, lesson: 3, topic: "天天好心情" },
-    { land: 1, lesson: 4, topic: "人際關係" },
-    { land: 2, lesson: 5, topic: "遇到危機時" },
-    { land: 3, lesson: 8, topic: "香港的經濟發展" },
-    { land: 4, lesson: 9, topic: "不同行業的發展" }
+    { land: 0, lesson: 3, topic: "天天好心情", sci: false },
+    { land: 1, lesson: 4, topic: "人際關係", sci: false },
+    { land: 2, lesson: 5, topic: "遇到危機時", sci: false },
+    { land: 3, lesson: 8, topic: "香港的經濟發展", sci: false },
+    { land: 4, lesson: 9, topic: "不同行業的發展", sci: false },
+    { land: 5, lesson: 1, topic: "青春期的轉變", sci: true },
+    { land: 6, lesson: 3, topic: "呼吸系統和消化系統", sci: true },
+    { land: 7, lesson: 4, topic: "微生物放大鏡", sci: true },
+    { land: 8, lesson: 5, topic: "抗生素的應用", sci: true },
+    { land: 9, lesson: 6, topic: "空氣的特性", sci: true }
   ];
   var FILL_STYLE_ID = "alpha-fill-css";
   var TONE_COUNT = 6;
@@ -42,16 +48,35 @@
   }
 
   function lessonLabel(spec) {
+    if (spec && spec.sci) return "科學第" + spec.lesson + "課 " + spec.topic;
     return "第" + spec.lesson + "課 " + spec.topic;
   }
 
-  function officialLandOfTopic(topic) {
+  function officialSpecOfTopic(topic) {
     var i;
     topic = String(topic || "");
     for (i = 0; i < OFFICIAL_LESSONS.length; i++) {
-      if (OFFICIAL_LESSONS[i].topic === topic) return OFFICIAL_LESSONS[i].land;
+      if (OFFICIAL_LESSONS[i].topic === topic) return OFFICIAL_LESSONS[i];
     }
-    return -1;
+    return null;
+  }
+
+  function officialLandOfTopic(topic) {
+    var spec = officialSpecOfTopic(topic);
+    return spec ? spec.land : -1;
+  }
+
+  function officialIdPrefix(spec) {
+    if (!spec) return "";
+    return (spec.sci ? "s" : "l") + spec.lesson + "-";
+  }
+
+  function officialQuestionOk(q) {
+    var spec;
+    if (!validQuestion(q)) return false;
+    spec = officialSpecOfTopic(q.topic);
+    if (!spec) return false;
+    return String(q.id).indexOf(officialIdPrefix(spec)) === 0;
   }
 
   function keyPrefix() {
@@ -117,7 +142,9 @@
     list = list || questions();
     for (i = 0; i < list.length; i++) {
       q = list[i];
-      if (!validQuestion(q)) continue;
+      if (officialDeck()) {
+        if (!validQuestion(q) || officialLandOfTopic(q.topic) < 0) continue;
+      } else if (!validQuestion(q)) continue;
       topics = [];
       if (officialDeck()) {
         land = officialLandOfTopic(q.topic);
@@ -550,6 +577,9 @@
     landTopics: landTopics,
     officialLessons: function () { return OFFICIAL_LESSONS.slice(); },
     officialDeck: officialDeck,
+    officialQuestionOk: officialQuestionOk,
+    officialIdPrefix: officialIdPrefix,
+    legacyCount: function () { return LEGACY_N; },
     buildWords: buildWords,
     questionOf: questionOf,
     titleOf: titleOf,

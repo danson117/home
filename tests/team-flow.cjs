@@ -65,7 +65,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.2",
+    version: "4.3",
     extraWait: "karson",
   },
   alpha: {
@@ -76,7 +76,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.20",
+    version: "5.22",
     extraWait: "alpha",
   },
 };
@@ -187,7 +187,11 @@ function loadAlphaBank(workspace) {
   list.forEach((q) => {
     blanks += Array.isArray(q.answers) ? q.answers.length : 0;
   });
-  return { deck, list, trial: !!deck.trial, blanks };
+  let firstBlanks = 0;
+  list.slice(0, 86).forEach((q) => {
+    firstBlanks += Array.isArray(q.answers) ? q.answers.length : 0;
+  });
+  return { deck, list, trial: !!deck.trial, blanks, firstBlanks };
 }
 
 function attachConsole(page, bag) {
@@ -971,9 +975,16 @@ async function runGame(page, origin, outDir, results, game, bank) {
   else failCheck(results, prefix + "-migrate-team-hours-only", { migAt, migApply, migAdopted, body: clip(migBody, 240) });
 
   if (game.id === "alpha") {
-    const bankOk = bank && bank.list && bank.list.length === 86 && bank.blanks === 219 && !bank.trial;
-    if (bankOk) passCheck(results, "alpha-official-bank-86-219", { n: bank.list.length, blanks: bank.blanks });
-    else failCheck(results, "alpha-official-bank-86-219", bank && { n: bank.list.length, blanks: bank.blanks, trial: bank.trial });
+    const bankOk =
+      bank &&
+      bank.list &&
+      bank.list.length > 86 &&
+      bank.firstBlanks === 219 &&
+      !bank.trial &&
+      String((bank.deck && bank.deck.id) || "") === "p5-hum" &&
+      String((bank.deck && bank.deck.label) || "") === "小五人文科及科學";
+    if (bankOk) passCheck(results, "alpha-official-bank-86-219", { n: bank.list.length, firstBlanks: bank.firstBlanks, blanks: bank.blanks });
+    else failCheck(results, "alpha-official-bank-86-219", bank && { n: bank.list.length, firstBlanks: bank.firstBlanks, blanks: bank.blanks, trial: bank.trial, id: bank.deck && bank.deck.id, label: bank.deck && bank.deck.label });
   }
 
   await enterFromHub(page, origin, game, results, prefix);

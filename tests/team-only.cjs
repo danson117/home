@@ -497,10 +497,15 @@ function testUnrelated(game, html) {
     vm.createContext(sandbox);
     vm.runInContext(qsrc, sandbox);
     const list = sandbox.AlphaQuestions || [];
-    let blanks = 0;
-    list.forEach((q) => { blanks += (q.answers || []).length; });
-    check("alpha official bank 86/219", list.length === 86 && blanks === 219, "q=" + list.length + " blanks=" + blanks);
-    check("alpha built words stay 86", html.indexOf("root.AlphaQuestions") >= 0 || html.indexOf("AlphaHum.buildWords") >= 0);
+    let firstBlanks = 0;
+    list.slice(0, 86).forEach((q) => { firstBlanks += (q.answers || []).length; });
+    const deck = sandbox.AlphaDeck || {};
+    check(
+      "alpha official bank keeps first 86/219",
+      list.length > 86 && firstBlanks === 219 && String(deck.id || "") === "p5-hum" && String(deck.label || "") === "小五人文科及科學",
+      "q=" + list.length + " firstBlanks=" + firstBlanks + " id=" + deck.id + " label=" + deck.label
+    );
+    check("alpha built words stay from questions", html.indexOf("root.AlphaQuestions") >= 0 || html.indexOf("AlphaHum.buildWords") >= 0);
   }
 }
 

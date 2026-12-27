@@ -24,6 +24,14 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-27 屋企電腦
 
+- 兩個大冒險合併出街 Karson Learn **4.3**、Alpha Learn **5.22**。家長扣減能量決定：入口同 **添加糧食** 一樣，**地區** → **家長設定** → **扣減能量**。只扣而家 `Trip.team` 一隻或多隻；每隻數量 1 至 100，扣完最低 0。到 0 之後跟正常飢餓，唔即時扣 HP。沿用現有家長保護同 **添加糧食**。存檔鍵全部保留：Karson `xiaolong-v36*`，Alpha `alpha-hum-v36*`。今次出街冇改真實玩家進度，亦冇對真實存檔做扣減；隔離測試只用假 localStorage。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`；重建後 `alpha-humanities/index.html` SHA256 相同。本機 `node tests/parent-energy.cjs`、`node tests/parent-energy-flow.cjs --suite all --out %TEMP%\energy43-release` 兩邊通過，扣減後 status 顯示「已扣減能量」。`tests/team-only.cjs`、`pet-care.cjs`、`undo-retract.cjs`、`spot-rings.cjs` 通過。隔離 headless Edge，唔係真 iPad。冇改 Supabase。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
+- Alpha Learn **5.22** 包含先前本機科學中間版 **5.21** 內容，一次出街。選單同遊戲名 **Pokémon 大冒險**。穩定入口仍係 `Alpha_Learn.html` → `./alpha-humanities/index.html`。題庫：原人文 **86** 題／**219** 空格凍結（id、title、內容同 5.20 `c4e1ae5` 相同），後面追加小五科學 **77** 題，只係第 **1／3／4／5／6** 課，放喺關卡 **5–9**。合計 **86+77=163** 題、**401** 空格。存檔鍵仍係 `alpha-hum-v36*`，試玩仍係 `alpha-hum-demo-`，Karson 仍係 `xiaolong-v36*`。凍結係為咗舊進度對得返頭 86 題；新題只可以追加，title 同 id 要唯一、之後唔改名。困難模式 `hardOrder` 頭 86 次序保留，新題接喺後面。舊存檔人文已全部兩星時，會重開可玩第 2 輪，頭 86 題兩星保留；科學由 0 星，第一次答對變 1，第二次變 2；全部兩星先返完成輪。本機 `node tests/alpha-upgrade.cjs` 對 5.20 fixture 通過；`node tests/alpha-science-bank.cjs` 通過。隔離 `alpha522-final` 官方填充同 `shared43-final` 兩邊 suite 通過。隔離 headless Edge，唔係真 iPad。冇改 Supabase。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
+
+## 2026-12-27 屋企電腦
+
 - 兩個大冒險隊伍照顧出街 Karson Learn **4.2**、Alpha Learn **5.20**。先前錯誤係照顧時間當全部已收養寵物一齊扣；而家只扣實際 `Trip.team`（最多 3）。收藏／板凳凍結，包括舊 `careV:2` 存檔遷移；重新加入唔重置能量／HP／徽章／卡。贏卡同集卡冊都要自己撳 **加入隊伍**，唔會自動入隊或自動換人。未滿 3 直接加入；滿 3 先開寵物屋揀指定隊友，再分開確認或取消；取消／關閉／返回唔改隊伍。確認只換嗰一格。**退出隊伍**返收藏，唔丟資料、唔扣飼料。舊存檔超過 3 隻就保留原本列出嘅有效隊友次序最多 3，其餘留做卡，唔合併、唔改名、唔重置存檔。寵物屋只顯示實際隊伍。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`；獨立 TEMP 重建同現有 Alpha `index.html` SHA256 相同。`alpha-humanities/questions.js` 無改，正式題 86／219。穩定入口仍係 `./word-adventure/index.html?from=karson` 同 `./alpha-humanities/index.html`。存檔鍵仍分開 `xiaolong-v36*` 同 `alpha-hum-v36*`。本機 VM：`tests/team-only.cjs`、`pet-care.cjs`、`undo-retract.cjs`、`spot-rings.cjs` 通過。隔離驗證：遷移 careV2 板凳凍結兩邊通過；team-flow 兩邊 hub 進入同 legacy careV:2 通過；cloze official 同 shared 兩邊通過。未做真 iPad 測試。冇改 Supabase。GitHub `danson117/home` → Vercel。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-27 屋企電腦

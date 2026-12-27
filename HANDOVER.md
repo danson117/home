@@ -24,7 +24,7 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 ## 2026-12-27 屋企電腦
 
-- Alpha Learn **5.23**：填充每個答對空格各計飼料。每次完成批改，每個「啱」+1；部分正確同錯唔加。取代先前整題贏先加飼料。混合仍有，例如 2/3 → +2。全對先發卡／星，同以前一樣。一次過只限該題同今次批改；練習同 gap 都適用。唔追溯補發、唔改存檔鍵、唔改 Karson **4.3**。之後只喺評分／飼料規則再改先重審。穩定入口路徑不變：`Alpha_Learn.html` → `alpha-humanities/index.html`；來源 generator／`game.js`。本機 `node tests/alpha-p5-cloze.cjs --require-official` **563** 項通過，包括 2/3、3/3、唔重複加同 reload。隔離 headless Edge，唔係真 iPad。今輪未 commit／push，未上 GitHub／Vercel。冇改 Supabase。刷新已開分頁。唔開 Chrome。
+- Alpha Learn **5.23**：填充每個答對空格各計飼料。每次完成批改，每個「啱」+1；部分正確同錯唔加。取代先前整題贏先加飼料。混合仍有，例如 2/3 → +2。全對先發卡／星，同以前一樣。一次過只限該題同今次批改；練習同 gap 都適用。唔追溯補發、唔改存檔鍵、唔改 Karson **4.3**。之後只喺評分／飼料規則再改先重審。穩定入口路徑不變：`Alpha_Learn.html` → `alpha-humanities/index.html`；來源 generator／`game.js`。本機 `node tests/alpha-p5-cloze.cjs --require-official` **563** 項通過，包括 2/3、3/3、唔重複加同 reload。隔離 headless Edge，唔係真 iPad。GitHub danson117/home 07cc57c 已推送，Vercel 入口、遊戲頁同 game.js 已核對一致。冇改 Supabase。刷新已開分頁。唔開 Chrome。
 
 ## 2026-12-27 屋企電腦
 

@@ -22,6 +22,11 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 呢段係之後指引。寫入當日唔重建、唔改 app、唔改版本。
 
+## 2026-12-28 屋企電腦
+
+- 兩個大冒險維持 Karson Learn **4.4**、Alpha Learn **5.24**。**添加糧食**／**扣減能量** 只喺 **夥伴** → **寵物屋** 右上齒輪（冇可見字）；地圖家長設定只留重置／卡片備份。冇獨立家長扣飼料；餵食不變。家長密碼預設數字鍵盤，自動聚焦密碼格；舊混合密碼可切鍵盤。沿用現有核對、隊伍上限 3。存檔分開：Karson `xiaolong-v36*`、Alpha `alpha-hum-v36*`，答題飼料分開。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。穩定入口 `./word-adventure/index.html?from=karson`、`./alpha-humanities/index.html`。測試：`node tests/parent-energy.cjs`、`node tests/parent-energy-flow.cjs --suite all`、`node tests/parent-house-devices.cjs`、`node tests/team-flow.cjs`、`node tests/pet-care.cjs`、`node tests/alpha-p5-cloze.cjs --require-official`。冇改 Supabase。
+- 兩邊共用：上一隻怪獸到下一隻，頭 3 次 `World.onTap` 接受嘅刻意新目的地免費；第 4 次起每次而家出隊隊友各扣 5 能量（包括第 4 次到達）；空隊唔扣。閘口實際移動計入；有效新方向中途改目標可計。選單／問答、無效／鎖／冇移動、同一目標重複、快速重複撳、多點／非主觸、移動動畫幀、程式移動唔計。唔扣飼料或 HP，唔扣主角，唔扣板凳／非出隊卡；能量夾到 0，之後跟正常飢餓。`walkTaps` 夾 0..3（缺欄當 0，3＝免費額用完），同隊伍能量經各遊戲 `Care.save` 一齊存；接受移動先寫，重載唔重扣。只喺真正解鎖怪獸到達並觸發 `onWord` 先重設；未遇怪獸、地圖或重載唔重設。以該次撳當時真實隊伍為準。`Care.walkMove`／`Care.walkMeet` 係內部 Care 方法，匯出畀 World 用。扣費 toast「隊友能量 -5」。新測試 `World.mount` 真實輸入同假存檔：`node tests/walk-energy.cjs`、`node tests/walk-energy-flow.cjs --suite all`。新增回歸：非主觸／右鍵唔應移動或扣費。
+
 ## 2026-12-27 屋企電腦
 
 - Alpha Learn **5.23**：填充每個答對空格各計飼料。每次完成批改，每個「啱」+1；部分正確同錯唔加。取代先前整題贏先加飼料。混合仍有，例如 2/3 → +2。全對先發卡／星，同以前一樣。一次過只限該題同今次批改；練習同 gap 都適用。唔追溯補發、唔改存檔鍵、唔改 Karson **4.3**。之後只喺評分／飼料規則再改先重審。穩定入口路徑不變：`Alpha_Learn.html` → `alpha-humanities/index.html`；來源 generator／`game.js`。本機 `node tests/alpha-p5-cloze.cjs --require-official` **563** 項通過，包括 2/3、3/3、唔重複加同 reload。隔離 headless Edge，唔係真 iPad。GitHub danson117/home 07cc57c 已推送，Vercel 入口、遊戲頁同 game.js 已核對一致。冇改 Supabase。刷新已開分頁。唔開 Chrome。

@@ -4,10 +4,11 @@
  * Browser QA: parent energy deduction for Karson word-adventure and Alpha humanities.
  * Isolated headless Edge. Fresh TEMP profile. Localhost only. No repo writes.
  * Hub menu taps only (no scripted click fallback). Clock frozen at daytime.
+ * Food/energy open from 寵物屋 #careParentBtn. Map parent keeps reset/backup only.
  *
  *   set PLAYWRIGHT_MODULE=C:\Users\Yanson\Documents\Codex\2026-12-23\skydive\work\node_modules\playwright
- *   node tests/parent-energy-flow.cjs --out %TEMP%\parent-energy43
- *   node tests/parent-energy-flow.cjs --suite karson|alpha|all --out %TEMP%\parent-energy43
+ *   node tests/parent-energy-flow.cjs --out %TEMP%\parent-energy44
+ *   node tests/parent-energy-flow.cjs --suite karson|alpha|all --out %TEMP%\parent-energy44
  */
 
 const fs = require("fs");
@@ -105,7 +106,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.3",
+    version: "4.4",
     extraWait: "karson",
     htmlRel: "word-adventure/index.html",
     knownKeys: KARSON_KEYS.concat(KARSON_HUB_KEYS),
@@ -118,7 +119,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.23",
+    version: "5.24",
     extraWait: "alpha",
     htmlRel: "alpha-humanities/index.html",
     knownKeys: ALPHA_KEYS.concat(ALPHA_HUB_KEYS),
@@ -336,6 +337,236 @@ async function closeIfShown(page, id, closeSel) {
   await tapSel(page, closeSel).catch(() => {});
   await page.waitForTimeout(80);
   return true;
+}
+
+async function careHouseOpen(page) {
+  return page.evaluate(() => !!document.getElementById("careModal"));
+}
+
+async function closeCareHouse(page) {
+  if (!(await careHouseOpen(page))) return;
+  if (await parentDialogOpen(page)) await closeParentSettings(page);
+  await tapSel(page, "#careModal .careClose");
+  await page.waitForFunction(() => !document.getElementById("careModal"), null, { timeout: STEP_MS });
+}
+
+async function openCareHouse(page) {
+  await closeIfShown(page, "mapMask", "#mapClose");
+  if (await careHouseOpen(page)) return;
+  await tapSel(page, "#careBtn");
+  await page.waitForSelector("#careModal", { timeout: STEP_MS });
+  await page.waitForSelector("#careModal .careTop #careParentBtn", { state: "visible", timeout: STEP_MS });
+}
+
+async function careParentEntry(page) {
+  return page.evaluate(() => {
+    const shown = (el) => {
+      if (!el) return false;
+      if (el.hidden) return false;
+      const st = window.getComputedStyle(el);
+      if (!st || st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const modal = document.getElementById("careModal");
+    const top = modal ? modal.querySelector(".careTop") : null;
+    const closeBtn = top ? top.querySelector(".careClose") : null;
+    const nodes = Array.from(document.querySelectorAll("#careParentBtn"));
+    const inTop = top ? Array.from(top.querySelectorAll("#careParentBtn")) : [];
+    const btn = inTop[0] || nodes[0] || null;
+    const r = btn ? btn.getBoundingClientRect() : null;
+    const cr = closeBtn ? closeBtn.getBoundingClientRect() : null;
+    const topR = top ? top.getBoundingClientRect() : null;
+    const text = btn ? String(btn.innerText || btn.textContent || "").replace(/\s+/g, "") : "";
+    const svg = btn ? btn.querySelector("svg") : null;
+    let between = 0;
+    if (top && btn && closeBtn) {
+      Array.from(top.children).forEach((el) => {
+        if (el === btn || el === closeBtn) return;
+        const er = el.getBoundingClientRect();
+        if (er.width <= 0 || er.height <= 0) return;
+        if (er.left >= r.right - 1 && er.right <= cr.left + 1) between += 1;
+      });
+    }
+    const hit = r
+      ? document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2))
+      : null;
+    return {
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      modal: !!modal,
+      title: String((document.getElementById("careTitle") || {}).textContent || ""),
+      count: nodes.length,
+      inTop: inTop.length,
+      visible: shown(btn),
+      tag: btn ? btn.tagName : "",
+      type: btn ? btn.getAttribute("type") || "" : "",
+      aria: btn ? String(btn.getAttribute("aria-label") || "") : "",
+      text,
+      hasSvg: !!svg,
+      w: r ? r.width : 0,
+      h: r ? r.height : 0,
+      x: r ? r.x : 0,
+      y: r ? r.y : 0,
+      right: r ? r.right : 0,
+      closeLeft: cr ? cr.left : 0,
+      closeRight: cr ? cr.right : 0,
+      closeVisible: shown(closeBtn),
+      topRight: topR ? topR.right : 0,
+      topY: topR ? topR.y : 0,
+      gap: r && cr ? cr.left - r.right : null,
+      between,
+      hitId: hit ? hit.id || "" : "",
+      hitInside: !!(hit && btn && (hit === btn || btn.contains(hit))),
+      prevIsParent: !!(closeBtn && closeBtn.previousElementSibling === btn),
+    };
+  });
+}
+
+function careParentEntryOk(info) {
+  if (!info || !info.modal) return false;
+  if (info.title.indexOf("寵物屋") < 0) return false;
+  if (info.count !== 1 || info.inTop !== 1) return false;
+  if (!info.visible || info.tag !== "BUTTON") return false;
+  if (info.aria !== "家長設定") return false;
+  if (info.text) return false;
+  if (!info.hasSvg) return false;
+  if (info.w < 44 || info.h < 44) return false;
+  if (!info.closeVisible) return false;
+  if (!(info.x > info.vw * 0.45)) return false;
+  if (!(info.right <= info.closeLeft + 2)) return false;
+  if (info.gap == null || info.gap < -1 || info.gap > 24) return false;
+  if (info.between) return false;
+  if (!info.prevIsParent) return false;
+  if (info.y > 96) return false;
+  if (!info.hitInside) return false;
+  return true;
+}
+
+async function parentSurface(page) {
+  return page.evaluate(() => {
+    const shown = (el) => {
+      if (!el) return false;
+      if (el.hidden) return false;
+      const st = window.getComputedStyle(el);
+      if (!st || st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const mask = document.getElementById("reset37Mask");
+    const care = document.getElementById("careModal");
+    const foodBtn = document.getElementById("reset37Food");
+    const energyBtn = document.getElementById("reset37Energy");
+    const goBtn = document.getElementById("reset37Go");
+    const bak = document.getElementById("cardBak38Panel");
+    const exp = document.getElementById("cardBak38Export");
+    const imp = document.getElementById("cardBak38Import");
+    const foodPanel = document.getElementById("parentFood41");
+    const energyPanel = document.getElementById("parentEnergyPanel");
+    const maskZ = mask ? Number(window.getComputedStyle(mask).zIndex) || 0 : 0;
+    const careZ = care ? Number(window.getComputedStyle(care).zIndex) || 0 : 0;
+    const foodHit = shown(foodBtn)
+      ? document.elementFromPoint(
+          Math.round(foodBtn.getBoundingClientRect().left + foodBtn.getBoundingClientRect().width / 2),
+          Math.round(foodBtn.getBoundingClientRect().top + foodBtn.getBoundingClientRect().height / 2)
+        )
+      : null;
+    return {
+      maskShow: !!(mask && mask.classList.contains("show")),
+      careOpen: !!care,
+      maskZ,
+      careZ,
+      title: String((document.getElementById("reset37Title") || {}).textContent || ""),
+      foodBtn: shown(foodBtn),
+      energyBtn: shown(energyBtn),
+      foodText: foodBtn ? String(foodBtn.textContent || "").trim() : "",
+      energyText: energyBtn ? String(energyBtn.textContent || "").trim() : "",
+      goBtn: shown(goBtn),
+      goText: goBtn ? String(goBtn.textContent || "").trim() : "",
+      bak: shown(bak),
+      exportBtn: shown(exp),
+      importBtn: shown(imp),
+      foodPanel: shown(foodPanel),
+      energyPanel: shown(energyPanel),
+      foodHitInside: !!(foodHit && foodBtn && (foodHit === foodBtn || foodBtn.contains(foodHit))),
+    };
+  });
+}
+
+async function formFieldState(page, ids) {
+  return page.evaluate((want) => {
+    const active = document.activeElement;
+    const fields = {};
+    (want || []).forEach((id) => {
+      const el = document.getElementById(id);
+      fields[id] = el
+        ? {
+            inputmode: String(el.getAttribute("inputmode") || ""),
+            type: String(el.getAttribute("type") || el.type || ""),
+            hiddenWrap: !!(el.closest && el.closest("[hidden]")),
+          }
+        : null;
+    });
+    return {
+      activeId: active && active.id ? String(active.id) : "",
+      activeTag: active ? String(active.tagName || "") : "",
+      fields,
+    };
+  }, ids);
+}
+
+async function assertFormOpen(page, results, prefix, kind) {
+  const ids =
+    kind === "food-setup"
+      ? ["parentFood41Pw", "parentFood41Pw2"]
+      : kind === "food"
+        ? ["parentFood41Pw"]
+        : ["parentEnergyPw"];
+  const wantFocus = kind === "energy" ? "parentEnergyPw" : "parentFood41Pw";
+  const state = await formFieldState(page, ids.concat(["parentFood41Pw2"]));
+  const numericOk = ids.every((id) => state.fields[id] && state.fields[id].inputmode === "numeric");
+  if (numericOk) passCheck(results, prefix + "-" + kind + "-password-inputmode", state.fields);
+  else failCheck(results, prefix + "-" + kind + "-password-inputmode", state.fields);
+  if (state.activeId === wantFocus) passCheck(results, prefix + "-" + kind + "-open-focus", state.activeId);
+  else failCheck(results, prefix + "-" + kind + "-open-focus", state);
+  await tapSel(page, "#" + wantFocus);
+  const tapped = await formFieldState(page, [wantFocus]);
+  if (tapped.activeId === wantFocus) passCheck(results, prefix + "-" + kind + "-tap-focus", tapped.activeId);
+  else failCheck(results, prefix + "-" + kind + "-tap-focus", tapped);
+  if (kind === "food-setup") {
+    await tapSel(page, "#parentFood41Pw2");
+    const confirmTap = await formFieldState(page, ["parentFood41Pw2"]);
+    if (confirmTap.activeId === "parentFood41Pw2") {
+      passCheck(results, prefix + "-food-setup-confirm-tap-focus", confirmTap.activeId);
+    } else {
+      failCheck(results, prefix + "-food-setup-confirm-tap-focus", confirmTap);
+    }
+  }
+}
+
+async function careViewState(page) {
+  return page.evaluate(() => {
+    const modal = document.getElementById("careModal");
+    const food = modal ? modal.querySelector(".careFood") : null;
+    const cards = modal ? Array.from(modal.querySelectorAll(".careCard")) : [];
+    const metas = cards.map((card) => {
+      const meta = card.querySelector(".careMeta");
+      return meta ? String(meta.textContent || "") : "";
+    });
+    const teamLine = modal
+      ? Array.from(modal.querySelectorAll(".careMeta"))
+          .map((el) => String(el.textContent || ""))
+          .filter((t) => t.indexOf("出遊隊伍") >= 0)[0] || ""
+      : "";
+    return {
+      open: !!modal,
+      foodText: food ? String(food.textContent || "").trim() : "",
+      cards: cards.length,
+      metas,
+      teamLine,
+      parentCount: document.querySelectorAll("#careParentBtn").length,
+    };
+  });
 }
 
 function petRec(snap, pet) {
@@ -656,6 +887,7 @@ async function enterFromHub(page, origin, game, results, prefix) {
 }
 
 async function openRegion(page) {
+  await closeCareHouse(page);
   await closeIfShown(page, "mapMask", "#mapClose");
   await tapSel(page, "#travelBtn");
   await page.waitForFunction(
@@ -694,14 +926,33 @@ async function backToParentHome(page) {
   }
 }
 
+async function openMapParentSettings(page) {
+  if (await parentDialogOpen(page)) {
+    await backToParentHome(page);
+    await tapSel(page, "#reset37Cancel").catch(() => {});
+    await page.waitForTimeout(80);
+  }
+  await openRegion(page);
+  await page.waitForSelector("#reset37Open", { state: "visible", timeout: STEP_MS });
+  await tapSel(page, "#reset37Open");
+  await page.waitForFunction(
+    () => {
+      const el = document.getElementById("reset37Mask");
+      return !!(el && el.classList.contains("show"));
+    },
+    null,
+    { timeout: STEP_MS }
+  );
+}
+
 async function openParentSettings(page) {
   if (await parentDialogOpen(page)) {
     await backToParentHome(page);
     return;
   }
-  await openRegion(page);
-  await page.waitForSelector("#reset37Open", { state: "visible", timeout: STEP_MS });
-  await tapSel(page, "#reset37Open");
+  await openCareHouse(page);
+  await page.waitForSelector("#careModal .careTop #careParentBtn", { state: "visible", timeout: STEP_MS });
+  await tapSel(page, "#careModal .careTop #careParentBtn");
   await page.waitForFunction(
     () => {
       const el = document.getElementById("reset37Mask");
@@ -721,10 +972,9 @@ async function closeParentSettings(page) {
   await backToParentHome(page);
   await tapSel(page, "#reset37Cancel").catch(() => {});
   await page.waitForTimeout(80);
-  await closeIfShown(page, "mapMask", "#mapClose");
 }
 
-async function openEnergyPanel(page) {
+async function openEnergyPanel(page, results, prefix) {
   const already = await page.evaluate(() => {
     const panel = document.getElementById("parentEnergyPanel");
     return !!(panel && !panel.hidden);
@@ -734,9 +984,10 @@ async function openEnergyPanel(page) {
   await page.waitForSelector("#reset37Energy", { state: "visible", timeout: STEP_MS });
   await tapSel(page, "#reset37Energy");
   await page.waitForSelector("#parentEnergyPanel", { state: "visible", timeout: STEP_MS });
+  if (results && prefix) await assertFormOpen(page, results, prefix, "energy");
 }
 
-async function openFoodPanel(page) {
+async function openFoodPanel(page, results, prefix) {
   const already = await page.evaluate(() => {
     const panel = document.getElementById("parentFood41");
     return !!(panel && !panel.hidden);
@@ -746,6 +997,13 @@ async function openFoodPanel(page) {
   await page.waitForSelector("#reset37Food", { state: "visible", timeout: STEP_MS });
   await tapSel(page, "#reset37Food");
   await page.waitForSelector("#parentFood41", { state: "visible", timeout: STEP_MS });
+  if (results && prefix) {
+    const setup = await page.evaluate(() => {
+      const wrap = document.getElementById("parentFood41Pw2Wrap");
+      return !!(wrap && !wrap.hidden);
+    });
+    await assertFormOpen(page, results, prefix, setup ? "food-setup" : "food");
+  }
 }
 
 async function waitFoodIdle(page) {
@@ -770,8 +1028,8 @@ async function waitEnergyIdle(page) {
   );
 }
 
-async function setupPasswordViaFood(page) {
-  await openFoodPanel(page);
+async function setupPasswordViaFood(page, results, prefix) {
+  await openFoodPanel(page, results, prefix);
   await fillSel(page, "#parentFood41Pw", PARENT_PW);
   await fillSel(page, "#parentFood41Pw2", PARENT_PW);
   await tapSel(page, "#parentFood41Go");
@@ -779,12 +1037,12 @@ async function setupPasswordViaFood(page) {
   await page.waitForTimeout(120);
 }
 
-async function addFood(page, qty) {
+async function addFood(page, qty, results, prefix) {
   const foodOpen = await page.evaluate(() => {
     const panel = document.getElementById("parentFood41");
     return !!(panel && !panel.hidden);
   });
-  if (!foodOpen) await openFoodPanel(page);
+  if (!foodOpen) await openFoodPanel(page, results, prefix);
   await fillSel(page, "#parentFood41Qty", String(qty));
   await fillSel(page, "#parentFood41Pw", PARENT_PW);
   await tapSel(page, "#parentFood41Go");
@@ -922,6 +1180,81 @@ async function runGame(page, origin, outDir, results, game) {
   if ((snap.team || []).length === 0) passCheck(results, prefix + "-fresh-empty-team", snap.team);
   else failCheck(results, prefix + "-fresh-empty-team", snap.team);
 
+  await openCareHouse(page);
+  const emptyCare = await careViewState(page);
+  await shot(page, outDir, prefix + "-care-house-empty-land.jpg", results);
+  if (emptyCare.open && emptyCare.cards === 0 && emptyCare.teamLine.indexOf("0 / 3") >= 0) {
+    passCheck(results, prefix + "-empty-care-house", emptyCare);
+  } else {
+    failCheck(results, prefix + "-empty-care-house", emptyCare);
+  }
+  const entryLand = await careParentEntry(page);
+  if (careParentEntryOk(entryLand)) passCheck(results, prefix + "-care-parent-entry", entryLand);
+  else failCheck(results, prefix + "-care-parent-entry", entryLand);
+
+  await tapSel(page, "#careModal .careTop #careParentBtn");
+  await page.waitForFunction(
+    () => {
+      const el = document.getElementById("reset37Mask");
+      return !!(el && el.classList.contains("show"));
+    },
+    null,
+    { timeout: STEP_MS }
+  );
+  let surface = await parentSurface(page);
+  await shot(page, outDir, prefix + "-care-parent-home-land.jpg", results);
+  const careHomeOk =
+    surface.maskShow &&
+    surface.careOpen &&
+    surface.foodBtn &&
+    surface.energyBtn &&
+    surface.foodText === "添加糧食" &&
+    surface.energyText === "扣減能量" &&
+    !surface.goBtn &&
+    !surface.bak &&
+    !surface.exportBtn &&
+    !surface.importBtn &&
+    surface.maskZ > surface.careZ &&
+    surface.foodHitInside;
+  if (careHomeOk) passCheck(results, prefix + "-care-parent-food-energy-only", surface);
+  else failCheck(results, prefix + "-care-parent-food-energy-only", surface);
+  if (surface.goBtn) {
+    await tapSel(page, "#reset37Go").catch(() => {});
+    await page.waitForTimeout(80);
+    surface = await parentSurface(page);
+  }
+  if (!surface.goBtn && String(surface.title || "").indexOf("確認重設") < 0 && String(surface.title || "").indexOf("最後確認") < 0) {
+    passCheck(results, prefix + "-care-parent-no-reset", surface.title);
+  } else {
+    failCheck(results, prefix + "-care-parent-no-reset", surface);
+  }
+  await closeParentSettings(page);
+  await closeCareHouse(page);
+
+  await openMapParentSettings(page);
+  surface = await parentSurface(page);
+  await shot(page, outDir, prefix + "-map-parent-home-land.jpg", results);
+  const mapHomeOk =
+    surface.maskShow &&
+    !surface.careOpen &&
+    surface.goBtn &&
+    surface.goText.indexOf("重設") >= 0 &&
+    (surface.bak || surface.exportBtn) &&
+    !surface.foodBtn &&
+    !surface.energyBtn &&
+    !surface.foodPanel &&
+    !surface.energyPanel;
+  if (mapHomeOk) passCheck(results, prefix + "-map-parent-reset-backup-only", surface);
+  else failCheck(results, prefix + "-map-parent-reset-backup-only", surface);
+  if (surface.foodBtn) await tapSel(page, "#reset37Food").catch(() => {});
+  if (surface.energyBtn) await tapSel(page, "#reset37Energy").catch(() => {});
+  await page.waitForTimeout(80);
+  surface = await parentSurface(page);
+  if (!surface.foodPanel && !surface.energyPanel) passCheck(results, prefix + "-map-cannot-open-food-energy", surface);
+  else failCheck(results, prefix + "-map-cannot-open-food-energy", surface);
+  await closeParentSettings(page);
+  await closeIfShown(page, "mapMask", "#mapClose");
+
   await openParentSettings(page);
   snap = await snapshot(page, game);
   await shot(page, outDir, prefix + "-parent-settings-land.jpg", results);
@@ -930,8 +1263,7 @@ async function runGame(page, origin, outDir, results, game) {
   } else {
     failCheck(results, prefix + "-parent-buttons", { food: snap.foodBtnText, energy: snap.energyBtnText });
   }
-  await tapSel(page, "#reset37Energy");
-  await page.waitForSelector("#parentEnergyPanel", { state: "visible", timeout: STEP_MS });
+  await openEnergyPanel(page, results, prefix);
   snap = await snapshot(page, game);
   await shot(page, outDir, prefix + "-empty-roster-land.jpg", results);
   const emptyIds = ["parentEnergyPanel", "parentEnergyQty", "parentEnergyPw", "parentEnergyGo", "parentEnergyBack", "parentEnergyStatus", "parentEnergyPreview"];
@@ -1002,7 +1334,16 @@ async function runGame(page, origin, outDir, results, game) {
   else if (!map.hasZero) passCheck(results, prefix + "-team-includes-zero", { skipped: true, pets: map.pets.slice(0, 6) });
   else failCheck(results, prefix + "-team-includes-zero", team);
 
-  await openEnergyPanel(page);
+  await openCareHouse(page);
+  const fullCare = await careViewState(page);
+  if (fullCare.open && fullCare.cards === 3 && fullCare.teamLine.indexOf("3 / 3") >= 0) {
+    passCheck(results, prefix + "-full-care-house-three", fullCare);
+  } else {
+    failCheck(results, prefix + "-full-care-house-three", fullCare);
+  }
+  await closeCareHouse(page);
+
+  await openEnergyPanel(page, results, prefix);
   snap = await snapshot(page, game);
   await shot(page, outDir, prefix + "-energy-panel-land.jpg", results);
   const boxIds = (snap.boxes || []).map((b) => b.id | 0).sort((a, b) => a - b);
@@ -1036,20 +1377,27 @@ async function runGame(page, origin, outDir, results, game) {
   else failCheck(results, prefix + "-pre-setup-roster-no-deduct", { before: beforeSetup.pets, after: snap.pets, status: snap.status });
   await closeParentSettings(page);
 
-  await setupPasswordViaFood(page);
+  await setupPasswordViaFood(page, results, prefix);
   snap = await snapshot(page, game);
   if (!snap.needsSetup && snap.parentKey && snap.food === 9) {
     passCheck(results, prefix + "-setup-via-add-food", { food: snap.food, needsSetup: snap.needsSetup });
   } else {
     failCheck(results, prefix + "-setup-via-add-food", { food: snap.food, needsSetup: snap.needsSetup, parentKey: !!snap.parentKey });
   }
-  await addFood(page, 5);
+  await addFood(page, 5, results, prefix);
   snap = await snapshot(page, game);
   if (snap.food === 14) passCheck(results, prefix + "-add-food-preserved", snap.food);
   else failCheck(results, prefix + "-add-food-preserved", snap.food);
   await closeParentSettings(page);
+  const foodCare = await careViewState(page);
+  if (foodCare.open && foodCare.foodText.indexOf("14") >= 0) {
+    passCheck(results, prefix + "-care-view-refresh-food", foodCare);
+  } else {
+    failCheck(results, prefix + "-care-view-refresh-food", foodCare);
+  }
+  await closeCareHouse(page);
 
-  await openEnergyPanel(page);
+  await openEnergyPanel(page, results, prefix);
   const preview0 = (await snapshot(page, game)).preview;
   await setEnergyChecks(page, [team[0]]);
   await setEnergyQty(page, 20);
@@ -1078,7 +1426,7 @@ async function runGame(page, origin, outDir, results, game) {
   if (cancelOk) passCheck(results, prefix + "-cancel-unchanged", true);
   else failCheck(results, prefix + "-cancel-unchanged", { before: beforeCancel.pets, after: snap.pets });
 
-  await openEnergyPanel(page);
+  await openEnergyPanel(page, results, prefix);
   const beforeWrong = await snapshot(page, game);
   await setEnergyChecks(page, team);
   await setEnergyQty(page, 20);
@@ -1135,7 +1483,12 @@ async function runGame(page, origin, outDir, results, game) {
   }
 
   await closeParentSettings(page);
-  await openEnergyPanel(page);
+  const energyCare = await careViewState(page);
+  const energyShown = (energyCare.metas || []).some((t) => t.indexOf("能量 60") >= 0);
+  if (energyCare.open && energyShown) passCheck(results, prefix + "-care-view-refresh-energy", energyCare);
+  else failCheck(results, prefix + "-care-view-refresh-energy", energyCare);
+  await closeCareHouse(page);
+  await openEnergyPanel(page, results, prefix);
   const beforeAll = await snapshot(page, game);
   await setEnergyChecks(page, team);
   await setEnergyQty(page, 20);
@@ -1176,7 +1529,8 @@ async function runGame(page, origin, outDir, results, game) {
   }
 
   await closeParentSettings(page);
-  await openEnergyPanel(page);
+  await closeCareHouse(page);
+  await openEnergyPanel(page, results, prefix);
   const beforeSecond = await snapshot(page, game);
   await setEnergyChecks(page, [team[1]]);
   await setEnergyQty(page, 5);
@@ -1281,7 +1635,7 @@ async function runGame(page, origin, outDir, results, game) {
   if (page.clock && typeof page.clock.setFixedTime === "function") {
     await page.clock.setFixedTime(FIXED_DAY);
   }
-  await openEnergyPanel(page);
+  await openEnergyPanel(page, results, prefix);
   const landBox = await layoutBox(page, "#reset37Sheet");
   const landPanel = await layoutBox(page, "#parentEnergyPanel");
   await shot(page, outDir, prefix + "-energy-layout-land.jpg", results);
@@ -1297,6 +1651,18 @@ async function runGame(page, origin, outDir, results, game) {
   await page.setViewportSize(IPAD_LAND);
   await page.waitForTimeout(200);
   await closeParentSettings(page);
+  const entryAfterLand = await careParentEntry(page);
+  if (careParentEntryOk(entryAfterLand)) passCheck(results, prefix + "-care-parent-entry-land-again", entryAfterLand);
+  else failCheck(results, prefix + "-care-parent-entry-land-again", entryAfterLand);
+  await page.setViewportSize(IPAD_PORT);
+  await page.waitForTimeout(280);
+  const entryPort = await careParentEntry(page);
+  await shot(page, outDir, prefix + "-care-parent-entry-portrait.jpg", results);
+  if (careParentEntryOk(entryPort)) passCheck(results, prefix + "-care-parent-entry-portrait", entryPort);
+  else failCheck(results, prefix + "-care-parent-entry-portrait", entryPort);
+  await page.setViewportSize(IPAD_LAND);
+  await page.waitForTimeout(200);
+  await closeCareHouse(page);
 
   const reteam = [team[0], team[1], bench];
   await seedFixture(page, game, {
@@ -1308,7 +1674,7 @@ async function runGame(page, origin, outDir, results, game) {
     careV: 3,
   });
   await reloadGame(page, origin, game);
-  await openEnergyPanel(page);
+  await openEnergyPanel(page, results, prefix);
   snap = await snapshot(page, game);
   const reBoxIds = (snap.boxes || []).map((b) => b.id | 0).sort((a, b) => a - b);
   const reSorted = reteam.slice().sort((a, b) => a - b);
@@ -1389,7 +1755,7 @@ async function main() {
   }
 
   const workspace = path.resolve(arg("--workspace", path.join(__dirname, "..")));
-  const out = path.resolve(arg("--out", path.join(process.env.TEMP || os.tmpdir(), "parent-energy43")));
+  const out = path.resolve(arg("--out", path.join(process.env.TEMP || os.tmpdir(), "parent-energy44")));
   const suite = String(arg("--suite", "all") || "all").toLowerCase();
   fs.mkdirSync(out, { recursive: true });
 

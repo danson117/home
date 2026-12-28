@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.3"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.4"></script>
   <style>
     :root {
       --sap: #071428;
@@ -5617,7 +5617,8 @@
     cache: { key: "", canvas: null },
     fx: null, t0: 0, raf: 0, lastTs: 0,
     pending: null, arriveLock: -1, dt: 0.016,
-    wonWave: [], paradeKey: "", visFollow: [], followPose: {}
+    wonWave: [], paradeKey: "", visFollow: [], followPose: {},
+    walkDest: null, walkAt: 0
   };
 
   function clamp(n, lo, hi, fb) {
@@ -7785,6 +7786,11 @@
       if (g.spots[i] === nodeId) {
         if (isLockedSpotId(g.batch[i])) return;
         S.arriveLock = nodeId;
+        S.walkDest = null;
+        S.walkAt = 0;
+        if (root.Care && typeof root.Care.walkMeet === "function") {
+          try { root.Care.walkMeet(); } catch (eMeet) {}
+        }
         if (typeof S.onWord === "function") S.onWord(g.batch[i] | 0);
         return;
       }
@@ -7917,12 +7923,56 @@
     if (el.classList) el.classList.add("show");
     setTimeout(function () { if (el.classList) el.classList.remove("show"); }, 1400);
   }
+  function walkDestOfPending() {
+    var p = S.pending;
+    if (!p) return null;
+    return { node: (p.node | 0) >= 0 ? (p.node | 0) : -1, x: p.x, y: p.y };
+  }
+  function sameWalkDest(a, b) {
+    if (!a || !b) return false;
+    if ((a.node | 0) >= 0 || (b.node | 0) >= 0) return (a.node | 0) >= 0 && (a.node | 0) === (b.node | 0);
+    return hypot(a.x - b.x, a.y - b.y) <= 1.2;
+  }
+  function tapMayCount(ev) {
+    if (!ev) return true;
+    if (ev.isPrimary === false) return false;
+    if (ev.pointerType === "mouse" && typeof ev.button === "number" && ev.button !== 0) return false;
+    if (ev.touches && ev.touches.length > 1) return false;
+    if (ev.targetTouches && ev.targetTouches.length > 1) return false;
+    return true;
+  }
+  function toastWalkCost() {
+    var el = root.document && root.document.getElementById ? root.document.getElementById("toast") : null;
+    if (!el) return;
+    el.textContent = "隊友能量 -5";
+    if (el.classList) el.classList.add("show");
+    setTimeout(function () { if (el.classList) el.classList.remove("show"); }, 1400);
+  }
+  function noteAcceptedWalk(ev, before) {
+    var after, now, charged;
+    if (!tapMayCount(ev)) return;
+    after = walkDestOfPending();
+    if (!after) return;
+    if (!S.hero.moving && !(S.route && S.route.length)) return;
+    if (sameWalkDest(before, after)) return;
+    now = Date.now();
+    if (S.walkDest && sameWalkDest(S.walkDest, after) && S.walkAt && (now - S.walkAt) < 160) return;
+    S.walkDest = after;
+    S.walkAt = now;
+    charged = false;
+    if (root.Care && typeof root.Care.walkMove === "function") {
+      try { charged = !!root.Care.walkMove(); } catch (eWalk) { charged = false; }
+    }
+    if (charged) toastWalkCost();
+  }
   function onTap(ev) {
-    var p, si, gate;
+    var p, si, gate, before;
+    if (!tapMayCount(ev)) return;
     if (S.paused || !S.g) return;
     if (ev && ev.preventDefault) ev.preventDefault();
     p = eventXY(ev);
     if (!p) return;
+    before = walkDestOfPending();
     si = hitSpot(p.x, p.y);
     if (si >= 0) {
       if (isLockedSpotId(S.g.batch[si])) {
@@ -7930,12 +7980,14 @@
         return;
       }
       goNode(S.g.spots[si]);
+      noteAcceptedWalk(ev, before);
       return;
     }
     gate = hitGate(p.x, p.y);
-    if (gate === -1) { goNode(S.g.prev); return; }
-    if (gate === 1) { goNode(S.g.next); return; }
+    if (gate === -1) { goNode(S.g.prev); noteAcceptedWalk(ev, before); return; }
+    if (gate === 1) { goNode(S.g.next); noteAcceptedWalk(ev, before); return; }
     goPoint(p.x, p.y);
+    noteAcceptedWalk(ev, before);
   }
 
   function drawFrame(t) {
@@ -8265,8 +8317,18 @@
       heroId: -1,
       swaps: 0,
       careV: CARE_TEAM_V,
-      left: []
+      left: [],
+      walkTaps: 0
     };
+  }
+
+  function clampWalkTaps(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return 0;
+    n = n | 0;
+    if (n < 0) return 0;
+    if (n > 3) return 3;
+    return n;
   }
 
   function clampStat(v) {
@@ -8363,6 +8425,7 @@
     st.heroId = parseHeroId(raw.heroId);
     st.swaps = Math.max(0, raw.swaps | 0);
     st.careV = raw.careV | 0;
+    st.walkTaps = clampWalkTaps(raw.walkTaps);
     st.left = [];
     if (raw.left && raw.left.length) {
       for (i = 0; i < raw.left.length; i++) {
@@ -8436,7 +8499,8 @@
         heroId: state.heroId,
         swaps: state.swaps,
         careV: Math.max(CARE_V, CARE_TEAM_V, state.careV | 0),
-        left: state.left || []
+        left: state.left || [],
+        walkTaps: clampWalkTaps(state.walkTaps)
       }));
       return true;
     } catch (e) {
@@ -9266,12 +9330,15 @@
       "background:rgba(18,28,48,.55);backdrop-filter:blur(6px);font-family:system-ui,'PingFang TC','Microsoft JhengHei',sans-serif;color:#243044}",
       "#careModal .careSheet{width:min(980px,100%);margin:0 auto;display:flex;flex-direction:column;min-height:100%;",
       "background:linear-gradient(180deg,#8fd4ff 0%,#c8f0b8 38%,#f6e7b0 100%);box-shadow:0 0 0 3px #fff8,0 18px 50px #0006}",
-      "#careModal .careTop{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 14px;",
+      "#careModal .careTop{position:sticky;top:0;z-index:3;display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:12px 14px;",
       "padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(180deg,#ffe9a8,#ffd36a);",
       "box-shadow:0 6px 0 #e0a83a,0 10px 18px #0002}",
-      "#careModal h2{margin:0;flex:1;font-size:clamp(22px,3.4vw,30px);letter-spacing:.04em;color:#5a3208;text-shadow:0 1px 0 #fff8}",
-      "#careModal .careFood{background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:18px;box-shadow:inset 0 -3px 0 #f0c070}",
-      "#careModal .careClose{min-width:52px;min-height:52px;border:0;border-radius:16px;background:#ff6b6b;color:#fff;font-size:26px;font-weight:800;box-shadow:0 4px 0 #c43b3b}",
+      "#careModal h2{margin:0;flex:1 1 auto;min-width:0;font-size:clamp(22px,3.4vw,30px);letter-spacing:.04em;color:#5a3208;text-shadow:0 1px 0 #fff8;white-space:nowrap}",
+      "#careModal .careFood{flex:0 0 auto;white-space:nowrap;background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:18px;box-shadow:inset 0 -3px 0 #f0c070}",
+      "#careModal .careClose{flex:0 0 auto;min-width:52px;min-height:52px;border:0;border-radius:16px;background:#ff6b6b;color:#fff;font-size:26px;font-weight:800;box-shadow:0 4px 0 #c43b3b}",
+      "#careModal #careParentBtn{flex:0 0 auto;min-width:44px;min-height:44px;width:48px;height:48px;padding:0;border:0;border-radius:16px;background:linear-gradient(#fff,#efe4c8);color:#5a3208;box-shadow:0 4px 0 #c4a484;display:inline-flex;align-items:center;justify-content:center}",
+      "#careModal #careParentBtn svg{width:22px;height:22px;display:block;pointer-events:none}",
+      "#careModal #careParentBtn:focus-visible{outline:3px solid #5a3208;outline-offset:2px}",
       "#careModal .careBody{flex:1;overflow:auto;padding:14px 14px max(18px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}",
       "#careModal .careRules{background:#fffdf6cc;border-radius:18px;padding:12px 14px;margin-bottom:12px;line-height:1.55;font-size:16px;box-shadow:0 4px 0 #d8c48a}",
       "#careModal .careNight{display:inline-block;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#2b3d78;color:#fff;font-weight:700}",
@@ -9310,7 +9377,8 @@
       "#careModal details.careMore summary{cursor:pointer;font-weight:800}",
       "#careModal .adoptBox{background:#e8f8ff;box-shadow:0 4px 0 #7eb8d8}",
       "@media (orientation:landscape){#careModal .careSheet{width:min(1100px,100%)}#careModal canvas.carePal{height:118px}}",
-      "@media (orientation:portrait){#careModal .careGrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}"
+      "@media (orientation:portrait){#careModal .careGrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}#careModal #careParentBtn{min-width:44px;min-height:44px;width:48px;height:48px}}",
+      "@media (max-width:420px){#careModal .careTop{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;grid-template-areas:'title food gear close' 'swap swap swap swap';align-items:center;gap:8px;padding:10px;flex-wrap:nowrap}#careModal .careTop h2{grid-area:title;flex:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:22px;letter-spacing:0}#careModal .careFood{grid-area:food;padding:6px 10px;font-size:16px;white-space:nowrap}#careModal #choose39Btn{grid-area:swap;justify-self:stretch;width:100%;min-height:44px}#careModal #careParentBtn{grid-area:gear;min-width:44px;min-height:44px;width:44px;height:44px}#careModal .careClose{grid-area:close;min-width:44px;min-height:44px;width:44px;height:44px;font-size:22px}}"
     ].join("");
     document.head.appendChild(s);
   }
@@ -9673,7 +9741,7 @@
   }
 
   function panel(pet) {
-    var modal, sheet, top, closeBtn, focus, n;
+    var modal, sheet, top, closeBtn, parentBtn, focus, n;
     tick();
     if (typeof document === "undefined" || !document.body) {
       return Promise.resolve();
@@ -9707,6 +9775,18 @@
     top.appendChild(el("h2", "", "寵物屋")).id = "careTitle";
     top.querySelector("h2").id = "careTitle";
     top.appendChild(el("div", "careFood", "飼料 " + state.food));
+    parentBtn = el("button");
+    parentBtn.id = "careParentBtn";
+    parentBtn.type = "button";
+    parentBtn.setAttribute("aria-label", "家長設定");
+    parentBtn.setAttribute("aria-haspopup", "dialog");
+    parentBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.82 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.39 1.04.7 1.63.94l.36 2.54c.05.24.26.42.5.42h3.8c.24 0 .45-.18.5-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>';
+    parentBtn.addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      if (root.Reset37 && typeof root.Reset37.openCare === "function") root.Reset37.openCare();
+    });
+    top.appendChild(parentBtn);
     closeBtn = el("button", "careClose", "✕");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "關閉寵物屋");
@@ -10080,6 +10160,86 @@
     return out;
   }
 
+  function snapshotWalkPets(ids) {
+    var out = [];
+    var i, rec;
+    for (i = 0; i < ids.length; i++) {
+      rec = recOf(ids[i]);
+      out.push(rec ? {
+        pet: ids[i] | 0,
+        energy: rec.energy,
+        fleeRoll: rec.fleeRoll,
+        hp0: rec.hp0
+      } : { pet: ids[i] | 0, missing: true });
+    }
+    return out;
+  }
+
+  function restoreWalkPets(snap) {
+    var i, rec, row;
+    if (!snap) return;
+    for (i = 0; i < snap.length; i++) {
+      row = snap[i];
+      if (!row || row.missing) continue;
+      rec = recOf(row.pet);
+      if (!rec) continue;
+      rec.energy = row.energy;
+      rec.fleeRoll = row.fleeRoll;
+      rec.hp0 = row.hp0;
+    }
+  }
+
+  function walkMove() {
+    var used, ids, i, rec, snap, charged, changed;
+    if (!state) state = load();
+    tick();
+    used = clampWalkTaps(state.walkTaps);
+    charged = false;
+    changed = false;
+    snap = null;
+    if (used < 3) {
+      state.walkTaps = used + 1;
+      changed = true;
+    } else {
+      state.walkTaps = 3;
+      ids = tripTeam();
+      if (ids.length) {
+        charged = true;
+        changed = true;
+        snap = snapshotWalkPets(ids);
+        for (i = 0; i < ids.length; i++) {
+          rec = recOf(ids[i]);
+          if (!rec || !rec.alive) continue;
+          rec.energy = clampStat(rec.energy - 5);
+          if (rec.energy <= EPS_STAT) {
+            rec.energy = 0;
+            beginHunger(rec);
+          }
+        }
+      }
+    }
+    if (!changed) return false;
+    if (!save()) {
+      state.walkTaps = used;
+      restoreWalkPets(snap);
+      try { save(); } catch (eSave) {}
+      state.walkTaps = used;
+      restoreWalkPets(snap);
+      return false;
+    }
+    return charged;
+  }
+
+  function walkMeet() {
+    if (!state) state = load();
+    if (clampWalkTaps(state.walkTaps) === 0) {
+      state.walkTaps = 0;
+      return;
+    }
+    state.walkTaps = 0;
+    save();
+  }
+
   function parentDeductEnergy(ids, amount, password) {
     var c, got, n, parsed, i, rec, snap, pw;
     pw = password;
@@ -10181,7 +10341,14 @@
     needsParentSetup: needsParentSetup,
     parentGrant: parentGrant,
     parentDeductEnergy: parentDeductEnergy,
-    teamMates: teamMates
+    walkMove: walkMove,
+    walkMeet: walkMeet,
+    teamMates: teamMates,
+    refreshOpen: function () {
+      if (!ui.open) return;
+      try { tick(); } catch (eTick) {}
+      try { renderPanel(); } catch (ePaint) {}
+    }
   };
 })(typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : this);
 </script>
@@ -12918,6 +13085,10 @@
   var foodBusy = false;
   var energyMode = false;
   var energyBusy = false;
+  var careParent = false;
+  var pwTextKb = false;
+  var foodUserSheetScroll = false;
+  var foodProgramScroll = false;
 
   function foodEl(id) { return $(id); }
 
@@ -12951,22 +13122,235 @@
     if (bal) bal.textContent = "而家飼料：" + (info.food | 0);
   }
 
+  function refreshCareHouse() {
+    refreshFoodHud();
+    try {
+      if (root.Care && typeof root.Care.refreshOpen === "function") root.Care.refreshOpen();
+      else if (root.Care && typeof root.Care.tick === "function") root.Care.tick();
+    } catch (eCare) {}
+    refreshFoodHud();
+  }
+
+  function applyPwKb() {
+    var ids = ["parentFood41Pw", "parentFood41Pw2", "parentEnergyPw"];
+    var i, el, mode = pwTextKb ? "text" : "numeric";
+    for (i = 0; i < ids.length; i++) {
+      el = foodEl(ids[i]);
+      if (!el) continue;
+      el.setAttribute("inputmode", mode);
+    }
+    el = foodEl("parentFood41Kb");
+    if (el) el.textContent = pwTextKb ? "改用數字鍵盤" : "改用文字鍵盤";
+    el = foodEl("parentEnergyKb");
+    if (el) el.textContent = pwTextKb ? "改用數字鍵盤" : "改用文字鍵盤";
+  }
+
+  function togglePwKb(focusId) {
+    pwTextKb = !pwTextKb;
+    applyPwKb();
+    foodUserSheetScroll = false;
+    focusSafe(foodEl(focusId));
+    fitFoodKeyboard();
+  }
+
+  function firstShownPassword() {
+    if (foodMode) return foodEl("parentFood41Pw");
+    if (energyMode) return foodEl("parentEnergyPw");
+    return null;
+  }
+
   function setFoodStatus(msg) {
     var el = foodEl("parentFood41Status");
     if (el) el.textContent = msg || "";
     setStatus(msg || "");
   }
 
+  function foodViewportBox() {
+    var vv, top = 0, left = 0, height = 0, width = 0;
+    try { vv = root.visualViewport; } catch (eVv) { vv = null; }
+    try {
+      if (vv) {
+        height = Number(vv.height) || 0;
+        width = Number(vv.width) || 0;
+        top = Number(vv.offsetTop) || 0;
+        left = Number(vv.offsetLeft) || 0;
+      }
+    } catch (eBox) {}
+    if (!(height > 0)) {
+      try { height = Number(root.innerHeight) || 0; } catch (eH) { height = 0; }
+    }
+    if (!(width > 0)) {
+      try { width = Number(root.innerWidth) || 0; } catch (eW) { width = 0; }
+    }
+    if (!(height > 0)) height = 600;
+    if (!(width > 0)) width = 800;
+    if (!(top >= 0)) top = 0;
+    if (!(left >= 0)) left = 0;
+    return { top: top, left: left, height: height, width: width };
+  }
+
+  function clearFoodViewport() {
+    var mask = $(MASK_ID);
+    var sheet = $("reset37Sheet");
+    function wipe(el, props) {
+      var i;
+      if (!el || !el.style) return;
+      for (i = 0; i < props.length; i++) {
+        try { el.style.removeProperty(props[i]); } catch (eP) { el.style[props[i]] = ""; }
+      }
+    }
+    if (mask) {
+      if (mask.classList) {
+        mask.classList.remove("reset37-kb");
+        mask.classList.remove("reset37-kb-short");
+      }
+      wipe(mask, ["top", "left", "right", "bottom", "width", "height", "max-width", "max-height"]);
+    }
+    if (sheet) {
+      if (sheet.classList) {
+        sheet.classList.remove("reset37-kb");
+        sheet.classList.remove("reset37-kb-short");
+      }
+      wipe(sheet, ["max-height"]);
+    }
+  }
+
+  function fitFoodViewport() {
+    var mask = $(MASK_ID);
+    var sheet = $("reset37Sheet");
+    var vp, pad, shortKb;
+    if (!mask || !sheet) return;
+    if (!(foodMode || energyMode) || !mask.classList || !mask.classList.contains("show")) {
+      clearFoodViewport();
+      return;
+    }
+    vp = foodViewportBox();
+    pad = 8;
+    shortKb = vp.height < 520;
+    mask.classList.add("reset37-kb");
+    sheet.classList.add("reset37-kb");
+    if (shortKb) {
+      mask.classList.add("reset37-kb-short");
+      sheet.classList.add("reset37-kb-short");
+    } else {
+      mask.classList.remove("reset37-kb-short");
+      sheet.classList.remove("reset37-kb-short");
+    }
+    try {
+      mask.style.setProperty("top", vp.top + "px", "important");
+      mask.style.setProperty("left", vp.left + "px", "important");
+      mask.style.setProperty("width", vp.width + "px", "important");
+      mask.style.setProperty("height", vp.height + "px", "important");
+      mask.style.setProperty("max-width", vp.width + "px", "important");
+      mask.style.setProperty("max-height", vp.height + "px", "important");
+      mask.style.setProperty("right", "auto", "important");
+      mask.style.setProperty("bottom", "auto", "important");
+      sheet.style.setProperty("max-height", Math.max(120, Math.round(vp.height - pad * 2)) + "px", "important");
+    } catch (eFit) {
+      mask.style.top = vp.top + "px";
+      mask.style.left = vp.left + "px";
+      mask.style.width = vp.width + "px";
+      mask.style.height = vp.height + "px";
+      mask.style.right = "auto";
+      mask.style.bottom = "auto";
+      sheet.style.maxHeight = Math.max(120, Math.round(vp.height - pad * 2)) + "px";
+    }
+  }
+
+  function foodPasswordActive() {
+    var active, id;
+    try { active = root.document && root.document.activeElement; } catch (eA) { active = null; }
+    id = active && active.id ? String(active.id) : "";
+    return id === "parentFood41Pw" || id === "parentFood41Pw2" || id === "parentEnergyPw";
+  }
+
+  function foodClusterEls() {
+    var out = [];
+    var wrap;
+    function add(el) { if (el && !el.hidden) out.push(el); }
+    if (foodMode) {
+      add(foodEl("parentFood41Pw"));
+      wrap = foodEl("parentFood41Pw2Wrap");
+      if (wrap && !wrap.hidden) add(foodEl("parentFood41Pw2"));
+      add(foodEl("parentFood41Go"));
+      add(foodEl("parentFood41Back"));
+    } else if (energyMode) {
+      add(foodEl("parentEnergyPw"));
+      add(foodEl("parentEnergyGo"));
+      add(foodEl("parentEnergyBack"));
+    }
+    return out;
+  }
+
+  function foodUnionRect(els) {
+    var i, r, top = Infinity, bottom = -Infinity, any = false;
+    for (i = 0; i < els.length; i++) {
+      if (!els[i] || typeof els[i].getBoundingClientRect !== "function") continue;
+      try { r = els[i].getBoundingClientRect(); } catch (eR) { continue; }
+      if (!(r.height > 0 || r.width > 0)) continue;
+      any = true;
+      if (r.top < top) top = r.top;
+      if (r.bottom > bottom) bottom = r.bottom;
+    }
+    return any ? { top: top, bottom: bottom } : null;
+  }
+
+  function scrollFoodSheetTo(sheet, els) {
+    var box, u, pad = 6;
+    if (!sheet || typeof sheet.getBoundingClientRect !== "function") return;
+    try { box = sheet.getBoundingClientRect(); } catch (eB) { return; }
+    u = foodUnionRect(els);
+    if (!u) return;
+    foodProgramScroll = true;
+    try {
+      if (u.bottom - u.top > box.height - pad * 2) {
+        sheet.scrollTop += (u.top - box.top - pad);
+        return;
+      }
+      if (u.bottom > box.bottom - pad) sheet.scrollTop += (u.bottom - (box.bottom - pad));
+      try { box = sheet.getBoundingClientRect(); } catch (eB2) { return; }
+      u = foodUnionRect(els);
+      if (u && u.top < box.top + pad) sheet.scrollTop -= ((box.top + pad) - u.top);
+    } finally {
+      foodProgramScroll = false;
+    }
+  }
+
   function fitFoodKeyboard() {
     var sheet = $("reset37Sheet");
-    var active;
+    var active, box, r;
+    fitFoodViewport();
+    if (!sheet || !(foodMode || energyMode)) return;
     try { active = root.document && root.document.activeElement; } catch (e) { active = null; }
-    if (!sheet || !active || !sheet.contains || !sheet.contains(active)) return;
-    try {
-      if (typeof active.scrollIntoView === "function") active.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } catch (e2) {
-      try { active.scrollIntoView(false); } catch (e3) {}
+    if (foodPasswordActive()) {
+      if (!foodUserSheetScroll) scrollFoodSheetTo(sheet, foodClusterEls());
+      return;
     }
+    if (!active || !sheet.contains || !sheet.contains(active)) return;
+    try {
+      box = sheet.getBoundingClientRect();
+      r = active.getBoundingClientRect();
+      foodProgramScroll = true;
+      if (r.bottom > box.bottom - 4) sheet.scrollTop += (r.bottom - (box.bottom - 4));
+      else if (r.top < box.top + 4) sheet.scrollTop -= ((box.top + 4) - r.top);
+    } catch (e2) {
+    } finally {
+      foodProgramScroll = false;
+    }
+  }
+
+  function onFoodSheetScroll() {
+    if (!foodProgramScroll) foodUserSheetScroll = true;
+  }
+
+  function onFoodPasswordFocus() {
+    foodUserSheetScroll = false;
+    later(fitFoodKeyboard, 50);
+  }
+
+  function onFoodViewportResize() {
+    foodUserSheetScroll = false;
+    fitFoodKeyboard();
   }
 
   function paintFoodMode() {
@@ -12994,7 +13378,7 @@
     if (energyBtn) energyBtn.hidden = true;
     if (goBtn) goBtn.hidden = true;
     if (cancelBtn) {
-      cancelBtn.hidden = false;
+      cancelBtn.hidden = true;
       cancelBtn.disabled = false;
       cancelBtn.textContent = "返回";
     }
@@ -13008,17 +13392,25 @@
       submit.disabled = !!foodBusy;
       submit.textContent = setup ? "設定密碼" : "確認添加";
     }
+    if (foodEl("parentFood41Back")) foodEl("parentFood41Back").disabled = false;
     refreshFoodHud();
+    applyPwKb();
     fitFoodKeyboard();
   }
 
   function openFoodMode() {
+    if (!careParent) return;
     foodMode = true;
     foodBusy = false;
+    energyMode = false;
+    pwTextKb = false;
+    applyPwKb();
     clearFoodSecrets();
     setFoodStatus("");
     paintFoodMode();
-    focusSafe(foodEl("parentFood41Qty") || foodEl("parentFood41Pw"));
+    foodUserSheetScroll = false;
+    focusSafe(firstShownPassword() || foodEl("parentFood41Pw"));
+    fitFoodKeyboard();
   }
 
   function closeFoodMode() {
@@ -13028,6 +13420,7 @@
     setFoodStatus("");
     var panel = foodEl("parentFood41");
     if (panel) panel.hidden = true;
+    clearFoodViewport();
     paint();
   }
 
@@ -13207,20 +13600,26 @@
       submit.textContent = "確認扣減";
     }
     paintEnergyList();
+    applyPwKb();
     fitFoodKeyboard();
   }
 
   function openEnergyMode() {
+    if (!careParent) return;
     foodMode = false;
     foodBusy = false;
     energyMode = true;
     energyBusy = false;
+    pwTextKb = false;
+    applyPwKb();
     clearFoodSecrets();
     clearEnergyControls();
     setFoodStatus("");
     setEnergyStatus("");
     paintEnergyMode();
-    focusSafe(foodEl("parentEnergyQty") || foodEl("parentEnergyPw"));
+    foodUserSheetScroll = false;
+    focusSafe(firstShownPassword() || foodEl("parentEnergyPw"));
+    fitFoodKeyboard();
   }
 
   function closeEnergyMode() {
@@ -13230,6 +13629,7 @@
     setEnergyStatus("");
     var panel = foodEl("parentEnergyPanel");
     if (panel) panel.hidden = true;
+    clearFoodViewport();
     paint();
   }
 
@@ -13262,6 +13662,10 @@
     if (submit) submit.disabled = true;
     Promise.resolve(root.Care.parentDeductEnergy(ids, amount, password)).then(function (res) {
       res = res || {};
+      if (!energyMode) {
+        energyBusy = false;
+        return;
+      }
       energyBusy = false;
       if (submit) submit.disabled = false;
       if (res.ok) {
@@ -13274,6 +13678,10 @@
         setEnergyStatus(res.message || "未能完成。");
       }
     }, function () {
+      if (!energyMode) {
+        energyBusy = false;
+        return;
+      }
       clearEnergySecrets();
       energyBusy = false;
       if (submit) submit.disabled = false;
@@ -13286,7 +13694,7 @@
     var pw = foodEl("parentFood41Pw");
     var pw2 = foodEl("parentFood41Pw2");
     var submit = foodEl("parentFood41Go");
-    var amount, password, confirmPassword;
+    var amount, password, confirmPassword, pw2wrap;
     if (!foodMode || foodBusy) return;
     if (!root.Care || typeof root.Care.parentGrant !== "function") {
       setFoodStatus("未能添加飼料。");
@@ -13296,10 +13704,16 @@
     amount = qty ? qty.value : "";
     password = pw ? pw.value : "";
     confirmPassword = pw2 ? pw2.value : "";
+    pw2wrap = foodEl("parentFood41Pw2Wrap");
+    if (pw2wrap && !pw2wrap.hidden) focusSafe(pw);
     foodBusy = true;
     if (submit) submit.disabled = true;
     Promise.resolve(root.Care.parentGrant(amount, password, confirmPassword)).then(function (res) {
       res = res || {};
+      if (!foodMode) {
+        foodBusy = false;
+        return;
+      }
       clearFoodSecrets();
       foodBusy = false;
       if (submit) submit.disabled = false;
@@ -13309,6 +13723,10 @@
       else paintFoodMode();
       setFoodStatus(res.message || (res.ok ? "完成。" : "未能完成。"));
     }, function () {
+      if (!foodMode) {
+        foodBusy = false;
+        return;
+      }
       clearFoodSecrets();
       foodBusy = false;
       if (submit) submit.disabled = false;
@@ -13496,20 +13914,31 @@
       paintEnergyMode();
       return;
     }
+    clearFoodViewport();
 
     if (step === 0) {
       title.textContent = "家長設定";
-      body.textContent = "呢度只畀家長用。小朋友進度會保留，除非你之後確認重設。";
       if (warn) warn.hidden = true;
-      goBtn.textContent = "重設遊戲";
-      goBtn.className = "reset37-go";
-      goBtn.hidden = false;
-      cancelBtn.textContent = "取消";
-      if ($("reset37Food")) $("reset37Food").hidden = false;
-      if ($("reset37Energy")) $("reset37Energy").hidden = false;
       if ($("parentFood41")) $("parentFood41").hidden = true;
       if ($("parentEnergyPanel")) $("parentEnergyPanel").hidden = true;
-      if ($("cardBak38Panel")) $("cardBak38Panel").hidden = false;
+      if (careParent) {
+        body.textContent = "呢度只畀家長用。可以添加糧食或扣減能量。";
+        goBtn.hidden = true;
+        goBtn.disabled = true;
+        cancelBtn.textContent = "取消";
+        if ($("reset37Food")) $("reset37Food").hidden = false;
+        if ($("reset37Energy")) $("reset37Energy").hidden = false;
+        if ($("cardBak38Panel")) $("cardBak38Panel").hidden = true;
+      } else {
+        body.textContent = "呢度只畀家長用。小朋友進度會保留，除非你之後確認重設。";
+        goBtn.textContent = "重設遊戲";
+        goBtn.className = "reset37-go";
+        goBtn.hidden = false;
+        cancelBtn.textContent = "取消";
+        if ($("reset37Food")) $("reset37Food").hidden = true;
+        if ($("reset37Energy")) $("reset37Energy").hidden = true;
+        if ($("cardBak38Panel")) $("cardBak38Panel").hidden = false;
+      }
       setStatus("");
       focusSafe(cancelBtn);
       return;
@@ -13543,7 +13972,7 @@
     focusSafe(cancelBtn);
   }
 
-  function openDialog() {
+  function openDialog(fromCare) {
     var mask = $(MASK_ID);
     if (!mask) return;
     try {
@@ -13559,11 +13988,22 @@
     foodBusy = false;
     energyMode = false;
     energyBusy = false;
+    careParent = !!fromCare;
+    pwTextKb = false;
+    applyPwKb();
     clearFoodSecrets();
     clearEnergyControls();
     mask.classList.add("show");
     mask.setAttribute("aria-hidden", "false");
     paint();
+    try {
+      if (root.CardBak38 && typeof root.CardBak38.syncVisible === "function") root.CardBak38.syncVisible();
+    } catch (eBak) {}
+  }
+
+  function openCareParent() {
+    if (!$("careModal")) return;
+    openDialog(true);
   }
 
   function closeDialog() {
@@ -13579,12 +14019,17 @@
     clearEnergyControls();
     if ($("parentFood41")) $("parentFood41").hidden = true;
     if ($("parentEnergyPanel")) $("parentEnergyPanel").hidden = true;
+    clearFoodViewport();
     if (mask) {
       mask.classList.remove("show");
       mask.setAttribute("aria-hidden", "true");
     }
     setStatus("");
+    if (careParent) refreshCareHouse();
+    careParent = false;
+    pwTextKb = false;
     if (lastFocus) focusSafe(lastFocus);
+    else if ($("careParentBtn")) focusSafe($("careParentBtn"));
     lastFocus = null;
   }
 
@@ -13622,7 +14067,7 @@
 
   function onGo() {
     var goBtn = $("reset37Go");
-    if (foodMode || energyMode) return;
+    if (foodMode || energyMode || careParent) return;
     if (step === 0) {
       step = 1;
       paint();
@@ -13671,7 +14116,7 @@
       "#reset37Open{display:block;width:100%;max-width:100%;min-height:44px;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;background:linear-gradient(180deg,#fff,#efe4c8);color:#0c2344;font:inherit;font-weight:900;font-size:16px;box-shadow:0 3px 0 #0c2344;padding:8px 12px}",
       "#reset37Open:active{transform:translateY(1px);box-shadow:0 1px 0 #0c2344}",
       "#reset37Open:focus-visible,#reset37Cancel:focus-visible,#reset37Go:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}",
-      "#reset37Mask{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(4,10,22,.72);box-sizing:border-box}",
+      "#reset37Mask{position:fixed;inset:0;z-index:10220;display:none;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(4,10,22,.72);box-sizing:border-box}",
       "#reset37Mask.show{display:flex}",
       "#reset37Sheet{width:min(520px,100%);max-width:100%;max-height:min(92dvh,680px);overflow:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:linear-gradient(180deg,#fffaf0,#ffe9c4);color:#102044;border:3px solid #0c2344;border-radius:20px;box-shadow:0 12px 0 rgba(0,0,0,.22);padding:12px 12px 14px}",
       "#reset37Title{font-size:22px;color:#0c2344;margin:0 0 8px}",
@@ -13687,7 +14132,16 @@
       "#reset37Go.reset37-final{background:linear-gradient(180deg,#ff6b5a,#9d1f1f)}",
       "#reset37Go:disabled{opacity:.55;filter:grayscale(.2)}",
       "#reset37Cancel:active,#reset37Go:active{transform:translateY(2px);box-shadow:0 2px 0 #0c2344}",
-      "@media (max-width:420px){#reset37Title{font-size:20px}#reset37Cancel,#reset37Go,#reset37Food,#reset37Energy,#parentFood41Go,#parentFood41Back,#parentEnergyGo,#parentEnergyBack{font-size:16px}}",
+      "@media (max-width:420px){#reset37Title{font-size:20px}#reset37Cancel,#reset37Go,#reset37Food,#reset37Energy,#parentFood41Go,#parentFood41Back,#parentEnergyGo,#parentEnergyBack{font-size:16px}#reset37Sheet{max-height:min(92dvh,680px)}}",
+      "#careModal #careParentBtn{flex:0 0 auto;min-width:44px!important;min-height:44px!important;width:48px;height:48px;padding:0;border:0;border-radius:16px;background:linear-gradient(#fff,#efe4c8);color:#5a3208;box-shadow:0 4px 0 #c4a484;display:inline-flex;align-items:center;justify-content:center}",
+      "#careModal #careParentBtn svg{width:22px;height:22px;display:block;pointer-events:none}",
+      "#parentFood41Kb,#parentEnergyKb{display:block;width:100%;min-height:36px;margin:0 0 8px;border:2px solid #0c2344;border-radius:14px;font:inherit;font-weight:800;font-size:13px;background:#fff;color:#0c2344;padding:4px 10px}",
+      "#parentFood41Actions,#parentEnergyActions{display:flex;gap:8px;flex-wrap:nowrap;align-items:stretch;margin:0}",
+      "#reset37Mask.reset37-kb{align-items:flex-start}",
+      "#reset37Mask.reset37-kb-short{padding:6px}",
+      "#reset37Sheet.reset37-kb-short{padding:8px 10px 10px}",
+      "#reset37Sheet.reset37-kb-short #reset37Title{font-size:18px;margin:0 0 4px}",
+      "#reset37Sheet.reset37-kb-short #reset37Body{font-size:13px;line-height:1.3;margin:0 0 6px}",
       "#reset37Food,#reset37Energy{flex:1 1 140px;min-height:52px;min-width:0;max-width:100%;box-sizing:border-box;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;padding:8px 12px;box-shadow:0 4px 0 #0c2344}",
       "#reset37Food{background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
       "#reset37Energy{background:linear-gradient(180deg,#ffd3a8,#e0893a);color:#4a2208}",
@@ -13697,7 +14151,7 @@
       "#parentFood41Qty,#parentFood41Pw,#parentFood41Pw2{display:block;width:100%;max-width:100%;min-height:48px;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;padding:8px 12px;font:inherit;font-size:16px;margin:0 0 8px;background:#fff;color:#102044}",
       "#parentFood41Quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}",
       "#parentFood41Quick button{flex:1 1 72px;min-height:44px;border:2px solid #0c2344;border-radius:14px;font:inherit;font-weight:900;background:linear-gradient(180deg,#fff,#efe4c8);color:#0c2344}",
-      "#parentFood41Go,#parentFood41Back{display:block;width:100%;min-height:48px;margin:0 0 8px;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;box-shadow:0 4px 0 #0c2344}",
+      "#parentFood41Go,#parentFood41Back{display:block;flex:1 1 0;width:auto;min-width:0;min-height:48px;margin:0;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;box-shadow:0 4px 0 #0c2344}",
       "#parentFood41Go{background:linear-gradient(180deg,#9be7c4,#3cb37a);color:#083322}",
       "#parentFood41Back{background:linear-gradient(180deg,#fff,#d7ecff);color:#0c2344}",
       "#parentFood41Status{min-height:1.3em;font-size:14px;color:#8a1f12;margin:0 0 8px}",
@@ -13709,7 +14163,7 @@
       "#parentEnergyQty,#parentEnergyPw{display:block;width:100%;max-width:100%;min-height:48px;box-sizing:border-box;border:2px solid #0c2344;border-radius:14px;padding:8px 12px;font:inherit;font-size:16px;margin:0 0 8px;background:#fff;color:#102044}",
       "#parentEnergyQuick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}",
       "#parentEnergyQuick button{flex:1 1 72px;min-height:44px;border:2px solid #0c2344;border-radius:14px;font:inherit;font-weight:900;background:linear-gradient(180deg,#fff,#efe4c8);color:#0c2344}",
-      "#parentEnergyGo,#parentEnergyBack{display:block;width:100%;min-height:48px;margin:0 0 8px;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;box-shadow:0 4px 0 #0c2344}",
+      "#parentEnergyGo,#parentEnergyBack{display:block;flex:1 1 0;width:auto;min-width:0;min-height:48px;margin:0;border:3px solid #0c2344;border-radius:16px;font:inherit;font-weight:900;font-size:18px;box-shadow:0 4px 0 #0c2344}",
       "#parentEnergyGo{background:linear-gradient(180deg,#ffd3a8,#e0893a);color:#4a2208}",
       "#parentEnergyBack{background:linear-gradient(180deg,#fff,#d7ecff);color:#0c2344}",
       "#parentEnergyStatus,#parentEnergyPreview{min-height:1.3em;font-size:14px;margin:0 0 8px;overflow-wrap:anywhere;word-break:break-word}",
@@ -13781,12 +14235,14 @@
       '<input id="parentFood41Qty" inputmode="numeric" maxlength="4" autocomplete="off">' +
       '<div id="parentFood41Quick"><button type="button" data-food-qty="10">10</button><button type="button" data-food-qty="30">30</button><button type="button" data-food-qty="60">60</button></div>' +
       '<label for="parentFood41Pw">家長密碼</label>' +
-      '<input id="parentFood41Pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<input id="parentFood41Pw" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false">' +
       '<div id="parentFood41Pw2Wrap" hidden><label for="parentFood41Pw2">再輸入一次</label>' +
-      '<input id="parentFood41Pw2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<input id="parentFood41Pw2" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<button type="button" id="parentFood41Kb">改用文字鍵盤</button>' +
       '<p id="parentFood41Status" aria-live="polite"></p>' +
+      '<div id="parentFood41Actions">' +
       '<button type="button" id="parentFood41Go">確認添加</button>' +
-      '<button type="button" id="parentFood41Back">返回</button>';
+      '<button type="button" id="parentFood41Back">返回</button></div>';
     var energyPanel = doc.createElement("div");
     energyPanel.id = "parentEnergyPanel";
     energyPanel.hidden = true;
@@ -13796,10 +14252,12 @@
       '<div id="parentEnergyQuick"><button type="button" data-energy-qty="20">20</button></div>' +
       '<p id="parentEnergyPreview" aria-live="polite"></p>' +
       '<label for="parentEnergyPw">家長密碼</label>' +
-      '<input id="parentEnergyPw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<input id="parentEnergyPw" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<button type="button" id="parentEnergyKb">改用文字鍵盤</button>' +
       '<p id="parentEnergyStatus" aria-live="polite"></p>' +
+      '<div id="parentEnergyActions">' +
       '<button type="button" id="parentEnergyGo">確認扣減</button>' +
-      '<button type="button" id="parentEnergyBack">取消</button>';
+      '<button type="button" id="parentEnergyBack">取消</button></div>';
     actions.appendChild(foodBtn);
     actions.appendChild(energyBtn);
     actions.appendChild(cancelBtn);
@@ -13824,12 +14282,12 @@
     });
     foodBtn.addEventListener("click", function (ev) {
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
-      if (step !== 0 || wiping) return;
+      if (step !== 0 || wiping || !careParent) return;
       openFoodMode();
     });
     energyBtn.addEventListener("click", function (ev) {
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
-      if (step !== 0 || wiping) return;
+      if (step !== 0 || wiping || !careParent) return;
       openEnergyMode();
     });
     foodPanel.addEventListener("click", function (ev) {
@@ -13839,7 +14297,7 @@
       q = t.getAttribute && t.getAttribute("data-food-qty");
       if (q && $("parentFood41Qty")) $("parentFood41Qty").value = q;
     });
-    foodPanel.addEventListener("focusin", function () { later(fitFoodKeyboard, 50); });
+    foodPanel.addEventListener("focusin", onFoodPasswordFocus);
     if ($("parentFood41Go")) $("parentFood41Go").addEventListener("click", function (ev) {
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       submitFood();
@@ -13847,6 +14305,10 @@
     if ($("parentFood41Back")) $("parentFood41Back").addEventListener("click", function (ev) {
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       closeFoodMode();
+    });
+    if ($("parentFood41Kb")) $("parentFood41Kb").addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      togglePwKb("parentFood41Pw");
     });
     energyPanel.addEventListener("change", function () { refreshEnergyPreview(); });
     energyPanel.addEventListener("input", function () { refreshEnergyPreview(); });
@@ -13860,7 +14322,7 @@
         refreshEnergyPreview();
       }
     });
-    energyPanel.addEventListener("focusin", function () { later(fitFoodKeyboard, 50); });
+    energyPanel.addEventListener("focusin", onFoodPasswordFocus);
     if ($("parentEnergyGo")) $("parentEnergyGo").addEventListener("click", function (ev) {
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       submitEnergy();
@@ -13869,13 +14331,24 @@
       if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
       closeEnergyMode();
     });
+    if ($("parentEnergyKb")) $("parentEnergyKb").addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      togglePwKb("parentEnergyPw");
+    });
+    sheet.addEventListener("scroll", onFoodSheetScroll);
     mask.addEventListener("click", onMaskClick);
     try {
       if (root.visualViewport && root.visualViewport.addEventListener) {
-        root.visualViewport.addEventListener("resize", fitFoodKeyboard);
+        root.visualViewport.addEventListener("resize", onFoodViewportResize);
         root.visualViewport.addEventListener("scroll", fitFoodKeyboard);
       }
     } catch (eVp) {}
+    try {
+      if (root.addEventListener) {
+        root.addEventListener("resize", onFoodViewportResize);
+        root.addEventListener("orientationchange", onFoodViewportResize);
+      }
+    } catch (eWin) {}
   }
 
   function attachButton() {
@@ -13936,17 +14409,19 @@
     findPanel: findPanel,
     wipeKeys: wipeKeys,
     mount: mount,
-    open: openDialog,
+    open: function () { openDialog(false); },
+    openCare: openCareParent,
     cancel: cancelConfirm,
     step: function () { return step; },
+    careParent: function () { return !!careParent; },
     requestReset: function () {
-      if (foodMode || energyMode) return;
+      if (foodMode || energyMode || careParent) return;
       if (step === 0) onGo();
     },
     foodMode: function () { return !!foodMode; },
     energyMode: function () { return !!energyMode; },
-    openFood: function () { if (step === 0) openFoodMode(); },
-    openEnergy: function () { if (step === 0) openEnergyMode(); },
+    openFood: function () { if (step === 0 && careParent) openFoodMode(); },
+    openEnergy: function () { if (step === 0 && careParent) openEnergyMode(); },
     confirm: function () { onGo(); },
     isGoDisabled: function () {
       var btn = $("reset37Go");
@@ -14493,8 +14968,12 @@
     try {
       if (root.Reset37 && typeof root.Reset37.step === "function") step = root.Reset37.step() | 0;
     } catch (e) {}
-    panel.hidden = step !== 0;
-    if (step !== 0) hidePreview();
+    var careParentNow = false;
+    try {
+      if (root.Reset37 && typeof root.Reset37.careParent === "function") careParentNow = !!root.Reset37.careParent();
+    } catch (eCareBak) { careParentNow = false; }
+    panel.hidden = step !== 0 || careParentNow;
+    if (step !== 0 || careParentNow) hidePreview();
     else refreshTotals();
   }
 
@@ -16612,7 +17091,7 @@
     s = root.document.createElement("style");
     s.id = STYLE_ID;
     s.textContent = [
-      "#careModal .careTop{flex-wrap:wrap}",
+      "#careModal .careTop{flex-wrap:nowrap}",
       "#choose39Btn{min-height:48px;min-width:48px;border:2px solid #102044;border-radius:14px;padding:8px 14px;",
       "font:inherit;font-weight:800;font-size:16px;color:#102044;cursor:pointer;",
       "background:linear-gradient(180deg,#fff6e4,#ffd56a);box-shadow:0 3px 0 #8a6a22}",
@@ -16948,7 +17427,7 @@
       ev.stopPropagation();
       openMask();
     });
-    closeBtn = top.querySelector(".careClose");
+    closeBtn = top.querySelector("#careParentBtn") || top.querySelector(".careClose");
     if (closeBtn) top.insertBefore(btn, closeBtn);
     else top.appendChild(btn);
   }
@@ -17287,6 +17766,10 @@ button,
 #careModal .bag button {
   box-shadow: 0 3px 8px rgba(20, 40, 30, 0.16) !important;
 }
+#careModal #careParentBtn {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
 
 /* Restore polished reading sheet if later runtime CSS restyles it. Word size untouched. */
 #askMask.enc-on .sheet {
@@ -17538,7 +18021,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">4.3</span>
+<span id="relBadge" aria-hidden="true">4.4</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

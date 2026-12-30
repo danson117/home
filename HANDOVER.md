@@ -22,6 +22,11 @@ Live 網站＝Vercel；資料＝Supabase；GitHub HTML＝後備備份（唔使�
 
 呢段係之後指引。寫入當日唔重建、唔改 app、唔改版本。
 
+## 2026-12-30 屋企電腦
+
+- Karson Learn 4.5、Alpha Learn 5.25。換隊員以前只改名單，令收藏精靈可以帶滿能量入隊。改為繼承隊位嘅實際剩餘能量，唔轉移心心同飾物。退隊、轉做主角等留下嘅空位按先後補上，重開都保留零值。從未使用嘅位置照舊。各遊戲原有 Care 存檔分開加 energyTeam 同 vacantEnergy，舊存檔沿用當時數值，唔追扣。只有隊位或補能規則再改先重審。
+- 共用來源 word-adventure/index.html，再用 node alpha-humanities/build.cjs 產生 Alpha。tests/team-only.cjs 舊版重現 16 項失敗，修正後通過。tests/team-flow.cjs 經兩個首頁驗證換人、取消、零能量重載，Karson 62 項、Alpha 63 項通過。沿用 GitHub main 同原有 Vercel 網址，已開分頁需刷新。
+
 ## 2026-12-28 屋企電腦
 
 - 兩個大冒險維持 Karson Learn **4.4**、Alpha Learn **5.24**。**添加糧食**／**扣減能量** 只喺 **夥伴** → **寵物屋** 右上齒輪（冇可見字）；地圖家長設定只留重置／卡片備份。冇獨立家長扣飼料；餵食不變。家長密碼預設數字鍵盤，自動聚焦密碼格；舊混合密碼可切鍵盤。沿用現有核對、隊伍上限 3。存檔分開：Karson `xiaolong-v36*`、Alpha `alpha-hum-v36*`，答題飼料分開。來源 `word-adventure/index.html`，再 `node alpha-humanities/build.cjs`。穩定入口 `./word-adventure/index.html?from=karson`、`./alpha-humanities/index.html`。測試：`node tests/parent-energy.cjs`、`node tests/parent-energy-flow.cjs --suite all`、`node tests/parent-house-devices.cjs`、`node tests/team-flow.cjs`、`node tests/pet-care.cjs`、`node tests/alpha-p5-cloze.cjs --require-official`。冇改 Supabase。

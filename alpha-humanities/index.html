@@ -8,10 +8,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Pokémon 大冒險">
   <title>Pokémon 大冒險</title>
-  <link rel="stylesheet" href="cloze.css?v=5.24">
-  <script src="questions.js?v=5.24"></script>
-  <script src="game.js?v=5.24"></script>
-  <script src="cloze.js?v=5.24"></script>
+  <link rel="stylesheet" href="cloze.css?v=5.25">
+  <script src="questions.js?v=5.25"></script>
+  <script src="game.js?v=5.25"></script>
+  <script src="cloze.js?v=5.25"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f6f86'/></svg>">
   <!-- AlphaCloze overlay -->
   <style>
@@ -8355,6 +8355,8 @@
       swaps: 0,
       careV: CARE_TEAM_V,
       left: [],
+      energyTeam: null,
+      vacantEnergy: [],
       walkTaps: 0
     };
   }
@@ -8463,6 +8465,14 @@
     st.swaps = Math.max(0, raw.swaps | 0);
     st.careV = raw.careV | 0;
     st.walkTaps = clampWalkTaps(raw.walkTaps);
+    if (Array.isArray(raw.energyTeam)) {
+      st.energyTeam = raw.energyTeam.slice(0, TEAM_MAX).filter(function (id, i, a) {
+        return typeof id === "number" && validPet(id) && id === (id | 0) && a.indexOf(id) === i;
+      });
+      if (Array.isArray(raw.vacantEnergy)) {
+        st.vacantEnergy = raw.vacantEnergy.slice(0, TEAM_MAX - st.energyTeam.length).map(clampStat);
+      }
+    }
     st.left = [];
     if (raw.left && raw.left.length) {
       for (i = 0; i < raw.left.length; i++) {
@@ -8537,6 +8547,8 @@
         swaps: state.swaps,
         careV: Math.max(CARE_V, CARE_TEAM_V, state.careV | 0),
         left: state.left || [],
+        energyTeam: state.energyTeam,
+        vacantEnergy: state.vacantEnergy,
         walkTaps: clampWalkTaps(state.walkTaps)
       }));
       return true;
@@ -8671,6 +8683,28 @@
     }
   }
 
+  // Active balances stay on serving pets so feeding, time, walking and
+  // parent edits share one value. Only vacant places store a balance.
+  function syncTeamEnergy() {
+    var next = tripTeam(), before = state.energyTeam, pending = state.vacantEnergy;
+    var i, rec;
+    state.energyTeam = next;
+    if (!before) return; // Old saves keep current team values.
+    for (i = 0; i < before.length; i++) {
+      if (next.indexOf(before[i]) >= 0) continue;
+      rec = recOf(before[i]);
+      pending.push(rec ? clampStat(rec.energy) : 0);
+    }
+    // Fill vacancies in departure order, including a balance of zero.
+    for (i = 0; i < next.length && pending.length; i++) {
+      if (before.indexOf(next[i]) >= 0) continue;
+      rec = recOf(next[i]);
+      rec.energy = pending.shift();
+      if (rec.energy <= 0) beginHunger(rec);
+      else clearHunger(rec);
+    }
+  }
+
   function writeTeam(arr) {
     var next = [];
     var i, p, seen = {};
@@ -8689,6 +8723,7 @@
     } else if (root.Trip) {
       root.Trip.team = next;
     }
+    syncTeamEnergy();
     return next;
   }
 
@@ -8931,6 +8966,7 @@
     ms = chargeableMs(state.lastTick, t);
     hours = ms / HOUR;
     ensureOwnedRecords();
+    syncTeamEnergy();
     if ((state.careV | 0) < CARE_TEAM_V) {
       migrateTeamCare();
       save();
@@ -9288,7 +9324,7 @@
   }
 
   function swap(id) {
-    var hid, cost, prevFood, prevHero, prevSwaps, prevTeam, okSave;
+    var hid, cost, prevFood, prevHero, prevSwaps, prevTeam, prevVacancies, okSave;
     tick();
     if (!validSwapId(id)) return false;
     hid = Number(id) | 0;
@@ -9299,21 +9335,25 @@
     prevFood = state.food;
     prevHero = state.heroId;
     prevSwaps = state.swaps;
+    prevVacancies = state.vacantEnergy.slice();
     prevTeam = root.Trip && root.Trip.team ? root.Trip.team.slice() : [];
     state.food = (state.food | 0) - cost;
     state.heroId = hid;
     state.swaps = (state.swaps | 0) + 1;
     keepHeroOffTeam();
+    syncTeamEnergy();
     okSave = save();
     if (!okSave) {
       state.food = prevFood;
       state.heroId = prevHero;
       state.swaps = prevSwaps;
+      state.vacantEnergy = prevVacancies;
       if (root.Trip && typeof root.Trip.setTeam === "function") {
         root.Trip.setTeam(prevTeam);
       } else if (root.Trip) {
         root.Trip.team = prevTeam;
       }
+      state.energyTeam = tripTeam();
       return false;
     }
     return true;
@@ -9569,7 +9609,7 @@
         });
       } else if (ui.swapAsk && ui.swapPick >= 0) {
         swap.appendChild(el("div", "careName", "確定用 " + nameOf(ui.swapFor) + " 換走 " + nameOf(ui.swapPick) + " 嗎？"));
-        swap.appendChild(el("div", "careMeta", "只會換呢一格，其他隊友唔變。取消就維持而家隊伍。"));
+        swap.appendChild(el("div", "careMeta", "新隊友會繼承呢格剩低嘅能量，其他隊友唔變。"));
         addBtn(swap, "careBtn", "確認", function () {
           var incoming = ui.swapFor;
           var outgoing = ui.swapPick;
@@ -9616,10 +9656,10 @@
     more = document.createElement("details");
     more.className = "careMore";
     more.appendChild(el("summary", "", "更多說明"));
-    more.appendChild(el("div", "", "只有隊伍入面嘅夥伴先會用能量同心心。收藏卡能量同心心會停喺當時狀態。日間大約 1 日用完能量，再大約 1 日用心心；心心減少期間有機會提早離開。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。隊伍滿 3 隻時，要先揀換走邊一隻，再確認。離開之後，再答啱同一題就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。"));
+    more.appendChild(el("div", "", "只有隊伍入面嘅夥伴先會用能量同心心。換隊友會繼承原位剩低嘅能量，先退隊再加入都一樣。心心跟返每隻夥伴。日間大約 1 日用完能量，再大約 1 日用心心；心心減少期間有機會提早離開。夜晚唔使擔心。餵一次加 " + FEED_ENERGY + " 能量同 " + FEED_HP + " 心心。隊伍滿 3 隻時，要先揀換走邊一隻，再確認。離開之後，再答啱同一題就可以再遇見。答啱有機會得到飾物：容易模式 20%，困難模式 35%。"));
     body.appendChild(more);
 
-    body.appendChild(el("div", "careMeta", "出遊隊伍 " + team.length + " / 3"));
+    body.appendChild(el("div", "careMeta", "出遊隊伍 " + team.length + " / 3" + (state.vacantEnergy.length ? "　下一隻加入會繼承 " + Math.round(state.vacantEnergy[0]) + "% 能量" : "")));
     if (!swapping) {
       var row = el("div", "careRow");
       addBtn(row, "careBtn", "全部餵食", function () {
@@ -18106,7 +18146,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">5.24</span>
+<span id="relBadge" aria-hidden="true">5.25</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;
@@ -18132,7 +18172,7 @@ button,
 (function () {
   var badge = document.getElementById("relBadge");
   function paint() {
-    if (badge) badge.textContent = "5.24";
+    if (badge) badge.textContent = "5.25";
   }
   paint();
   window.addEventListener("resize", paint);

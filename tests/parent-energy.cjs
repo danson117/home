@@ -269,9 +269,9 @@ function resolveAlphaKeys() {
 function htmlHasUi(game) {
   const html = fs.readFileSync(path.join(ROOT, game.rel), "utf8");
   if (game.id === "karson") {
-    check("karson html is 4.4", html.indexOf('data-karson-release="4.4"') >= 0 && html.indexOf(">4.4</span>") >= 0);
+    check("karson html is 4.5", html.indexOf('data-karson-release="4.5"') >= 0 && html.indexOf(">4.5</span>") >= 0);
   } else {
-    check("alpha html is 5.24", html.indexOf("?v=5.24") >= 0 && html.indexOf(">5.24</span>") >= 0);
+    check("alpha html is 5.25", html.indexOf("?v=5.25") >= 0 && html.indexOf(">5.25</span>") >= 0);
   }
   const ids = [
     "reset37Energy",

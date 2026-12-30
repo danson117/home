@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Alpha 5.20 => 5.24 upgrade regression.
+ * Alpha 5.20 => 5.25 upgrade regression.
  * Isolated Node VM. Real 5.20 fixture from git c4e1ae5 scripts.
  * Fake localStorage only. No browser, no network, no repo writes.
  *
@@ -23,7 +23,7 @@ const vm = require("vm");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
-const TARGET = "5.24";
+const TARGET = "5.25";
 const ORIGIN = "c4e1ae5";
 const LEGACY_N = 86;
 const NLV = 11;

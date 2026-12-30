@@ -65,7 +65,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.4",
+    version: "4.5",
     extraWait: "karson",
   },
   alpha: {
@@ -76,7 +76,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.24",
+    version: "5.25",
     extraWait: "alpha",
   },
 };
@@ -117,7 +117,7 @@ function edgePath() {
 
 function mime(file) {
   if (file.endsWith(".html")) return "text/html; charset=utf-8";
-  if (file.endsWith(".js")) return "text/javascript; charset=utf-8";
+  if (file.endsWith(".js") || file.endsWith(".mjs")) return "text/javascript; charset=utf-8";
   if (file.endsWith(".json")) return "application/json; charset=utf-8";
   if (file.endsWith(".css")) return "text/css; charset=utf-8";
   if (file.endsWith(".svg")) return "image/svg+xml";
@@ -247,7 +247,8 @@ async function launchProfile(profile) {
     colorScheme: "light",
     headless: true,
     timeout: 20000,
-    args: ["--disable-extensions", "--no-first-run", "--disable-sync", "--disable-background-networking"],
+    // Prevent the disposable hub from contacting live sync services.
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost", "--disable-extensions", "--no-first-run", "--disable-sync", "--disable-background-networking"],
   });
   const page = context.pages()[0] || (await context.newPage());
   page.setDefaultTimeout(STEP_MS);
@@ -329,6 +330,11 @@ async function closeOverlays(page) {
         care: !!care,
       };
     });
+    // A swap picker can cover the album or win screen it came from.
+    if (st.care) {
+      await closeHouse(page);
+      continue;
+    }
     if (st.cloze) break;
     if (st.cele) {
       await tapSel(page, "#celeGo").catch(() => {});
@@ -349,10 +355,6 @@ async function closeOverlays(page) {
     }
     if (st.album) {
       await tapSel(page, "#pzPrizeModal [data-pz-close]").catch(() => {});
-      continue;
-    }
-    if (st.care) {
-      await tapSel(page, "#careModal .careClose").catch(() => {});
       continue;
     }
     break;
@@ -1105,7 +1107,6 @@ async function runGame(page, origin, outDir, results, game, bank) {
   });
   await reloadGame(page, origin, game);
   snap = await snapshot(page, game);
-  const foodBefore = snap.food;
   const midBefore = petRec(snap, p1);
   const benchBefore = petRec(snap, p3);
 
@@ -1161,6 +1162,10 @@ async function runGame(page, origin, outDir, results, game, bank) {
   snap = await snapshot(page, game);
   if (cancelled && sameTeam(snap.team, [p0, p1, p2])) passCheck(results, prefix + "-cancel-unchanged", snap.team);
   else failCheck(results, prefix + "-cancel-unchanged", { cancelled, team: snap.team });
+  const canceledBench = petRec(snap, p3);
+  if (canceledBench && benchBefore && canceledBench.energy === benchBefore.energy && snap.food === afterPick.food) {
+    passCheck(results, prefix + "-cancel-no-energy-transfer", canceledBench);
+  } else failCheck(results, prefix + "-cancel-no-energy-transfer", { canceledBench, benchBefore });
 
   await joinFromAlbum(page, id3).catch(() => {});
   await tapMiddleTeammate(page, [p0, p1, p2]);
@@ -1184,6 +1189,7 @@ async function runGame(page, origin, outDir, results, game, bank) {
 
   await joinFromAlbum(page, id3);
   await tapMiddleTeammate(page, [p0, p1, p2]);
+  const beforeConfirm = await snapshot(page, game);
   const confirmed = await tapConfirm(page);
   snap = await snapshot(page, game);
   await shot(page, outDir, prefix + "-house-swapped.jpg", results);
@@ -1198,8 +1204,11 @@ async function runGame(page, origin, outDir, results, game, bank) {
   }
   if ((snap.marks[id1] | 0) >= 1 && (snap.marks[id3] | 0) >= 1) passCheck(results, prefix + "-collection-marks-kept", { m1: snap.marks[id1], m3: snap.marks[id3] });
   else failCheck(results, prefix + "-collection-marks-kept", { m1: snap.marks[id1], m3: snap.marks[id3] });
-  if (inAfter && benchBefore && Math.round(inAfter.energy) === Math.round(benchBefore.energy)) passCheck(results, prefix + "-rejoin-no-reset", inAfter);
-  else failCheck(results, prefix + "-rejoin-no-reset", { inAfter, benchBefore });
+  // Daytime drain can tick between confirmation and the snapshot. Never allow any gain.
+  if (inAfter && midAfter && benchBefore && inAfter.energy <= midAfter.energy && midAfter.energy - inAfter.energy < 0.01 &&
+      inAfter.hp === benchBefore.hp && inAfter.badge === benchBefore.badge && snap.food === beforeConfirm.food) {
+    passCheck(results, prefix + "-swap-inherits-slot-energy-only", { inAfter, midAfter, food: snap.food });
+  } else failCheck(results, prefix + "-swap-inherits-slot-energy-only", { inAfter, midAfter, benchBefore, food: snap.food });
   await closeHouse(page).catch(() => {});
   await closeOverlays(page);
 
@@ -1218,6 +1227,36 @@ async function runGame(page, origin, outDir, results, game, bank) {
   const feedN = await feedBtns.count();
   if (feedN === 3) passCheck(results, prefix + "-feed-only-team", feedN);
   else failCheck(results, prefix + "-feed-only-team", feedN);
+
+  // Reproduce the free refill exploit through the actual album and house UI.
+  await closeHouse(page);
+  await seedFixture(page, game, {
+    team: [p0, p1, p2], ownedIds: [id0, id1, id2, id3],
+    pets: {
+      [p0]: { energy: 78, hp: 74 }, [p1]: { energy: 0, hp: 83 },
+      [p2]: { energy: 39, hp: 68 }, [p3]: { energy: 100, hp: 47, badge: "balloon" },
+    },
+    food: 9,
+  });
+  await reloadGame(page, origin, game);
+  await joinFromAlbum(page, id3);
+  await tapMiddleTeammate(page, [p0, p1, p2]);
+  const zeroBefore = await snapshot(page, game);
+  const zeroConfirm = await tapConfirm(page);
+  for (const stage of ["confirmed", "reloaded"]) {
+    if (stage === "reloaded") await reloadGame(page, origin, game);
+    const current = await snapshot(page, game);
+    const incoming = petRec(current, p3);
+    const outgoing = petRec(current, p1);
+    const label = prefix + "-zero-slot-" + stage;
+    const evidence = { team: current.team, incoming, outgoing, food: current.food };
+    if (zeroConfirm && petRec(zeroBefore, p1)?.energy === 0 && petRec(zeroBefore, p3)?.energy === 100 &&
+        sameTeam(current.team, [p0, p3, p2]) && incoming?.energy === 0 && outgoing?.energy === 0 &&
+        Math.round(incoming.hp) === 47 && Math.round(outgoing.hp) === 83 && incoming.badge === "balloon" &&
+        current.food === 9 && Math.round(petRec(current, p0)?.energy) === 78 && Math.round(petRec(current, p2)?.energy) === 39) {
+      passCheck(results, label, evidence);
+    } else failCheck(results, label, evidence);
+  }
 
   await seedFixture(page, game, {
     team: [p0, p3, p2],

@@ -569,6 +569,58 @@ async function testFullTeamSwapFlow(game) {
     "team=" + JSON.stringify(after));
 }
 
+function testSlotEnergy(game) {
+  const pets = [
+    { id: 40, energy: 0, hp: 84 },
+    { id: 41, energy: 12.5, hp: 97 },
+    { id: 42, energy: 45, hp: 66 },
+    { id: 43, energy: 100, hp: 39, badge: "balloon", mark: 2 },
+    { id: 44, energy: 100, hp: 79 },
+    { id: 45, energy: 100, hp: 56 }
+  ];
+  const start = (team) => loadGame(game, seedPets(game, pets, team, { food: 40 }));
+  const expect = (g, pet, energy, label) => {
+    const s = snap(g, pet);
+    check(game.id + " " + label, s.team.includes(pet) && s.rec.energy === energy,
+      "team=" + s.team + " energy=" + s.rec.energy + " expected=" + energy);
+  };
+  let g = start([40, 41, 42]);
+  expect(g, 41, 12.5, "legacy slot keeps fractional energy");
+  g.Care.confirmSwap(40, 43);
+  expect(g, 43, 0, "full bench pet inherits zero");
+  const old = snap(g, 43);
+  check(game.id + " swap keeps incoming HP, badge, card and food",
+    old.rec.hp === 39 && old.rec.badge === "balloon" && old.mark === 2 && old.food === 40);
+  expect(g, 41, 12.5, "first untouched slot");
+  expect(g, 42, 45, "second untouched slot");
+  g = reloadGame(g);
+  expect(g, 43, 0, "zero inherited after reload");
+  g.Care.feedOne(43);
+  expect(g, 43, 5, "feed once after swap");
+  g.Care.confirmSwap(43, 40);
+  expect(g, 40, 5, "return swap keeps fed energy");
+  g.Care.confirmSwap(40, 44);
+  expect(g, 44, 5, "third swap no refill");
+  check(game.id + " only feeding costs food", snap(g, 44).food === 39);
+  g = start([40, 41]);
+  publicLeave(g, 41);
+  publicLeave(g, 40);
+  g = reloadGame(g);
+  publicJoin(g, 43);
+  expect(g, 43, 12.5, "first vacancy before fresh slot");
+  publicJoin(g, 43);
+  g = reloadGame(g);
+  publicJoin(g, 44);
+  expect(g, 44, 0, "second vacancy survived duplicate join and reload");
+  publicJoin(g, 45);
+  expect(g, 45, 100, "never occupied slot starts normally");
+  g = start([40, 41, 42]);
+  check(game.id + " hero promotion succeeds", g.Care.swap(40));
+  g = reloadGame(g);
+  publicJoin(g, 43);
+  expect(g, 43, 0, "vacancy after hero promotion retained");
+}
+
 async function testLeaveKeepsData(game) {
   const pet = 44;
   const g = loadGame(game, seedPets(game, [
@@ -790,6 +842,7 @@ async function runGame(game) {
   await testWinNoAuto(game);
   await testJoinUnderThree(game);
   await testFullTeamSwapFlow(game);
+  testSlotEnergy(game);
   await testLeaveKeepsData(game);
   await testBenchFrozenAndRejoin(game);
   await testFeedOnlyTeam(game);

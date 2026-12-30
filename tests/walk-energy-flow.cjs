@@ -71,7 +71,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.4",
+    version: "4.5",
     extraWait: "karson",
   },
   alpha: {
@@ -82,7 +82,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.24",
+    version: "5.25",
     extraWait: "alpha",
   },
 };
@@ -123,7 +123,7 @@ function edgePath() {
 
 function mime(file) {
   if (file.endsWith(".html")) return "text/html; charset=utf-8";
-  if (file.endsWith(".js")) return "text/javascript; charset=utf-8";
+  if (file.endsWith(".js") || file.endsWith(".mjs")) return "text/javascript; charset=utf-8";
   if (file.endsWith(".json")) return "application/json; charset=utf-8";
   if (file.endsWith(".css")) return "text/css; charset=utf-8";
   if (file.endsWith(".svg")) return "image/svg+xml";
@@ -246,7 +246,8 @@ async function launchProfile(profile) {
     colorScheme: "light",
     headless: true,
     timeout: 20000,
-    args: ["--disable-extensions", "--no-first-run", "--disable-sync", "--disable-background-networking"],
+    // Prevent the disposable hub from contacting live sync services.
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost", "--disable-extensions", "--no-first-run", "--disable-sync", "--disable-background-networking"],
   });
   const page = context.pages()[0] || (await context.newPage());
   page.setDefaultTimeout(STEP_MS);

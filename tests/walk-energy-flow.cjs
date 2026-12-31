@@ -71,7 +71,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.5",
+    version: "4.6",
     extraWait: "karson",
   },
   alpha: {
@@ -82,7 +82,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.25",
+    version: "5.26",
     extraWait: "alpha",
   },
 };

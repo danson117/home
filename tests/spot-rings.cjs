@@ -12,8 +12,8 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
-const KARSON_VER = "4.5";
-const ALPHA_VER = "5.25";
+const KARSON_VER = "4.6";
+const ALPHA_VER = "5.26";
 const fails = [];
 
 function fail(name, detail) {

@@ -17,7 +17,7 @@ const nodeCrypto = require("crypto");
 
 const ROOT = path.resolve(__dirname, "..");
 const HOUR = 3600000;
-const ENERGY_H = 13;
+const ENERGY_H = 13 / 0.67;
 const EPS = 0.75;
 const STALE = ["邀請同行", "收養出隊", "收養留喺屋企", "暫時唔收養", "領養／組隊", "頭 3 隻新朋友會自動加入"];
 const STALE_CTRL = ["回家", "屋企", "收養", "出隊", "邀請同行"];
@@ -482,7 +482,7 @@ function scanHtml(game, html) {
 function testUnrelated(game, html) {
   const care = pickScript(html, "root.Care = {");
   check(game.id + " day/night constants stay", /var DAY_H = 9/.test(care) && /var NIGHT_H = 22/.test(care));
-  check(game.id + " 13h energy/HP stay", /var ENERGY_H = 13/.test(care) && /var HP_H = 13/.test(care));
+  check(game.id + " slower energy, original HP", care.includes("var ENERGY_H = 13 / 0.67;") && /var HP_H = 13/.test(care));
   check(game.id + " fleeRoll stays", care.indexOf("fleeRoll") >= 0);
   check(game.id + " hero swap stays", typeof html === "string" && html.indexOf("確認更換") >= 0 && html.indexOf("確定換主角？") >= 0);
   check(game.id + " album retract stays", html.indexOf("winUndoBtn") >= 0 && html.indexOf("data-pz-undo") >= 0);

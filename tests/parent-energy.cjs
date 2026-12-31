@@ -14,7 +14,7 @@ const nodeCrypto = require("crypto");
 
 const ROOT = path.resolve(__dirname, "..");
 const HOUR = 3600000;
-const ENERGY_H = 13;
+const ENERGY_H = 13 / 0.67;
 const EPS = 0.75;
 const PW = "parent-ok1";
 
@@ -269,9 +269,9 @@ function resolveAlphaKeys() {
 function htmlHasUi(game) {
   const html = fs.readFileSync(path.join(ROOT, game.rel), "utf8");
   if (game.id === "karson") {
-    check("karson html is 4.5", html.indexOf('data-karson-release="4.5"') >= 0 && html.indexOf(">4.5</span>") >= 0);
+    check("karson html is 4.6", html.indexOf('data-karson-release="4.6"') >= 0 && html.indexOf(">4.6</span>") >= 0);
   } else {
-    check("alpha html is 5.25", html.indexOf("?v=5.25") >= 0 && html.indexOf(">5.25</span>") >= 0);
+    check("alpha html is 5.26", html.indexOf("?v=5.26") >= 0 && html.indexOf(">5.26</span>") >= 0);
   }
   const ids = [
     "reset37Energy",
@@ -367,11 +367,11 @@ async function testGame(game) {
   g.clock.now = localMs(2026, 6, 1, 17, 27);
   Care.tick();
   const drained = snapshotPet(g, 0);
-  check(game.id + " prepare over-current energy near 15",
-    drained.rec && drained.rec.energy > 0 && drained.rec.energy < 20,
+  check(game.id + " 8h27 uses 43.55 of the remaining 80 energy",
+    drained.rec && near(drained.rec.energy, 36.45, 1e-6),
     drained.rec ? ("en=" + drained.rec.energy) : "no rec");
   const hpAtCap = drained.rec ? drained.rec.hp : 0;
-  const over = await Care.parentDeductEnergy([0], 20, PW);
+  const over = await Care.parentDeductEnergy([0], 40, PW);
   const capped = snapshotPet(g, 0);
   check(game.id + " over-current amount clamps to zero",
     over && over.ok === true && capped.rec && near(capped.rec.energy, 0),

@@ -65,7 +65,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.5",
+    version: "4.6",
     extraWait: "karson",
   },
   alpha: {
@@ -76,7 +76,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.25",
+    version: "5.26",
     extraWait: "alpha",
   },
 };
@@ -786,6 +786,8 @@ async function enterFromHub(page, origin, game, results, prefix) {
   if (href === game.href) passCheck(results, prefix + "-stable-hub-link", href);
   else failCheck(results, prefix + "-stable-hub-link", href);
   const linkSel = 'a.menu-item[href="' + game.href + '"]';
+  // Karson's initial loadPage closes the drawer once the home lesson is ready.
+  if (game.id === "karson") await page.waitForSelector(".menu-item[data-page].active", { state: "attached", timeout: STEP_MS });
   await page.waitForSelector("#menu-toggle", { state: "visible", timeout: STEP_MS });
   await tapSel(page, "#menu-toggle");
   try {

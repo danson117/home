@@ -15,7 +15,7 @@ const nodeCrypto = require("crypto");
 
 const ROOT = path.resolve(__dirname, "..");
 const HOUR = 3600000;
-const ENERGY_H = 13;
+const ENERGY_H = 13 / 0.67;
 const HP_H = 13;
 const DAY_H = 9;
 const NIGHT_H = 22;
@@ -298,13 +298,13 @@ function testAdoptAndDayDrain(game) {
   tickAt(g, localMs(2026, 6, 1, 15, 30));
   const mid = snapshotPet(g, pet);
   const expectEn = 100 - (6.5 * 100 / ENERGY_H);
-  check(game.id + " 6.5h daytime energy uses 13h", mid.rec && near(mid.rec.energy, expectEn) && near(mid.rec.hp, 100),
+  check(game.id + " 6.5h daytime consumes 33.5 energy", mid.rec && near(mid.rec.energy, expectEn) && near(mid.rec.hp, 100),
     mid.rec ? ("en=" + mid.rec.energy + " want~" + expectEn.toFixed(2) + " hp=" + mid.rec.hp) : "no rec");
 
   tickAt(g, localMs(2026, 6, 1, 22, 0));
   const dusk = snapshotPet(g, pet);
-  check(game.id + " 13h daytime empties energy, HP stays 100",
-    dusk.has && dusk.rec && near(dusk.rec.energy, 0) && near(dusk.rec.hp, 100),
+  check(game.id + " 13h daytime leaves 33 energy, HP stays 100",
+    dusk.has && dusk.rec && near(dusk.rec.energy, 33, 1e-6) && near(dusk.rec.hp, 100),
     dusk.rec ? ("alive=" + dusk.has + " en=" + dusk.rec.energy + " hp=" + dusk.rec.hp) : "no rec");
 }
 
@@ -332,7 +332,7 @@ function testNightPause(game) {
 function startHungerDay2(game, fallbackRandom) {
   const pet = 22;
   const rng = { queue: [], fallback: fallbackRandom };
-  const g = loadGame(game, { clock: { now: localMs(2026, 6, 1, 9, 0) }, rng });
+  const g = loadGame(game, { clock: { now: localMs(2026, 5, 31, 22, 0) - (ENERGY_H - 13) * HOUR }, rng });
   adopt(g, pet);
   tickAt(g, localMs(2026, 6, 1, 22, 0));
   tickAt(g, localMs(2026, 6, 2, 9, 0));
@@ -558,7 +558,7 @@ function resolveAlphaKeys() {
 
 async function main() {
   resolveAlphaKeys();
-  note("ENERGY_H/HP_H expected 13/13; daytime local " + DAY_H + ":00-" + NIGHT_H + ":00");
+  note("ENERGY_H/HP_H expected (13 / 0.67)/13; daytime local " + DAY_H + ":00-" + NIGHT_H + ":00");
   note("escape model: one stored fleeRoll per hunger episode; ~" + (ESCAPE_CUM * 100) + "% cumulative by full HP drain; gone=fled|starved");
 
   for (const game of GAMES) {
@@ -566,7 +566,7 @@ async function main() {
     check(game.id + " html exists", fs.existsSync(htmlPath), htmlPath);
     if (!fs.existsSync(htmlPath)) continue;
     const html = fs.readFileSync(htmlPath, "utf8");
-    const eHit = html.match(/var ENERGY_H = ([0-9.]+)/);
+    const eHit = html.match(/var ENERGY_H = ([^;]+)/);
     const hHit = html.match(/var HP_H = ([0-9.]+)/);
     note(game.id + " source ENERGY_H=" + (eHit ? eHit[1] : "?") + " HP_H=" + (hHit ? hHit[1] : "?") +
       " parentGrant=" + (html.indexOf("parentGrant") >= 0));

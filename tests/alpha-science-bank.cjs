@@ -20,6 +20,7 @@ const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const ALPHA_VER = "5.26";
+const ALPHA_HUB_VER = "5.27";
 const ORIGIN = "c4e1ae5";
 const DECK_ID = "p5-hum";
 const DECK_LABEL = "小五人文科及科學";
@@ -386,7 +387,7 @@ function main() {
 
   const hub = fs.readFileSync(path.join(ROOT, "Alpha_Learn.html"), "utf8");
   check("hub stable URL", hub.indexOf('href="./alpha-humanities/index.html"') >= 0);
-  check("hub version " + ALPHA_VER, hub.indexOf("Ver." + ALPHA_VER) >= 0 && hub.indexOf('content="' + ALPHA_VER + '"') >= 0);
+  check("hub version " + ALPHA_HUB_VER, hub.indexOf("Ver." + ALPHA_HUB_VER) >= 0 && hub.indexOf('content="' + ALPHA_HUB_VER + '"') >= 0);
 
   if (fails.length) {
     console.error("FAILED " + fails.length);

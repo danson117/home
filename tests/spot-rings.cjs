@@ -14,6 +14,7 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const KARSON_VER = "4.6";
 const ALPHA_VER = "5.26";
+const ALPHA_HUB_VER = "5.27";
 const fails = [];
 
 function fail(name, detail) {
@@ -119,7 +120,7 @@ function main() {
   check("karson stable URL", karsonHub.indexOf('href="./word-adventure/index.html?from=karson"') >= 0);
   check("karson game " + KARSON_VER, karsonGame.indexOf('data-karson-release="' + KARSON_VER + '"') >= 0 && karsonGame.indexOf(">" + KARSON_VER + "</span>") >= 0);
   check("karson release json", release.indexOf('{"version":"' + KARSON_VER + '"}') >= 0);
-  check("alpha hub " + ALPHA_VER, alphaHub.indexOf("Ver." + ALPHA_VER) >= 0 && alphaHub.indexOf('content="' + ALPHA_VER + '"') >= 0);
+  check("alpha hub " + ALPHA_HUB_VER, alphaHub.indexOf("Ver." + ALPHA_HUB_VER) >= 0 && alphaHub.indexOf('content="' + ALPHA_HUB_VER + '"') >= 0);
   check("alpha stable URL", alphaHub.indexOf('href="./alpha-humanities/index.html"') >= 0);
   check("alpha game " + ALPHA_VER, alphaGame.indexOf(">" + ALPHA_VER + "</span>") >= 0 && alphaGame.indexOf('badge.textContent = "' + ALPHA_VER + '"') >= 0);
   check("karson join/leave wording", (karsonGame.indexOf(">加入隊伍<") >= 0 || karsonGame.indexOf('"加入隊伍"') >= 0) && (karsonGame.indexOf(">退出隊伍<") >= 0 || karsonGame.indexOf('"退出隊伍"') >= 0) && karsonGame.indexOf("邀請同行") < 0);

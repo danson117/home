@@ -1,10 +1,10 @@
-<!-- Ver.5.26 -->
+<!-- Ver.5.27 -->
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="app-version" content="5.26">
+  <meta name="app-version" content="5.27">
   <title>Alpha_Learn</title>
   <script src="./alpha-heart/client.js"></script>
   <script src="./alpha-heart/setup.js"></script>
@@ -77,6 +77,9 @@
     .dictate.open { display: block; }
     .dictate-wrap { max-width: 760px; margin: 0 auto; }
     .dictate h1 { margin: 0 0 6px; font-size: 1.7rem; color: #ff7043; font-weight: 800; }
+    .dictate-heading { margin-bottom:6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+    #dictate-passage { max-width:100%; min-height:44px; padding:6px 10px; border:2px solid #81d4fa;
+      border-radius:12px; background:#fff; color:#01579b; font:inherit; font-weight:700; }
     .dictate-box {
       width: 100%;
       height: 132px;
@@ -158,6 +161,10 @@
       color: #37474f;
     }
     .dictate-card.is-hidden .dictate-chunk { color: #ff7043; font-family: inherit; font-size: 1.8rem; }
+    @media (max-width:600px) {
+      .dictate.is-word-list .dictate-card { min-height:154px; padding:10px; }
+      .dictate.is-word-list .dictate-hint { font-size:.92rem; margin-bottom:32px; }
+    }
     .dictate-count { margin: 0 0 8px; font-weight: 800; color: #0277bd; }
     .dictate.is-passage-hidden .dictate-span {
       color: transparent;
@@ -189,7 +196,7 @@
   <div class="menu-root">
     <button class="menu-toggle" id="menu-toggle" type="button" aria-label="打開選單" aria-controls="menu-panel" aria-expanded="false">☰</button>
     <div class="menu-panel" id="menu-panel" aria-labelledby="menu-title">
-      <p class="menu-title" id="menu-title">ALPHA_LEARN · Ver.5.26</p>
+      <p class="menu-title" id="menu-title">ALPHA_LEARN · Ver.5.27</p>
       <p class="menu-note">✅ 單一完整檔 · 進度即時儲存 · 更新 HTML 唔會自動清記錄<br>請固定用同一個檔開啟；大更新前先匯出進度</p>
       <p class="menu-current" id="menu-current">而家：—</p>
       <p class="menu-status" id="menu-status">進度摘要載入中…</p>
@@ -262,7 +269,13 @@
   <iframe id="app-frame" title="學習內容"></iframe>
   <section class="dictate" id="dictate" hidden>
     <div class="dictate-wrap">
-      <h1>讀默</h1>
+      <div class="dictate-heading">
+        <h1>讀默</h1>
+        <select id="dictate-passage" aria-label="選擇讀默內容">
+          <option value="p5-7-12">小五第七至十二課 · 認讀與運用（107 詞）</option>
+          <option value="custom">我的課文</option>
+        </select>
+      </div>
       <p class="dictate-count" id="dictate-count">總字數（連標點，唔計換行）</p>
       <div class="dictate-box" id="dictate-box">
         <div class="dictate-article" id="dictate-article" tabindex="0" contenteditable="true" spellcheck="false"></div>
@@ -301,7 +314,7 @@
       <p class="dictate-hint" id="dictate-hint">聽完先寫低。寫好，先去下一句。可以撳課文某一句即刻讀。可以隱藏文字，淨係聽。</p>
     </div>
   </section>
-    <div class="version-badge" id="version-badge">Ver.5.26</div>
+    <div class="version-badge" id="version-badge">Ver.5.27</div>
   <script src="family/hx-shared-sync.js?v=1.8"></script>
   <script>
 
@@ -1864,8 +1877,117 @@
 
   const DICTATE_SAMPLE = document.getElementById("dictate-source") ? document.getElementById("dictate-source").value : "";
   const DICTATE_TEXT_KEY = "alpha-dictate-text";
-  const DICTATE_PASSAGE_BATCH = "20261109-analects";
-  const DICTATE_PASSAGE_KEY = "alpha-dictate-passage-batch";
+  // Built-in lists never replace the editable passage or its legacy batch marker.
+  const dictatePassage = document.getElementById("dictate-passage");
+  const DICTATE_PICK_KEY = "alpha-dictate-selection";
+  const DICTATE_WORDS = `興風作浪
+堤壩
+淹沒
+威脅
+難分難解
+自責
+神通廣大
+鱗片
+為禍人間
+治理
+毅然
+落荒而逃
+咬牙切齒
+收養
+明查暗訪
+來歷不明
+提心吊膽
+糟糕
+棲身
+隱約
+猛獸
+孔雀
+絲毫
+俯身
+葬身
+插手
+有情有義
+七上八下
+盤旋
+心急如焚
+束手無策
+筋疲力盡
+破例
+拯救
+尼龍
+忙不迭
+動如脫兔
+褲管
+停駐
+岔路
+中氣
+丹田
+精神奕奕
+比手畫腳
+攀談
+探問
+膝蓋
+開闊
+回響
+呼應
+吼叫
+閒聊
+先聲奪人
+護蔭
+觸感
+沾染
+驚豔
+灰褐色
+藤枝
+狹路相逢
+擦身而過
+滂沱
+單薄
+接觸
+手腳並用
+喘息
+前所未有
+停歇
+緩慢
+搖晃
+蘊藏
+內涵
+點綴
+象徵
+年年有餘
+恩愛
+流蘇
+搭配
+遺產
+裝飾
+貫通
+傳達
+佩戴
+攜帶
+款式
+講究
+變化多端
+歷久常新
+始祖
+日晷
+沙漏
+擺設
+一時無兩
+鐘擺
+齒輪
+裝置
+數碼
+面世
+漫長
+誕生
+豎立
+雅致
+輝煌
+精確
+人才輩出
+輔助
+一絲不苟`;
+  function dictateWordMode() { return dictatePassage.value === "p5-7-12"; }
   const DICTATE_HIDE_KEY = "alpha-dictate-hide";
   const DICTATE_H_KEY = "alpha-dictate-box-h";
   const DICTATE_H_SIG = "alpha-dictate-box-sig";
@@ -1989,6 +2111,7 @@
   }
 
   function dictateChunksFrom(raw) {
+    if (dictateWordMode()) return raw.split("\n").filter(Boolean);
     const target = 10;
     const max = target + 4;
     const text = String(raw || "").replace(/\r/g, "");
@@ -2163,11 +2286,13 @@
     if (!box || !current) return;
     const boxRect = box.getBoundingClientRect();
     const curRect = current.getBoundingClientRect();
-    if (curRect.top < boxRect.top) box.scrollTop -= boxRect.top - curRect.top;
-    else if (curRect.bottom > boxRect.bottom) box.scrollTop += curRect.bottom - boxRect.bottom;
+    const inset = box.clientTop + 5;
+    if (curRect.top < boxRect.top + inset) box.scrollTop -= boxRect.top + inset - curRect.top;
+    else if (curRect.bottom > boxRect.bottom - inset) box.scrollTop += curRect.bottom - boxRect.bottom + inset;
   }
 
   function dictateRememberHeight(mode) {
+    if (dictateWordMode()) return;
     const box = document.getElementById("dictate-box");
     const el = dictateEls();
     if (!box || !el.source) return;
@@ -2227,6 +2352,7 @@
     const el = dictateEls();
     if (!el.source) return;
     el.source.value = text;
+    dictateSaveText();
     try {
       localStorage.removeItem(DICTATE_H_KEY);
       localStorage.removeItem(DICTATE_H_SIG);
@@ -2243,7 +2369,7 @@
     const countEl = document.getElementById("dictate-count");
     const el = dictateEls();
     const raw = el.source ? el.source.value : "";
-    if (countEl) countEl.textContent = "總字數 " + dictateCharCount(raw) + "（連標點，唔計換行）";
+    if (countEl) countEl.textContent = dictateWordMode() ? "每行一詞 · 共 " + dictateChunks.length + " 詞" : "總字數 " + dictateCharCount(raw) + "（連標點，唔計換行）";
     if (!article) return;
     article.innerHTML = dictateArticleHtml(raw);
     if (dictateIndex !== dictatePassageMark) {
@@ -2260,13 +2386,14 @@
     if (panel) panel.classList.toggle("is-passage-hidden", !!dictateHidden);
     dictateRenderPassage();
     if (el.progress) {
-      el.progress.textContent = total ? ("第 " + (dictateIndex + 1) + " / " + total + " 句") : "未有句子";
+      el.progress.textContent = total ? ("第 " + (dictateIndex + 1) + " / " + total + (dictateWordMode() ? " 詞" : " 句")) : "未有句子";
     }
     if (el.chunk) el.chunk.textContent = !item ? "貼課文，再撳開始讀" : (dictateHidden ? "👂 聽住讀" : item);
     if (el.card) el.card.classList.toggle("is-hidden", dictateHidden && !!item);
   }
 
   function dictateSaveText() {
+    if (dictateWordMode()) return;
     const el = dictateEls();
     if (!el.source) return;
     try { localStorage.setItem(DICTATE_TEXT_KEY, el.source.value); } catch (e) {}
@@ -2276,9 +2403,8 @@
     const el = dictateEls();
     dictateChunks = dictateChunksFrom(el.source ? el.source.value : "");
     if (resetIndex || dictateIndex >= dictateChunks.length) dictateIndex = 0;
-    dictateSaveText();
     dictateShow();
-    if (el.hint) el.hint.textContent = dictateChunks.length ? ("分好 " + dictateChunks.length + " 句。聽完先寫，再撳下一句。") : "課文是空的。";
+    if (el.hint) el.hint.textContent = dictateWordMode() ? "撳詞語即刻讀，撳「下一句」讀下一個詞。" : dictateChunks.length ? ("分好 " + dictateChunks.length + " 句。聽完先寫，再撳下一句。") : "課文是空的。";
   }
 
   function dictateRead() {
@@ -2307,7 +2433,7 @@
       dictateSpeakNext = function () {};
       dictateSetPauseButton("idle");
       if (el.rep) el.rep.textContent = "聽完啦";
-      if (el.hint) el.hint.textContent = "寫低這句，再撳下一句。";
+      if (el.hint) el.hint.textContent = dictateWordMode() ? "寫低呢個詞，再撳「下一句」。" : "寫低這句，再撳下一句。";
     };
     const arm = (ms) => {
       dictateClearGap();
@@ -2397,27 +2523,28 @@
   function dictateInit() {
     const el = dictateEls();
     if (!el.source) return;
-    let saved = "";
-    let passageBatch = "";
-    try { saved = localStorage.getItem(DICTATE_TEXT_KEY) || ""; } catch (e) {}
-    try { passageBatch = localStorage.getItem(DICTATE_PASSAGE_KEY) || ""; } catch (e) {}
-    const replacePassage = passageBatch !== DICTATE_PASSAGE_BATCH;
-    if (replacePassage || !saved.trim()) {
-      el.source.value = DICTATE_SAMPLE || el.source.value;
-      try {
-        localStorage.setItem(DICTATE_TEXT_KEY, el.source.value);
-        localStorage.setItem(DICTATE_PASSAGE_KEY, DICTATE_PASSAGE_BATCH);
-        localStorage.removeItem(DICTATE_H_KEY);
-        localStorage.removeItem(DICTATE_H_SIG);
-        localStorage.removeItem(DICTATE_H_MODE);
-      } catch (e) {}
-    } else el.source.value = saved;
+    const words = dictateWordMode();
+    document.getElementById("dictate").classList.toggle("is-word-list", words);
+    let saved = null;
+    if (!words) {
+      try { saved = localStorage.getItem(DICTATE_TEXT_KEY); } catch (e) {}
+    }
+    el.source.value = words ? DICTATE_WORDS : (saved ?? DICTATE_SAMPLE);
+    document.getElementById("dictate-article").contentEditable = words ? "false" : "true";
+    document.getElementById("dictate-split").hidden = words;
+    const box = document.getElementById("dictate-box");
+    box.style.height = "";
+    box.scrollTop = 0;
+    dictatePassageMark = -2;
+    el.rep.textContent = "";
     try { dictateHidden = localStorage.getItem(DICTATE_HIDE_KEY) === "1"; } catch (e) {}
     if (el.hide) el.hide.setAttribute("aria-pressed", dictateHidden ? "true" : "false");
     dictateLoadPrefs();
     dictateRebuild(true);
-    dictateApplyBoxHeight();
-    if (replacePassage || !saved.trim()) dictateFitBox();
+    if (!words) {
+      dictateApplyBoxHeight();
+      if (saved === null) dictateFitBox();
+    }
     dictateWatchBox();
   }
 
@@ -2711,6 +2838,14 @@
     if (document.hidden) stopEmbeddedHeart();
   });
   window.addEventListener("pagehide", () => stopEmbeddedHeart());
+  try {
+    if (localStorage.getItem(DICTATE_PICK_KEY) === "custom") dictatePassage.value = "custom";
+  } catch (e) {}
+  dictatePassage.addEventListener("change", () => {
+    dictateStop();
+    try { localStorage.setItem(DICTATE_PICK_KEY, dictatePassage.value); } catch (e) {}
+    dictateInit();
+  });
   document.getElementById("dictate-split").addEventListener("click", () => {
     dictateStop();
     dictateRebuild(true);
@@ -2749,6 +2884,7 @@
     dictateShow();
   });
   document.getElementById("dictate-source").addEventListener("input", () => {
+    dictateSaveText();
     dictateStop();
     dictateRebuild(false);
   });
@@ -2776,6 +2912,7 @@
     dictateRead();
   });
   document.getElementById("dictate-article").addEventListener("paste", (event) => {
+    if (dictateWordMode()) { event.preventDefault(); return; }
     const data = event.clipboardData || window.clipboardData;
     const text = data ? data.getData("text/plain") : "";
     if (!text) return;

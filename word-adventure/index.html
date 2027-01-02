@@ -8,9 +8,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="讀字冒險">
   <title>讀字冒險</title>
-  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.7"></script>
+  <script defer src="../karson-refresh.js" data-karson-page="game" data-karson-release="4.8"></script>
   <script src="./english-mc.js" data-karson-english></script>
-  <script src="./english-encounter.js" data-karson-english></script>
+  <script src="./english-encounter.js?v=4.8" data-karson-english></script>
   <style>
     :root {
       --sap: #071428;
@@ -7271,6 +7271,18 @@
   function drawSpots(ctx, t) {
     var g = S.g, i, nodeId, n, id, size, pet, bounce = 0, fx = S.fx, outcome, drawSize, ringKind, ringY;
     if (!g) return;
+    /* karsonEnglishOnly:start */
+    if (g.englishSpots) {
+      var en = root.KarsonEnglishEncounter;
+      g.englishSpots.forEach(function (e) {
+        var status = en.outcome(g.englishKey, e.id), sprite = petSprite(e.pet);
+        if (status) drawStatue(ctx, sprite, e.x, e.y, e.size, status);
+        else paintActor(ctx, sprite, e.x, e.y, e.size, t + e.node * 0.17, "down", false);
+        drawSpotRing(ctx, e.x, e.y, e.size, status);
+        en.badge(ctx, e);
+      });
+    }
+    /* karsonEnglishOnly:end */
     size = iconSize();
     for (i = 0; i < g.spots.length; i++) {
       nodeId = g.spots[i];
@@ -7790,6 +7802,15 @@
     S.batch = batch;
     syncParadeWave();
     S.g = buildGraph(level, S.cssW, S.cssH, batch);
+    /* karsonEnglishOnly:start */
+    var en = root.KarsonEnglishEncounter, T = trip();
+    if (en && en.layout && root.KarsonEnglishMC && T && !T.gap && T.round < 3 && batch.length) {
+      var signs = [];
+      if (level > 0) signs.push(signPos(S.g.nodes[S.g.prev], true, S.cssW, S.cssH));
+      if (level < 10) signs.push(signPos(S.g.nodes[S.g.next], false, S.cssW, S.cssH));
+      en.layout(S.g, (T.round | 0) + "|" + paradeWaveKey(), S.cssW, S.cssH, iconSize(), signs, PETS);
+    }
+    /* karsonEnglishOnly:end */
     S.adj = buildAdj(S.g);
     S.cache.key = "";
     if (resetHero) spawnHero();
@@ -7808,6 +7829,20 @@
     /* walkDirect1 */
     var g = S.g, i;
     if (!g || nodeId == null || nodeId < 0) return;
+    /* karsonEnglishOnly:start */
+    if (g.englishSpots && S.arriveLock !== nodeId) {
+      var e = g.englishSpots.find(function (s) { return s.node === nodeId; });
+      if (e) {
+        if (root.World.onEnglish && root.World.onEnglish(e.id, g.englishKey)) {
+          S.arriveLock = nodeId;
+          S.walkDest = null;
+          S.walkAt = 0;
+          if (root.Care && typeof root.Care.walkMeet === "function") root.Care.walkMeet();
+        }
+        return;
+      }
+    }
+    /* karsonEnglishOnly:end */
     if (S.arriveLock === nodeId) return;
     for (i = 0; i < g.spots.length; i++) {
       if (g.spots[i] === nodeId) {
@@ -8013,6 +8048,20 @@
     gate = hitGate(p.x, p.y);
     if (gate === -1) { goNode(S.g.prev); noteAcceptedWalk(ev, before); return; }
     if (gate === 1) { goNode(S.g.next); noteAcceptedWalk(ev, before); return; }
+    /* karsonEnglishOnly:start */
+    if (S.g.englishSpots) {
+      var e = S.g.englishSpots.find(function (s) {
+        return hypot(s.x - p.x, s.y - p.y) <= s.size * 0.57 ||
+          (Math.abs(s.x - p.x) <= 19 && Math.abs(s.y + s.size * 0.43 - p.y) <= 11);
+      });
+      if (e) {
+        if (root.KarsonEnglishEncounter.outcome(S.g.englishKey, e.id)) return;
+        goNode(e.node);
+        noteAcceptedWalk(ev, before);
+        return;
+      }
+    }
+    /* karsonEnglishOnly:end */
     goPoint(p.x, p.y);
     noteAcceptedWalk(ev, before);
   }
@@ -8130,6 +8179,9 @@
     else drawFrame(0);
   }
   function overlayVisible() {
+    /* karsonEnglishOnly:start */
+    if (root.KarsonEnglishEncounter && root.KarsonEnglishEncounter.isOpen()) return true;
+    /* karsonEnglishOnly:end */
     var doc = root.document, ids = ["askMask", "winMask", "missMask", "celeMask"], i, el;
     if (!doc || typeof doc.getElementById !== "function") return false;
     for (i = 0; i < ids.length; i++) {
@@ -8210,6 +8262,16 @@
       else fitCanvas();
     }
   };
+    /* karsonEnglishOnly:start */
+    root.World.debug = function () {
+      var data = debug(), g = S.g;
+      data.englishKey = g && g.englishKey;
+      data.englishSpots = ((g && g.englishSpots) || []).map(function (s) {
+        return Object.assign({}, s, { outcome: root.KarsonEnglishEncounter.outcome(g.englishKey, s.id) });
+      });
+      return data;
+    };
+    /* karsonEnglishOnly:end */
   /* tailParade15 */
 })(typeof window !== "undefined" ? window : this);
 </script>
@@ -12516,9 +12578,6 @@
       }
       if (T.done(id)) return;
       if ((T.batch || []).indexOf(id) < 0) return;
-      /* karsonEnglishOnly:start */
-      if (window.KarsonEnglishEncounter && window.KarsonEnglishEncounter.begin(id, snap(), beginEnglishPause, finishEnglishAsk)) return;
-      /* karsonEnglishOnly:end */
       openAsk(id, false);
     }
     /* karsonEnglishOnly:start */
@@ -12526,16 +12585,13 @@
       busy = true;
       pauseOn();
     }
-    function finishEnglishAsk(id) {
+    function finishEnglishAsk() {
       busy = false;
       pauseOff();
-      openAsk(id, false);
     }
     function validEnglishPending(id, signature) {
-      var T = window.Trip;
-      if (!T || T.gap || T.round >= 3 || snap() !== signature || (T.batch || []).indexOf(id) < 0 || T.done(id)) return false;
-      if (typeof T.outcome === "function" && (T.outcome(id) === "win" || T.outcome(id) === "miss")) return false;
-      return true;
+      var w = window.World.debug();
+      return w.englishKey === signature && w.englishSpots.some(function (s) { return s.id === id; });
     }
     /* karsonEnglishOnly:end */
     function onGate(delta) {
@@ -12898,7 +12954,13 @@
       }
       restorePendingAsk();
       /* karsonEnglishOnly:start */
-      if (!busy && window.KarsonEnglishEncounter) window.KarsonEnglishEncounter.restore(validEnglishPending, beginEnglishPause, finishEnglishAsk);
+      if (window.World && window.KarsonEnglishEncounter && window.KarsonEnglishEncounter.layout) {
+        window.World.onEnglish = function (id, signature) {
+          if (busy || overlayOpen()) return false;
+          return window.KarsonEnglishEncounter.begin(id, signature, beginEnglishPause, finishEnglishAsk);
+        };
+        if (!busy) window.KarsonEnglishEncounter.restore(validEnglishPending, beginEnglishPause, finishEnglishAsk);
+      }
       /* karsonEnglishOnly:end */
       lastSnap = snap();
       tickCare();
@@ -16999,7 +17061,7 @@
 </style>
 <script>
 (function () {
-  var HINT = "撳一隻精靈，大聲讀個詞。讀啱 5 個就有徽章！";
+  var HINT = "EN 答英文，其他讀中文。讀啱 5 個詞有徽章！";
   function bumpCss() {
     var s = document.getElementById("art39Css");
     if (!s) return;
@@ -18242,7 +18304,7 @@ button,
   }
 }
 </style>
-<span id="relBadge" aria-hidden="true">4.7</span>
+<span id="relBadge" aria-hidden="true">4.8</span>
 <style id="relBadgeCss">
 #relBadge {
   position: fixed;

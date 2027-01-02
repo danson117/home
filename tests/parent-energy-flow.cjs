@@ -106,7 +106,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.7",
+    version: "4.8",
     extraWait: "karson",
     htmlRel: "word-adventure/index.html",
     knownKeys: KARSON_KEYS.concat(KARSON_HUB_KEYS),

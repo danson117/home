@@ -386,6 +386,36 @@ function runGame(game) {
   };
 }
 
+// Verify English tap targets on actual Chinese maps, including narrow phones.
+function checkEnglishLayout() {
+  const api = loadWorld(GAMES[0].html);
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT,"word-adventure","english-encounter.js"),"utf8"), sandbox);
+  const en = sandbox.window.KarsonEnglishEncounter;
+  const sizes = [[1024,705],[768,955],[390,755],[844,322],[375,572],[320,473],[667,292],[568,235]];
+  let checked = 0;
+  for (const [w,h] of sizes) for (let level=0;level<LANDS;level++) for (const batch of BATCHES) {
+    api.setSize(w,h);
+    const g = api.buildGraph(level,w,h,batch), size = api.iconSize(), signs = [];
+    const original = JSON.stringify([g.spots,g.batch,g.edges]);
+    if (level) signs.push(api.signPos(g.nodes[0],true,w,h));
+    if (level<10) signs.push(api.signPos(g.nodes[1],false,w,h));
+    en.layout(g,"key",w,h,size,signs,399);
+    if (JSON.stringify([g.spots,g.batch,g.edges]) !== original) fail("English changed Chinese batch or edges");
+    if (g.englishSpots.length !== 3) fail("English count");
+    for (const e of g.englishSpots) {
+      const hit = (n,r,dy=0) => Math.hypot(e.x-n.x,e.y+dy-n.y)<=r;
+      const tag = w+"x"+h+" land "+level+" "+e.id;
+      if (g.spots.some(i=>hit(g.nodes[i],size*.52)) || signs.some(n=>hit(n,52,12)) ||
+          hit(g.nodes[0],28) || hit(g.nodes[1],28) ||
+          g.englishSpots.some(other=>other!==e && hit(other,other.size*.57))) fail("blocked EN tap",tag);
+      if (e.x>w-66 && e.y+e.size*.43>h-40) fail("version covers EN",tag);
+      checked++;
+    }
+  }
+  note("Checked "+checked+" independent English tap targets.");
+}
+
 function main() {
   const t0 = Date.now();
   if (!fs.existsSync(GAMES[0].html) || !fs.existsSync(GAMES[1].html)) {
@@ -400,6 +430,7 @@ function main() {
   note("Hero overlap fails when a ring is closer than heroDrawSize/2 + ring radius + 10px.");
   note("Placement uses scatterSpots; old-NETS centre share is the previous side-heavy baseline.");
 
+  checkEnglishLayout();
   const reports = GAMES.map(runGame);
   const karson = reports[0], alpha = reports[1];
   let mismatch = 0;

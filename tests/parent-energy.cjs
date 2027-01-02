@@ -269,7 +269,7 @@ function resolveAlphaKeys() {
 function htmlHasUi(game) {
   const html = fs.readFileSync(path.join(ROOT, game.rel), "utf8");
   if (game.id === "karson") {
-    check("karson html is 4.7", html.indexOf('data-karson-release="4.7"') >= 0 && html.indexOf(">4.7</span>") >= 0);
+    check("karson html is 4.8", html.indexOf('data-karson-release="4.8"') >= 0 && html.indexOf(">4.8</span>") >= 0);
   } else {
     check("alpha html is 5.28", html.indexOf("?v=5.28") >= 0 && html.indexOf(">5.28</span>") >= 0);
   }

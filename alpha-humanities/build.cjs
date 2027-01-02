@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
 const VERSION = "5.28";
-const KARSON_RELEASE = "4.7";
+const KARSON_RELEASE = "4.8";
 const TITLE = "Pokémon 大冒險";
 const DECK_LABEL = "小五人文科及科學";
 const CACHE = "?v=" + VERSION;
@@ -456,7 +456,7 @@ function rewriteCopy(html, trial) {
       "preview.textContent = \"檔案題目卡 \" + info.fileMarks + \"、稀有卡 \" + info.fileRare +"],
     ["\"。匯入後新增字卡 \" + info.addMarks + \"、提升 \" + info.raiseMarks +",
       "\"。匯入後新增題目卡 \" + info.addMarks + \"、提升 \" + info.raiseMarks +"],
-    ["var HINT = \"撳一隻精靈，大聲讀個詞。讀啱 5 個就有徽章！\";",
+    ["var HINT = \"EN 答英文，其他讀中文。讀啱 5 個詞有徽章！\";",
       trial
         ? "var HINT = \"試玩 · 撳精靈，心入面諗答案。全部答啱就有卡！\";"
         : "var HINT = \"撳一隻精靈，答填充題。答啱 5 題就有徽章！\";"],
@@ -926,10 +926,10 @@ function main() {
   mustHave(html, "xiaolong-v36", "source main key");
   mustHave(html, "function onJudge(ok)", "source onJudge");
 
-  // The new English warm-up belongs ONLY to Karson; remove the complete marked hooks/scripts before Alpha transforms.
-  const englishScripts = /^  <script src="\.\/english-(?:mc|encounter)\.js" data-karson-english><\/script>\n/gm;
+  // The independent English encounter system belongs ONLY to Karson; remove the complete marked hooks/scripts before Alpha transforms.
+  const englishScripts = /^  <script src="\.\/english-(?:mc\.js|encounter\.js\?v=4\.8)" data-karson-english><\/script>\n/gm;
   const englishHooks = /^[ \t]*\/\* karsonEnglishOnly:start \*\/\n[\s\S]*?^[ \t]*\/\* karsonEnglishOnly:end \*\/\n/gm;
-  if ((html.match(englishScripts) || []).length !== 2 || (html.match(englishHooks) || []).length !== 4) fail("Karson English isolation");
+  if ((html.match(englishScripts) || []).length !== 2 || (html.match(englishHooks) || []).length !== 9) fail("Karson English isolation");
   html = html.replace(englishScripts, "").replace(englishHooks, "");
   if (/KarsonEnglishEncounter|data-karson-english|karsonEnglishOnly/.test(html)) fail("Karson English leaked into Alpha");
 

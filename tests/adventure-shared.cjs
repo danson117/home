@@ -643,16 +643,14 @@ async function offRoadWalk(page, results, prefix) {
   else failCheck(results, prefix + "-offroad-walk", detail);
 }
 
-async function finishEnglishWarmup(page) {
-  if (!await page.locator("#karsonEnglishMask.show").count()) return;
-  if (await page.locator("#karsonEnglishSkip").count()) await tapSel(page, "#karsonEnglishSkip");
-  await tapSel(page, "#karsonEnglishNext");
+async function assertChineseOnly(page) {
+  if (await page.locator("#karsonEnglishMask.show").count()) throw new Error("Chinese monster opened English");
 }
 
 async function waitAsk(page, timeout) {
   const start = Date.now();
   while (Date.now() - start < timeout) {
-    await finishEnglishWarmup(page);
+    await assertChineseOnly(page);
     const open = await page.evaluate(() => {
       const el = document.getElementById("askMask");
       return !!(el && el.classList.contains("show"));

@@ -71,7 +71,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.7",
+    version: "4.8",
     extraWait: "karson",
   },
   alpha: {
@@ -699,10 +699,8 @@ async function walkEmpty(page, dest, dupTap) {
   await page.waitForTimeout(80);
 }
 
-async function finishEnglishWarmup(page) {
-  if (!await page.locator("#karsonEnglishMask.show").count()) return;
-  if (await page.locator("#karsonEnglishSkip").count()) await tapSel(page, "#karsonEnglishSkip");
-  await tapSel(page, "#karsonEnglishNext");
+async function assertChineseOnly(page) {
+  if (await page.locator("#karsonEnglishMask.show").count()) throw new Error("Chinese monster opened English");
 }
 
 async function encounterOpen(page, game) {
@@ -731,7 +729,7 @@ async function walkToMonster(page, game) {
     game.extraWait === "alpha",
     { timeout: WALK_MS }
   );
-  if (game.extraWait !== "alpha") await finishEnglishWarmup(page);
+  if (game.extraWait !== "alpha") await assertChineseOnly(page);
   return spot;
 }
 
@@ -756,7 +754,7 @@ async function dismissEncounter(page, game) {
       }
     }
   } else if (await encounterOpen(page, game)) {
-    await finishEnglishWarmup(page);
+    await assertChineseOnly(page);
     await tapSel(page, "#noBtn");
   }
   await page.waitForFunction(

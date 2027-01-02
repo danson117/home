@@ -1,9 +1,9 @@
-/* Karson-only, untimed English challenge before selected existing map encounters.
+/* Karson-only, untimed English challenge on dedicated EN map encounters.
    Independent progress; no write/read to Trip, Care, Prize, Rare or Chinese save keys. */
 (function(root){
   "use strict";
   var KEY="karson-p2-english-mc-v1",PENDING="karson-p2-english-pending-v1";
-  var active=null,mask=null,memory=null,pendingMemory=null;
+  var active=null,mask=null,memory=null;
   function random(){
     try {var a=new Uint32Array(1);root.crypto.getRandomValues(a);return a[0]/4294967296;} catch(e){return Math.random();}
   }
@@ -28,13 +28,26 @@
           stats[id]={attempts:row.attempts,correct:row.correct};
       });
     }
-    var remaining=old&&Number.isInteger(old.remaining)&&old.remaining>=1&&old.remaining<=4?old.remaining:3;
-    memory={remaining:remaining,queue:queue.length?queue:newDeck(),stats:stats};
+    // Keep the 4.7 deck and results, retire its countdown and Chinese-linked prompt.
+    var maps=Object.create(null);
+    if(old&&old.maps&&typeof old.maps==="object"){
+      Object.keys(old.maps).forEach(function(k){
+        var row=old.maps[k];
+        if(!row||!/^\d+\|\d+\|\d+\|[\d.]+$/.test(k))return;
+        maps[k]={};
+        ["en:0","en:1","en:2"].forEach(function(id){
+          if(row[id]==="win"||row[id]==="miss")maps[k][id]=row[id];
+        });
+      });
+    }
+    memory={queue:queue.length?queue:newDeck(),stats:stats,maps:maps,pending:old&&old.pending||null};
     return memory;
   }
   function saveState(){write("localStorage",KEY,getState());}
-  function pending(p){pendingMemory=p;write("sessionStorage",PENDING,p);}
-  function currentPending(){return pendingMemory||read("sessionStorage",PENDING);}
+  function outcome(key,id){
+    var row=getState().maps[key];
+    return row&&row[id]||"";
+  }
   function validQuestion(q){
     return q&&validIds().includes(q.id)&&typeof q.question==="string"&&q.question.length<250&&
       typeof q.answer==="string"&&q.answer.length<100&&typeof q.explanation==="string"&&q.explanation.length<250&&
@@ -42,7 +55,7 @@
       new Set(q.options).size===4&&q.options.includes(q.answer);
   }
   function validPending(p,validate){
-    return p&&Number.isInteger(p.encounter)&&typeof p.signature==="string"&&validQuestion(p.question)&&
+    return p&&/^en:[012]$/.test(p.encounter)&&typeof p.signature==="string"&&validQuestion(p.question)&&
       (p.choice===null||p.choice==="skip"||p.question.options.includes(p.choice))&&validate(p.encounter,p.signature);
   }
   function button(label,cls,handler){
@@ -70,20 +83,25 @@
     row.attempts++;if(choice===q.answer)row.correct++;s.stats[q.id]=row;
     var pos=s.queue.indexOf(q.id);if(pos>=0)s.queue.splice(pos,1);
     if(!s.queue.length)s.queue=newDeck();
-    saveState();pending(p);render();
+    // One storage write includes the grade, completed spot and feedback for reload.
+    if(!s.maps[p.signature])s.maps[p.signature]={};
+    s.maps[p.signature][p.encounter]=choice===q.answer?"win":"miss";
+    saveState();render();
   }
   function close(){
     if(!active||active.p.choice===null)return;
-    var complete=active.complete,id=active.p.encounter;
-    active=null;pending(null);if(mask){mask.classList.remove("show");mask.innerHTML="";}
-    complete(id);
+    var complete=active.complete;
+    active=null;getState().pending=null;saveState();if(mask){mask.classList.remove("show");mask.innerHTML="";}
+    complete();
   }
   function render(){
     var p=active.p,q=p.question,answered=p.choice!==null;
     var el=ensure();el.innerHTML="";
     var card=document.createElement("div");card.className="sheet";
     var h=document.createElement("h2");h.id="karsonEnglishTitle";h.textContent=q.kind==="number"?"英文 · 數字拼字":"英文 · 現在式";
-    var sub=document.createElement("p");sub.className="kem-sub";sub.textContent="同一隻怪獸嘅英文挑戰 · 無限時 · 答完再讀中文";
+    var total=0,right=0,stats=getState().stats;
+    Object.keys(stats).forEach(function(id){total+=stats[id].attempts;right+=stats[id].correct;});
+    var sub=document.createElement("p");sub.className="kem-sub";sub.textContent="EN 英文怪獸 · 無限時 · 累計答啱 "+right+" / "+total+" 題";
     var prompt=document.createElement("p");prompt.className="kem-question";prompt.textContent=q.question;prompt.lang="en";
     var grid=document.createElement("div");grid.className="kem-choices";
     q.options.forEach(function(choice,i){
@@ -96,7 +114,7 @@
     result.textContent=answered?(p.choice===q.answer?"✓ 答啱喇！ ":"答案係：")+q.explanation:"揀 A、B、C 或 D。唔識都可以睇答案。";
     var actions=document.createElement("div");actions.className="kem-actions";
     if(answered){
-      var next=button("繼續中文挑戰","kem-action kem-next",close);next.id="karsonEnglishNext";actions.appendChild(next);
+      var next=button("返回地圖","kem-action kem-next",close);next.id="karsonEnglishNext";actions.appendChild(next);
     }else{
       var skip=button("未識", "kem-action",function(){grade("skip");});skip.id="karsonEnglishSkip";actions.appendChild(skip);
     }
@@ -111,19 +129,66 @@
   function begin(encounter,signature,start,complete){
     if(active||!root.KarsonEnglishMC)return false;
     var s=getState();
-    s.remaining--;
-    if(s.remaining>0){saveState();return false;}
-    // After an English challenge, the next appears after 2–4 ordinary encounters.
-    s.remaining=2+Math.floor(random()*3);saveState();
+    if(!/^en:[012]$/.test(encounter)||outcome(signature,encounter))return false;
     var q=root.KarsonEnglishMC.make(s.queue[0],random);
     var p={encounter:encounter,signature:signature,question:q,choice:null};
-    pending(p);return open(p,start,complete);
+    s.pending=p;saveState();return open(p,start,complete);
   }
   function restore(validate,start,complete){
     if(active||!root.KarsonEnglishMC)return false;
-    var p=currentPending();
-    if(!validPending(p,validate)){pending(null);return false;}
+    write("sessionStorage",PENDING,null);
+    var s=getState(),p=s.pending;
+    if(!p)return false;
+    if(!validPending(p,validate)||outcome(p.signature,p.encounter)!==
+       (p.choice===null?"":p.choice===p.question.answer?"win":"miss")){
+      s.pending=null;saveState();return false;
+    }
     return open(p,start,complete);
   }
-  root.KarsonEnglishEncounter=Object.freeze({begin:begin,restore:restore,isOpen:function(){return !!active;}});
+  // Choose open spaces after the normal map has been built. Only append nodes:
+  // never add English IDs to the Chinese batch, path edges or card slots.
+  function layout(g,key,w,h,size,signs,count){
+    var occupied=[],spots=[],used=new Set(g.batch),margin=Math.ceil(size*.56)+4;
+    function reserve(n,r){occupied.push({x:n.x,y:n.y,r:r});}
+    // Keep the bottom corner clear of the version label and the top centre clear of the hint.
+    reserve({x:w-25,y:h-17},32);
+    if(w>=480&&h>=380){
+      for(var offset=-120;offset<=120;offset+=60)reserve({x:w/2+offset,y:26},28);
+    }
+    reserve(g.nodes[g.spawn],size*.56);
+    reserve(g.nodes[g.prev],32);reserve(g.nodes[g.next],32);
+    signs.forEach(function(n){reserve({x:n.x,y:n.y-12},53);});
+    g.spots.forEach(function(i){reserve(g.nodes[i],size*.54);});
+    for(var i=0;i<3;i++){
+      var best=-Infinity,space=0,x=0,y=0;
+      for(var a=0;a<=28;a++)for(var b=0;b<=28;b++){
+        var px=margin+(w-2*margin)*a/28,py=margin+(h-2*margin-6)*b/28,d=Infinity;
+        for(var j=0;j<occupied.length;j++){
+          var n=occupied[j],dx=n.x-px,dy=n.y-py;
+          d=Math.min(d,Math.sqrt(dx*dx+dy*dy)-n.r);
+        }
+        // Avoid hugging the edges when the map has plenty of room.
+        var score=Math.min(d,size*1.4)+Math.min(16,px-margin,w-margin-px,py-margin,h-margin-py-6)*.5;
+        if(score>best){best=score;space=d;x=px;y=py;}
+      }
+      var pet=((g.batch[0]|0)+137+i*83)%count;
+      while(used.has(pet))pet=(pet+1)%count;
+      used.add(pet);
+      var spot={id:"en:"+i,node:g.nodes.length,english:true,pet:pet,x:x,y:y,size:Math.min(size,Math.max(40,2*space-8))};
+      reserve(spot,spot.size*.55);
+      g.nodes.push({x:x,y:y});
+      spots.push(spot);
+    }
+    g.englishSpots=spots;g.englishKey=key;
+  }
+  function badge(ctx,e){
+    var y=e.y+e.size*.43;
+    ctx.save();
+    ctx.beginPath();ctx.arc(e.x+9,y,10,-Math.PI/2,Math.PI/2);
+    ctx.arc(e.x-9,y,10,Math.PI/2,Math.PI*1.5);ctx.closePath();
+    ctx.fillStyle="#103456";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#80f7ff";ctx.stroke();
+    ctx.fillStyle="white";ctx.font="bold 14px Arial,sans-serif";ctx.textAlign="center";
+    ctx.textBaseline="middle";ctx.fillText("EN",e.x,y+1);ctx.restore();
+  }
+  root.KarsonEnglishEncounter=Object.freeze({layout:layout,badge:badge,outcome:outcome,begin:begin,restore:restore,isOpen:function(){return !!active;}});
 })(window);

@@ -71,7 +71,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.6",
+    version: "4.7",
     extraWait: "karson",
   },
   alpha: {
@@ -82,7 +82,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.26",
+    version: "5.28",
     extraWait: "alpha",
   },
 };
@@ -699,11 +699,18 @@ async function walkEmpty(page, dest, dupTap) {
   await page.waitForTimeout(80);
 }
 
+async function finishEnglishWarmup(page) {
+  if (!await page.locator("#karsonEnglishMask.show").count()) return;
+  if (await page.locator("#karsonEnglishSkip").count()) await tapSel(page, "#karsonEnglishSkip");
+  await tapSel(page, "#karsonEnglishNext");
+}
+
 async function encounterOpen(page, game) {
   return page.evaluate((alpha) => {
     if (alpha) return !!document.getElementById("acloze-root");
     const ask = document.getElementById("askMask");
-    return !!(ask && ask.classList.contains("show"));
+    const english = document.getElementById("karsonEnglishMask");
+    return !!((ask && ask.classList.contains("show")) || (english && english.classList.contains("show")));
   }, game.extraWait === "alpha");
 }
 
@@ -718,11 +725,13 @@ async function walkToMonster(page, game) {
     (alpha) => {
       if (alpha) return !!document.getElementById("acloze-root");
       const ask = document.getElementById("askMask");
-      return !!(ask && ask.classList.contains("show"));
+      const english = document.getElementById("karsonEnglishMask");
+      return !!((ask && ask.classList.contains("show")) || (english && english.classList.contains("show")));
     },
     game.extraWait === "alpha",
     { timeout: WALK_MS }
   );
+  if (game.extraWait !== "alpha") await finishEnglishWarmup(page);
   return spot;
 }
 
@@ -747,6 +756,7 @@ async function dismissEncounter(page, game) {
       }
     }
   } else if (await encounterOpen(page, game)) {
+    await finishEnglishWarmup(page);
     await tapSel(page, "#noBtn");
   }
   await page.waitForFunction(

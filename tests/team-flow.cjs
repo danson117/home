@@ -65,7 +65,7 @@ const GAMES = {
     tripKey: "xiaolong-v36",
     careKey: "xiaolong-v36-care",
     otherKeys: ALPHA_KEYS,
-    version: "4.6",
+    version: "4.7",
     extraWait: "karson",
   },
   alpha: {
@@ -76,7 +76,7 @@ const GAMES = {
     tripKey: "alpha-hum-v36",
     careKey: "alpha-hum-v36-care",
     otherKeys: KARSON_KEYS,
-    version: "5.26",
+    version: "5.28",
     extraWait: "alpha",
   },
 };
@@ -442,8 +442,20 @@ async function waitMask(page, id, timeout) {
   return false;
 }
 
+async function finishEnglishWarmup(page) {
+  if (!await page.locator("#karsonEnglishMask.show").count()) return;
+  if (await page.locator("#karsonEnglishSkip").count()) await tapSel(page, "#karsonEnglishSkip");
+  await tapSel(page, "#karsonEnglishNext");
+}
+
 async function waitAsk(page, timeout) {
-  return waitMask(page, "askMask", timeout);
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    await finishEnglishWarmup(page);
+    if (await page.locator("#askMask.show").count()) return true;
+    await page.waitForTimeout(50);
+  }
+  return false;
 }
 
 async function waitCloze(page, timeout) {

@@ -8,8 +8,8 @@ const vm = require("vm");
 const ROOT = path.resolve(__dirname, "..");
 const SRC = path.join(ROOT, "word-adventure", "index.html");
 const HERE = __dirname;
-const VERSION = "5.26";
-const KARSON_RELEASE = "4.6";
+const VERSION = "5.28";
+const KARSON_RELEASE = "4.7";
 const TITLE = "Pokémon 大冒險";
 const DECK_LABEL = "小五人文科及科學";
 const CACHE = "?v=" + VERSION;
@@ -925,6 +925,13 @@ function main() {
   mustHave(html, "讀字冒險", "source title");
   mustHave(html, "xiaolong-v36", "source main key");
   mustHave(html, "function onJudge(ok)", "source onJudge");
+
+  // The new English warm-up belongs ONLY to Karson; remove the complete marked hooks/scripts before Alpha transforms.
+  const englishScripts = /^  <script src="\.\/english-(?:mc|encounter)\.js" data-karson-english><\/script>\n/gm;
+  const englishHooks = /^[ \t]*\/\* karsonEnglishOnly:start \*\/\n[\s\S]*?^[ \t]*\/\* karsonEnglishOnly:end \*\/\n/gm;
+  if ((html.match(englishScripts) || []).length !== 2 || (html.match(englishHooks) || []).length !== 4) fail("Karson English isolation");
+  html = html.replace(englishScripts, "").replace(englishHooks, "");
+  if (/KarsonEnglishEncounter|data-karson-english|karsonEnglishOnly/.test(html)) fail("Karson English leaked into Alpha");
 
   html = injectHead(html);
   html = replaceWordsModule(html);

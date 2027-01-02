@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Alpha P5 humanities + science cloze regression (deck 5.26).
+ * Alpha P5 humanities + science cloze regression (deck 5.28).
  * Isolated headless Edge. Fresh profile. No repo writes. No real player saves.
  *
  *   set PLAYWRIGHT_MODULE=C:\Users\Yanson\Documents\Codex\2026-12-23\skydive\work\node_modules\playwright
@@ -24,7 +24,7 @@ const vm = require("vm");
 const os = require("os");
 
 const ROOT = path.resolve(__dirname, "..");
-const ALPHA_VER = "5.26";
+const ALPHA_VER = "5.28";
 const CARE_KEY = "alpha-hum-v36-care";
 const PLAYWRIGHT_CANDIDATES = [process.env.PLAYWRIGHT_MODULE, "playwright"].filter(Boolean);
 const EDGE_CANDIDATES = [

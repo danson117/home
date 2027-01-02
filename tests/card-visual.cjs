@@ -49,8 +49,9 @@ async function capture(page, name, kind) {
     await document.fonts.ready;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const rare = kind === "back" || kind === "front";
+    const album = kind === "album" || kind === "album-back";
     const card = document.querySelector(rare ? ".rr-on .rr-flip" :
-      kind === "album" ? ".pz-on .pz-detail .pz-card" : "#winMask #cardHost .pz-card");
+      album ? ".pz-on .pz-detail .pz-flip-zone" : "#winMask #cardHost .pz-card");
     if (!card) throw Error("Missing " + kind);
     const panel = card.closest(".sheet,.rr-panel,.pz-panel");
     const rect = card.getBoundingClientRect();
@@ -89,10 +90,23 @@ async function capture(page, name, kind) {
         check(/草.*毒.*HP45/.test(inspect(".pz-vitals").textContent.replace(/\s/g, "")), "rare species");
         check(inspect(".pz-stats").textContent.replace(/\s/g, "") === "攻擊49防禦49速度45", "rare stats");
       }
-      const turn = panel.querySelector("[data-rr-turn]");
-      check(turn && turn.getBoundingClientRect().bottom <= innerHeight + 1, "turn control below viewport");
+      check(!panel.querySelector("[data-rr-turn]"), "obsolete turn button exists");
+      const stage = panel.querySelector("[data-rr-flip-zone]");
+      check(stage && stage.getAttribute("role") === "button" && stage.getAttribute("tabindex") === "0", "card inaccessible");
+    } else if (kind === "album-back") {
+      const front = card.querySelector(".pz-card");
+      const back = card.querySelector(".pz-card-backface");
+      const img = back.querySelector("img");
+      await img.decode().catch(() => {});
+      check(card.querySelector(".pz-flip-inner").classList.contains("pz-show-back"), "wrong normal flip state");
+      check(front.getAttribute("aria-hidden") === "true" && back.getAttribute("aria-hidden") === "false", "wrong face visibility");
+      check(img.naturalWidth === 1080 && img.naturalHeight === 1496, "normal back image not decoded at source dimensions");
+      check(img.getAttribute("src") === window.PokemonCardBackUri, "normal back differs from rare");
+      check(Math.abs(back.offsetWidth - card.offsetWidth) <= 1 && Math.abs(back.offsetHeight - card.offsetHeight) <= 1, "normal back size");
+      check(card.getAttribute("role") === "button" && card.getAttribute("tabindex") === "0", "normal card inaccessible");
     } else {
-      const info = Dex.info(Number(card.dataset.pzPet));
+      const info = Dex.info(Number((album ? card.querySelector(".pz-card") : card).dataset.pzPet));
+      if (album) check(!card.querySelector(".pz-flip-inner").classList.contains("pz-show-back"), "normal front is not visible");
       const vitals = inspect(".pz-vitals");
       const text = vitals ? [vitals.innerText, ...[vitals, ...vitals.querySelectorAll("*")].map(el =>
         [el.getAttribute("alt"), el.getAttribute("title"), el.getAttribute("aria-label")].join(" "))].join(" ") : "";
@@ -171,6 +185,18 @@ async function run(browser, origin, [game, url, key]) {
       await checkGrid(page, label, ".pz-grid .pz-tile");
       await page.locator('[data-pz-tile="' + ids[1] + '"]').tap({ position: { x: 12, y: 12 } });
       await capture(page, label + "album", "album");
+      const beforeFlip = await page.evaluate(() => JSON.stringify({marks:Trip.marks,team:Trip.team,rare:Rare.info()}));
+      await page.locator(".pz-flip-zone .pz-card").tap();
+      await page.waitForSelector(".pz-flip-inner.pz-show-back", { state: "attached" });
+      await capture(page, label + "album-back", "album-back");
+      await page.locator(".pz-card-backface img").tap();
+      if (await page.locator(".pz-flip-inner.pz-show-back").count()) throw Error("Normal card did not return to front");
+      await page.locator(".pz-flip-zone").press("Enter");
+      await page.waitForSelector(".pz-flip-inner.pz-show-back", { state: "attached" });
+      await page.locator(".pz-flip-zone").press("Space");
+      if (await page.locator(".pz-flip-inner.pz-show-back").count()) throw Error("Keyboard did not restore front");
+      const afterFlip = await page.evaluate(() => JSON.stringify({marks:Trip.marks,team:Trip.team,rare:Rare.info()}));
+      if (beforeFlip !== afterFlip) throw Error("Card flip changed marks, team or rare progress");
       await page.locator(".pz-detail [data-pz-close]").tap();
       await page.evaluate(() => { Rare.open(); });
       await checkGrid(page, label, ".rr-grid .rr-tile");
@@ -179,10 +205,15 @@ async function run(browser, origin, [game, url, key]) {
       await page.locator("[data-rr-back]").tap();
       await page.locator('[data-rr-card="166"]').tap();
       await capture(page, label + "front", "front");
-      await page.locator("[data-rr-turn]").tap();
+      if (await page.locator("[data-rr-turn]").count()) throw Error("Obsolete turn button visible");
+      await page.locator(".rr-stage[data-rr-flip-zone]").tap();
       await page.waitForTimeout(100);
       await capture(page, label + "back", "back");
       await page.locator(".rr-backface img").tap();
+      await page.waitForSelector(".rr-flip.rr-show", { state: "attached" });
+      await page.locator(".rr-stage[data-rr-flip-zone]").press("Enter");
+      if (await page.locator(".rr-flip.rr-show").count()) throw Error("Rare keyboard did not flip to back");
+      await page.locator(".rr-stage[data-rr-flip-zone]").press("Space");
       await page.waitForSelector(".rr-flip.rr-show", { state: "attached" });
       await page.locator(".rr-detail [data-rr-close]").tap();
     }
@@ -203,7 +234,7 @@ async function run(browser, origin, [game, url, key]) {
   } finally {
     if (browser) await browser.close();
     server.close();
-    report.pass = report.errors.length === 0 && report.frames.length === cases.length * sizes.length * 5;
+    report.pass = report.errors.length === 0 && report.frames.length === cases.length * sizes.length * 6;
     fs.writeFileSync(path.join(out, "report.json"), JSON.stringify(report, null, 2));
     console.log(JSON.stringify({ pass: report.pass, out, frames: report.frames.length, errors: report.errors }));
     if (!report.pass) process.exitCode = 1;

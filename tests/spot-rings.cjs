@@ -12,9 +12,9 @@ const path = require("path");
 const vm = require("vm");
 
 const ROOT = path.resolve(__dirname, "..");
-const KARSON_VER = "4.6";
-const ALPHA_VER = "5.26";
-const ALPHA_HUB_VER = "5.27";
+const KARSON_VER = "4.7";
+const ALPHA_VER = "5.28";
+const ALPHA_HUB_VER = "5.28";
 const fails = [];
 
 function fail(name, detail) {

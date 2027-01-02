@@ -54,7 +54,7 @@ async function run(browser, initial, full) {
         await p.locator('button[data-page="dictate"]').tap();
       }
       await p.locator("#dictate.open").waitFor();
-      assert.equal(await p.locator("#version-badge").textContent(),"Ver.5.27");
+      assert.equal(await p.locator("#version-badge").textContent(),"Ver.5.28");
     }
     await ready();
     const spans = p.locator("#dictate-article .dictate-span");
